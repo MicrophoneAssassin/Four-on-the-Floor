@@ -2,16 +2,23 @@
 
 An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini Mk2. No DAW.
 
-**Status:** the quick test plays a 16-step pattern you can edit from the computer keyboard. Playing it from the MPK Mini is built but not yet tried with the real thing.
+**Status:** a window plays a 16-step pattern you can edit with the mouse or the computer keyboard. Playing it from the MPK Mini is built but not yet tried with the real thing.
 
 ## Run it
 Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folder:
 
 ```powershell
-dotnet run -c Release --project src/FourOnTheFloor.QuickTest
+dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-It opens with a house beat ready to go. Press L to play it, and change it while it plays.
+It opens with a house beat ready to go. Click Play, and change it while it plays:
+
+- **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
+- **Pads:** turn each row on or off. "Hit kick" plays one kick.
+- **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
+- **Bottom row:** plays minor 9th chords.
+
+Everything has a key too:
 
 | Key | Does |
 |---|---|
@@ -28,22 +35,31 @@ It opens with a house beat ready to go. Press L to play it, and change it while 
 | [ and ] | Slower or faster, from 100 to 140 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 50% is straight, 70% is the most |
 | O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
-| Q or Esc | Quit |
+| Q or Esc | Quit (terminal version only) |
 
 Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing and pump are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
-To check the sound output and MIDI inputs without making a sound, add `-- --check` to the end of the command.
+## Without the window
+The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.
+
+```powershell
+dotnet run -c Release --project src/FourOnTheFloor.QuickTest
+```
+
+To check the sound output and MIDI inputs without making a sound, add `-- --check` to the end of that command.
 
 ## With the MPK Mini
 1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
 2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, turn a knob for the filter. Every other key and pad then plays a chord. Tab skips a step and R starts the setup again.
 3. Judge the feel: does the sound happen as you hit the pad?
 
-The last few MIDI messages are shown, with the numbers the pads and knobs really send.
+The latest MIDI message is shown, with the numbers the pads and knobs really send.
 
 ## Code
 - `src/FourOnTheFloor.Core`: the sounds, the pattern and what the controls do. No Windows audio or MIDI code.
-- `src/FourOnTheFloor.QuickTest`: the console app that connects it to Windows.
+- `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, and saves the patterns. Both apps use it.
+- `src/FourOnTheFloor.App`: the window.
+- `src/FourOnTheFloor.QuickTest`: the terminal version.
 - `tests`: run them with `dotnet test`.
 
 ## First milestone

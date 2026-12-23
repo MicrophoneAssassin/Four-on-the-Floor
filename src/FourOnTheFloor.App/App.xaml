@@ -1,0 +1,43 @@
+<Application x:Class="FourOnTheFloor.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <SolidColorBrush x:Key="Back" Color="#121318" />
+        <SolidColorBrush x:Key="Panel" Color="#1C1E26" />
+        <SolidColorBrush x:Key="Raised" Color="#2B2E3A" />
+        <SolidColorBrush x:Key="Text" Color="#ECECF2" />
+        <SolidColorBrush x:Key="Quiet" Color="#9A9DAD" />
+        <SolidColorBrush x:Key="Accent" Color="#FF7A45" />
+
+        <!-- Plays on the way down, not when the mouse is let go. Never takes the keyboard, so the shortcuts always work. -->
+        <Style TargetType="Button">
+            <Setter Property="ClickMode" Value="Press" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Background" Value="{StaticResource Raised}" />
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Opacity" Value="0.65" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>

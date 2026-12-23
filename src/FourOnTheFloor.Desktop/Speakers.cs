@@ -3,10 +3,10 @@ using FourOnTheFloor.Core;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace FourOnTheFloor.QuickTest;
+namespace FourOnTheFloor.Desktop;
 
 /// <summary>Plays a groovebox through Windows' default output with as little delay as it allows.</summary>
-internal sealed class Speakers : IDisposable
+public sealed class Speakers : IDisposable
 {
     private readonly WasapiPlayer _player;
     private readonly Source _source;

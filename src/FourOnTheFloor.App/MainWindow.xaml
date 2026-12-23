@@ -1,0 +1,56 @@
+<Window x:Class="FourOnTheFloor.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Four on the Floor" Width="1120" Height="860" MinWidth="640" MinHeight="500"
+        WindowStartupLocation="CenterScreen" Focusable="True" FocusVisualStyle="{x:Null}"
+        Background="{StaticResource Back}" Foreground="{StaticResource Text}" FontFamily="Segoe UI" FontSize="14">
+    <!-- Everything grows and shrinks with the window. -->
+    <Viewbox Margin="14">
+        <StackPanel Width="1060">
+            <DockPanel Margin="4,0,4,10">
+                <TextBlock x:Name="Output" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="{StaticResource Quiet}" />
+                <TextBlock Text="FOUR ON THE FLOOR" FontSize="24" FontWeight="Bold" />
+            </DockPanel>
+
+            <DockPanel Margin="0,0,0,10">
+                <Button x:Name="PlayButton" Width="130" Height="48" FontSize="18" FontWeight="SemiBold" Click="PlayClicked" ToolTip="L" AutomationProperties.Name="Play or stop" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Copy" Click="CopyClicked" ToolTip="Copy this pattern (C)" />
+                    <Button Content="Paste" Click="PasteClicked" ToolTip="Paste over this pattern (V). There's no undo." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
+                    <TextBlock Text="Pattern" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Quiet}" />
+                    <StackPanel x:Name="Slots" Orientation="Horizontal" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12">
+                <Grid x:Name="Steps" />
+            </Border>
+
+            <DockPanel Margin="0,10">
+                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="10">
+                    <UniformGrid x:Name="Pads" Rows="2" Width="400" Height="170" />
+                </Border>
+                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="10" Margin="10,0,0,0">
+                    <WrapPanel x:Name="Knobs" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </DockPanel>
+
+            <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="10">
+                <UniformGrid x:Name="Keys" Rows="1" Height="84" />
+            </Border>
+
+            <DockPanel Margin="4,10,4,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="SkipButton" Content="Skip" Click="SkipClicked" ToolTip="Tab" />
+                    <Button x:Name="AgainButton" Content="Set up again" Click="AgainClicked" ToolTip="R" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="Prompt" />
+                    <TextBlock x:Name="Message" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="19" Margin="0,3,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </Viewbox>
+</Window>

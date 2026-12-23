@@ -1,10 +1,10 @@
 using FourOnTheFloor.Core;
+using FourOnTheFloor.Desktop;
 using FourOnTheFloor.QuickTest;
 using NAudio.Midi;
-using MidiMessage = FourOnTheFloor.Core.MidiMessage;
 
 var check = args.Contains("--check");
-var patternFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
+var patternFile = Session.DefaultFile;
 if (args is ["--patterns", var chosen]) patternFile = chosen;
 else if (args is not ([] or ["--check"]))
 {
@@ -59,11 +59,10 @@ async Task<int> Play()
         return 1;
     }
 
-    PatternBook book;
-    string? broken;
+    Session session;
     try
     {
-        book = PatternBook.Open(patternFile, out broken);
+        session = new(speakers, patternFile);
     }
     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
     {
@@ -71,81 +70,23 @@ async Task<int> Play()
         return 1;
     }
 
-    var box = speakers.Box;
-    (box.Pattern, box.Bpm, box.Swing, box.Pump) = (book[0], book.Bpm, book.Swing, book.Pump);
-    var controls = new Controls(box);
-    var turn = new Lock(); // The MIDI and computer keyboard threads take turns with the controls.
-    var opened = new List<WinRTMidiIn>();
+    var box = session.Box;
     var warning = speakers.IsBluetooth ? "  (Bluetooth: sound comes late)" : "";
-    using var screen = new Screen(box, $"FOUR ON THE FLOOR   {speakers.Name}{warning}");
+    using var screen = new Screen(session, $"FOUR ON THE FLOOR   {speakers.Name}{warning}");
+    session.Said += screen.Say;
+    await session.Start();
 
-    speakers.Stopped += e => screen.Say($"The sound stopped: {e?.Message ?? "no reason given"}. Press Q, then start again.");
-    if (broken is not null) screen.Say($"Your patterns couldn't be read, so these are new. The old file is {broken}");
-    speakers.Play();
-
-    // Saves soon after each change, so closing the window doesn't lose much.
-    string? saveProblem = null;
-    using var saving = new Timer(_ => Save(), null, 1000, 1000);
-
-    foreach (var input in inputs)
-    {
-        try
-        {
-            var midi = await WinRTMidiIn.CreateAsync(input.Id);
-            opened.Add(midi);
-            midi.MessageReceived += (_, e) => Received(input.Name, e.RawMessage);
-            midi.Start();
-        }
-        catch (Exception e)
-        {
-            screen.Say($"Couldn't open {input.Name}: {e.Message} Is another music app using it?");
-        }
-    }
-
-    screen.Status = opened.Count > 0 ? Ask(SetupStep.Kick) : "No MIDI keyboard is open. To use one, plug it in and start again.";
     PlayFromComputerKeys();
-    foreach (var midi in opened) midi.Dispose();
-    Save();
+    var problem = session.Close();
     screen.Dispose();
-    if (saveProblem is not null) Console.WriteLine($"Your latest changes weren't saved: {saveProblem}");
-    return saveProblem is null ? 0 : 1;
-
-    void Save()
-    {
-        string? problem = null;
-        try
-        {
-            (book.Bpm, book.Swing, book.Pump) = (box.Bpm, box.Swing, box.Pump);
-            book.Save();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            problem = e.Message;
-        }
-        // Said once, not every second.
-        if (problem is not null && problem != saveProblem) screen.Say($"Couldn't save your patterns: {problem}");
-        saveProblem = problem;
-    }
-
-    void Received(string from, int raw)
-    {
-        var message = MidiMessage.Read(raw);
-        lock (turn)
-        {
-            var before = controls.Step;
-            controls.Handle(message);
-            screen.Say($"{from}: {message.Kind,-7} channel {message.Channel,2}  number {message.Number,3}  value {message.Value,3}  (raw {raw & 0xFF:X2} {raw >> 8 & 0xFF:X2} {raw >> 16 & 0xFF:X2})");
-            if (controls.Step != before) screen.Status = Ask(controls.Step);
-        }
-    }
+    if (problem is not null) Console.WriteLine($"Your latest changes weren't saved: {problem}");
+    return problem is null ? 0 : 1;
 
     void PlayFromComputerKeys()
     {
         // The white notes from A below middle C.
         const string chordKeys = "ASDFGHJK";
         int[] chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
-        var slot = 0;
-        Pattern? copied = null;
         while (true)
         {
             var pressed = Console.ReadKey(intercept: true);
@@ -185,20 +126,16 @@ async Task<int> Play()
                     screen.ClearRow();
                     break;
                 case ConsoleKey.C:
-                    copied = box.Pattern.Copy();
-                    screen.Say($"Copied pattern {slot + 1}. V pastes it over the pattern you're on.");
+                    session.Copy();
                     break;
-                case ConsoleKey.V when copied is not null:
-                    box.Pattern.Become(copied);
-                    screen.Say($"Pasted over pattern {slot + 1}.");
+                case ConsoleKey.V:
+                    session.Paste();
                     break;
-                case ConsoleKey.Tab or ConsoleKey.R when opened.Count > 0:
-                    lock (turn)
-                    {
-                        if (key == ConsoleKey.R) controls.StartAgain();
-                        else controls.Skip();
-                        screen.Status = Ask(controls.Step);
-                    }
+                case ConsoleKey.Tab when session.HasMidi:
+                    session.SkipSetupStep();
+                    break;
+                case ConsoleKey.R when session.HasMidi:
+                    session.SetUpAgain();
                     break;
                 default:
                     // Read as characters, because where + and - are depends on the keyboard.
@@ -220,9 +157,7 @@ async Task<int> Play()
                     }
                     else if (pressed.KeyChar is ',' or '<' or '.' or '>')
                     {
-                        slot = (slot + (pressed.KeyChar is ',' or '<' ? -1 : 1) + PatternBook.Slots) % PatternBook.Slots;
-                        box.Pattern = book[slot];
-                        screen.Slot = slot;
+                        session.GoTo(session.Slot + (pressed.KeyChar is ',' or '<' ? -1 : 1));
                     }
                     var chord = chordKeys.IndexOf((char)key);
                     if (chord >= 0)
@@ -235,11 +170,3 @@ async Task<int> Play()
         }
     }
 }
-
-static string Ask(SetupStep step) => step switch
-{
-    SetupStep.Kick => ">> Setup 1 of 3: hit the pad you want for the KICK. Tab skips.",
-    SetupStep.Loop => ">> Setup 2 of 3: hit a different pad to PLAY and STOP the pattern. Tab skips.",
-    SetupStep.Filter => ">> Setup 3 of 3: turn the knob you want for the FILTER. Tab skips.",
-    _ => "MIDI ready: every other key and pad plays a chord. R sets it up again.",
-};

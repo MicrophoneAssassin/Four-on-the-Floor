@@ -1,0 +1,353 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using FourOnTheFloor.Core;
+using FourOnTheFloor.Desktop;
+
+namespace FourOnTheFloor.App;
+
+/// <summary>
+/// The groovebox window. It keeps no settings of its own: before each frame it shows what the session holds,
+/// so changes from the mouse, the computer keys and MIDI all appear the same way.
+/// </summary>
+public partial class MainWindow : Window
+{
+    private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    // The white notes from A below middle C.
+    private static readonly (Key Key, int Note)[] ChordKeys =
+        [(Key.A, 57), (Key.S, 59), (Key.D, 60), (Key.F, 62), (Key.G, 64), (Key.H, 65), (Key.J, 67), (Key.K, 69)];
+
+    private static readonly (Track Track, string Name, Brush Color)[] Rows =
+    [
+        (Track.Kick, "Kick", Solid("#FF7A45")),
+        (Track.Clap, "Clap", Solid("#FF5C93")),
+        (Track.ClosedHat, "Hat", Solid("#F5C542")),
+        (Track.OpenHat, "Open hat", Solid("#4CD6A0")),
+        (Track.Chord, "Chord", Solid("#9D8BFF")),
+    ];
+
+    // Pads 1 to 4 are in the order planned for the MPK Mini.
+    private static readonly Track[] PadOrder = [Track.Kick, Track.Clap, Track.OpenHat, Track.ClosedHat, Track.Chord];
+
+    private static readonly Brush Raised = Solid("#2B2E3A"), OnBeat = Solid("#383C4B"), Playing = Solid("#5A5F75");
+    private static readonly Brush Light = Solid("#ECECF2"), Dark = Solid("#121318"), Quiet = Solid("#9A9DAD"), Accent = Solid("#FF7A45");
+
+    private readonly Speakers _speakers;
+    private readonly Session _session;
+    private readonly Groovebox _box;
+    private readonly Button[,] _cells = new Button[Pattern.TrackCount, Pattern.Steps];
+    private readonly TextBlock[] _names = new TextBlock[Pattern.TrackCount];
+    private readonly Button[] _pads = new Button[PadOrder.Length];
+    private readonly Button[] _slots = new Button[PatternBook.Slots];
+    private readonly Button[] _keys = new Button[ChordKeys.Length];
+    private readonly List<Knob> _knobs = [];
+    private int _row;
+    private int _step;
+    private int _chord = ChordKeys[0].Note;
+
+    public MainWindow(Speakers speakers, Session session)
+    {
+        (_speakers, _session, _box) = (speakers, session, session.Box);
+        InitializeComponent();
+        Output.Text = speakers.IsBluetooth ? $"{speakers.Name}  (Bluetooth: sound comes late)" : speakers.Name;
+        AddSlots();
+        AddSteps();
+        AddPads();
+        AddKnobs();
+        AddKeys();
+        session.Said += message => Dispatcher.BeginInvoke(() => Message.Text = message);
+        CompositionTarget.Rendering += Refresh;
+        Loaded += (_, _) => Focus();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var on = 1;
+        // Only changes the look of the title bar, so it doesn't matter if Windows refuses.
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, UseDarkTitleBar, ref on, sizeof(int));
+    }
+
+    private const int UseDarkTitleBar = 20;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        CompositionTarget.Rendering -= Refresh;
+        var problem = _session.Close();
+        Task.Run(_speakers.Dispose).Wait();
+        if (problem is not null) MessageBox.Show(this, $"Your latest changes weren't saved: {problem}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private void AddSlots()
+    {
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            var slot = i;
+            _slots[i] = Add(Slots, $"{i + 1}", $"Pattern {i + 1}", () => _session.GoTo(slot));
+            _slots[i].ToolTip = ", and . go to the previous and next pattern";
+            _slots[i].Width = 44;
+            _slots[i].Height = 42;
+        }
+    }
+
+    private void AddSteps()
+    {
+        Steps.ColumnDefinitions.Add(new() { Width = new(90) });
+        for (var step = 0; step < Pattern.Steps; step++) Steps.ColumnDefinitions.Add(new() { Width = new(step % 4 == 0 ? 59 : 53) });
+        Steps.ColumnDefinitions.Add(new() { Width = new(70) });
+
+        for (var i = 0; i < Rows.Length; i++)
+        {
+            var row = i;
+            var (track, name, color) = Rows[i];
+            Steps.RowDefinitions.Add(new() { Height = new(50) });
+
+            _names[i] = new() { Text = name, Foreground = color, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            Put(_names[i], 0);
+
+            for (var j = 0; j < Pattern.Steps; j++)
+            {
+                var step = j;
+                var cell = Add(Steps, "", $"{name} step {step + 1}", () =>
+                {
+                    (_row, _step) = (row, step);
+                    ToggleStep();
+                });
+                cell.Padding = new(0);
+                cell.FontWeight = FontWeights.Bold;
+                // A gap before each beat.
+                cell.Margin = new(step % 4 == 0 ? 8 : 2, 2, 2, 2);
+                _cells[i, j] = cell;
+                Grid.SetRow(cell, i);
+                Grid.SetColumn(cell, j + 1);
+            }
+
+            var clear = Add(Steps, "Clear", $"Clear {name}", () => _box.Pattern.Clear(track));
+            clear.ToolTip = "Clear this row. There's no undo.";
+            clear.Padding = new(4, 2, 4, 2);
+            clear.Margin = new(10, 8, 0, 8);
+            clear.Foreground = Quiet;
+            Grid.SetRow(clear, i);
+            Grid.SetColumn(clear, Pattern.Steps + 1);
+
+            void Put(UIElement element, int column)
+            {
+                Grid.SetRow(element, row);
+                Grid.SetColumn(element, column);
+                Steps.Children.Add(element);
+            }
+        }
+    }
+
+    private void AddPads()
+    {
+        for (var i = 0; i < PadOrder.Length; i++)
+        {
+            var track = PadOrder[i];
+            var name = Rows[(int)track].Name;
+            _pads[i] = Add(Pads, name, $"{name} on or off", () => _box.Pattern.ToggleMute(track));
+            _pads[i].ToolTip = $"Turn the {name.ToLowerInvariant()} row on or off ({(int)track + 1})";
+        }
+        var hit = Add(Pads, "Hit kick", "Hit kick", () => _box.HitKick(1));
+        hit.ToolTip = "Space";
+        foreach (Button pad in Pads.Children) (pad.FontSize, pad.FontWeight) = (16, FontWeights.SemiBold);
+    }
+
+    private void AddKnobs()
+    {
+        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.SetFilter((float)(value / 100)), Percent, "+ and -");
+        AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
+        AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), Percent, "{ and }");
+        AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, Groovebox.DefaultBpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
+
+        static string Percent(double value) => $"{value:0}%";
+        static int Whole(double value) => (int)Math.Round(value);
+    }
+
+    private void AddKnob(string name, double least, double most, double start, double notch,
+        Func<double> read, Action<double> write, Func<double, string> show, string keys)
+    {
+        var knob = new Knob(name, least, most, start, notch, read, write, show)
+        {
+            ToolTip = $"Drag up or down, or use the wheel. Double-click resets it. Keys: {keys}",
+        };
+        _knobs.Add(knob);
+        Knobs.Children.Add(knob);
+    }
+
+    private void AddKeys()
+    {
+        for (var i = 0; i < ChordKeys.Length; i++)
+        {
+            var (key, note) = ChordKeys[i];
+            var name = $"{NoteNames[note % 12]}m9";
+            _keys[i] = Add(Keys, $"{name}\n{key}", $"Chord {name} {key}", () => PlayChord(note));
+            _keys[i].ToolTip = "Plays the chord, and chooses it for the chord row";
+            _keys[i].FontSize = 16;
+        }
+    }
+
+    private static Button Add(Panel panel, string words, string spoken, Action press)
+    {
+        var button = new Button { Content = new TextBlock { Text = words, TextAlignment = TextAlignment.Center } };
+        AutomationProperties.SetName(button, spoken);
+        button.Click += (_, _) => press();
+        panel.Children.Add(button);
+        return button;
+    }
+
+    private void Refresh(object? sender, EventArgs e)
+    {
+        // Setting a property to what it already is costs almost nothing, so there's no need to track changes.
+        var (pattern, playing) = (_box.Pattern, _box.PlayingStep);
+        PlayButton.Content = playing < 0 ? "▶  Play" : "■  Stop";
+        PlayButton.Background = playing < 0 ? Raised : Accent;
+        PlayButton.Foreground = playing < 0 ? Light : Dark;
+
+        for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == _session.Slot, Accent);
+
+        for (var row = 0; row < Rows.Length; row++)
+        {
+            var (track, _, color) = Rows[row];
+            var faded = pattern.IsMuted(track) ? 0.35 : 1;
+            _names[row].Opacity = faded;
+            for (var step = 0; step < Pattern.Steps; step++)
+            {
+                var (cell, value) = (_cells[row, step], pattern[track, step]);
+                cell.Background = value != 0 ? step == playing ? Light : color : step == playing ? Playing : step % 4 == 0 ? OnBeat : Raised;
+                cell.Foreground = Dark;
+                cell.Opacity = faded;
+                cell.BorderBrush = row == _row && step == _step ? Light : Brushes.Transparent;
+                ((TextBlock)cell.Content).Text = value != 0 && track == Track.Chord ? NoteNames[value % 12] : "";
+            }
+        }
+
+        for (var i = 0; i < _pads.Length; i++)
+        {
+            var track = PadOrder[i];
+            var on = !pattern.IsMuted(track);
+            Shine(_pads[i], on, on && playing >= 0 && pattern[track, playing] != 0 ? Light : Rows[(int)track].Color);
+        }
+
+        for (var i = 0; i < _keys.Length; i++) _keys[i].BorderBrush = ChordKeys[i].Note == _chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
+        foreach (var knob in _knobs) knob.Refresh();
+
+        Prompt.Text = _session.Prompt;
+        AgainButton.Visibility = _session.HasMidi ? Visibility.Visible : Visibility.Collapsed;
+        SkipButton.Visibility = _session.HasMidi && _session.Step != SetupStep.Done ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void Shine(Button button, bool on, Brush color) =>
+        (button.Background, button.Foreground) = on ? (color, Dark) : (Raised, Light);
+
+    private void ToggleStep()
+    {
+        var track = Rows[_row].Track;
+        _box.Pattern[track, _step] = _box.Pattern[track, _step] != 0 ? 0 : track == Track.Chord ? _chord : Pattern.On;
+    }
+
+    private void PlayChord(int note)
+    {
+        _box.PlayChord(note, 0.8f);
+        _chord = note;
+    }
+
+    private void Move(int rows, int steps)
+    {
+        _row = (_row + rows + Rows.Length) % Rows.Length;
+        _step = (_step + steps + Pattern.Steps) % Pattern.Steps;
+    }
+
+    private void PlayClicked(object sender, RoutedEventArgs e) => _box.ToggleLoop();
+
+    private void CopyClicked(object sender, RoutedEventArgs e) => _session.Copy();
+
+    private void PasteClicked(object sender, RoutedEventArgs e) => _session.Paste();
+
+    private void SkipClicked(object sender, RoutedEventArgs e) => _session.SkipSetupStep();
+
+    private void AgainClicked(object sender, RoutedEventArgs e) => _session.SetUpAgain();
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        // Leaves Windows shortcuts such as Ctrl+C alone.
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return;
+        e.Handled = Hold(e.Key) || Press(e.Key, e.IsRepeat);
+    }
+
+    /// <summary>Keys that keep going while held.</summary>
+    private bool Hold(Key key)
+    {
+        switch (key)
+        {
+            case Key.Up: Move(-1, 0); return true;
+            case Key.Down: Move(1, 0); return true;
+            case Key.Left: Move(0, -1); return true;
+            case Key.Right: Move(0, 1); return true;
+            case Key.O: _box.Pump -= 5; return true;
+            case Key.P: _box.Pump += 5; return true;
+            default: return false;
+        }
+    }
+
+    /// <summary>Keys that act once however long they're held.</summary>
+    private bool Press(Key key, bool again)
+    {
+        Action? act = key switch
+        {
+            Key.Space => () => _box.HitKick(1),
+            Key.L => _box.ToggleLoop,
+            Key.Enter => ToggleStep,
+            Key.Back => () => _box.Pattern.Clear(Rows[_row].Track),
+            Key.C => _session.Copy,
+            Key.V => _session.Paste,
+            Key.Tab => _session.SkipSetupStep,
+            Key.R => _session.SetUpAgain,
+            _ => null,
+        };
+        foreach (var chord in ChordKeys)
+            if (chord.Key == key) act = () => PlayChord(chord.Note);
+        if (act is null) return false;
+        if (!again) act();
+        return true;
+    }
+
+    /// <summary>Read as characters, because where these are depends on the keyboard.</summary>
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        base.OnPreviewTextInput(e);
+        foreach (var typed in e.Text)
+        {
+            switch (typed)
+            {
+                case '+' or '=': _box.SetFilter(_box.FilterOpen + 0.05f); break;
+                case '-': _box.SetFilter(_box.FilterOpen - 0.05f); break;
+                case ']': _box.Bpm++; break;
+                case '[': _box.Bpm--; break;
+                case '}': _box.Swing++; break;
+                case '{': _box.Swing--; break;
+                case ',' or '<': _session.GoTo(_session.Slot - 1); break;
+                case '.' or '>': _session.GoTo(_session.Slot + 1); break;
+                case >= '1' and <= '5': _box.Pattern.ToggleMute((Track)(typed - '1')); break;
+            }
+        }
+    }
+
+    private static Brush Solid(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
+    }
+}

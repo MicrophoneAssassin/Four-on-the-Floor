@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/FourOnTheFloor.App/FourOnTheFloor.App.csproj" />
     <Project Path="src/FourOnTheFloor.Core/FourOnTheFloor.Core.csproj" />
+    <Project Path="src/FourOnTheFloor.Desktop/FourOnTheFloor.Desktop.csproj" />
     <Project Path="src/FourOnTheFloor.QuickTest/FourOnTheFloor.QuickTest.csproj" />
   </Folder>
   <Folder Name="/tests/">

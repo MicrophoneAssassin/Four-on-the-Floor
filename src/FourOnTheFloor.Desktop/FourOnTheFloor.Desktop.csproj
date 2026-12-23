@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The Windows version is needed for NAudio.Midi's WinRTMidiIn. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio.Midi" Version="3.4.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
+    <ProjectReference Include="..\FourOnTheFloor.Core\FourOnTheFloor.Core.csproj" />
+  </ItemGroup>
+
+</Project>

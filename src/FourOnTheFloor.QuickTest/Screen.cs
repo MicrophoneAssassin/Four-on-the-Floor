@@ -1,5 +1,6 @@
 using System.Text;
 using FourOnTheFloor.Core;
+using FourOnTheFloor.Desktop;
 
 namespace FourOnTheFloor.QuickTest;
 
@@ -22,35 +23,28 @@ internal sealed class Screen : IDisposable
     private static readonly string[] RowNames = ["Kick", "Clap", "Hat", "Open hat", "Chord"];
     private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+    private readonly Session _session;
     private readonly Groovebox _box;
     private readonly string _heading;
     private readonly Lock _turn = new();
     private readonly Queue<string> _messages = new();
     private readonly CancellationTokenSource _closing = new();
     private readonly Thread _drawing;
-    private string _status = "";
     private int _row;
     private int _step;
     private int _chord = 57;
-    private int _slot;
 
-    public Screen(Groovebox box, string heading)
+    public Screen(Session session, string heading)
     {
-        (_box, _heading) = (box, heading);
+        (_session, _box, _heading) = (session, session.Box, heading);
         Console.OutputEncoding = Encoding.UTF8;
         Console.CursorVisible = false;
         _drawing = new(KeepDrawing) { IsBackground = true };
         _drawing.Start();
     }
 
-    /// <summary>The line above the messages: what to do next.</summary>
-    public string Status { set { lock (_turn) _status = value; } }
-
     /// <summary>The chord that Enter puts in the chord row.</summary>
     public int Chord { set { lock (_turn) _chord = value; } }
-
-    /// <summary>Which of the saved patterns is showing, from 0.</summary>
-    public int Slot { set { lock (_turn) _slot = value; } }
 
     public void Say(string message)
     {
@@ -153,11 +147,11 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"Pattern {_slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Pump {_box.Pump}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_chord % 12]}m9")
+                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Pump {_box.Pump}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_chord % 12]}m9")
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()
-                .AppendLine(_status);
+                .AppendLine($"{_session.Prompt}{(!_session.HasMidi ? "" : _session.Step == SetupStep.Done ? " R sets it up again." : " Tab skips.")}");
             foreach (var message in _messages) text.AppendLine(message);
             // Blank lines cover older, longer lists.
             for (var i = _messages.Count; i < MessagesShown; i++) text.AppendLine();

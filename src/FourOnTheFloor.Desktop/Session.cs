@@ -1,0 +1,152 @@
+using FourOnTheFloor.Core;
+using NAudio.Midi;
+using MidiMessage = FourOnTheFloor.Core.MidiMessage;
+
+namespace FourOnTheFloor.Desktop;
+
+/// <summary>
+/// One sitting with the groovebox: the saved patterns, the MIDI keyboards and the sound output together.
+/// The window and the console app both play through it.
+/// </summary>
+public sealed class Session
+{
+    public static readonly string DefaultFile =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
+
+    private readonly Speakers _speakers;
+    private readonly PatternBook _book;
+    private readonly string? _broken;
+    private readonly Controls _controls;
+    private readonly Lock _turn = new(); // MIDI and the computer keyboard take turns with the controls.
+    private readonly List<WinRTMidiIn> _opened = [];
+    private Timer? _saving;
+    private Pattern? _copied;
+    private string? _saveProblem;
+
+    /// <summary>Opens the patterns. Throws an IOException or UnauthorizedAccessException if it can't.</summary>
+    public Session(Speakers speakers, string patternFile)
+    {
+        _speakers = speakers;
+        _book = PatternBook.Open(patternFile, out _broken);
+        (Box.Pattern, Box.Bpm, Box.Swing, Box.Pump) = (_book[0], _book.Bpm, _book.Swing, _book.Pump);
+        _controls = new(Box);
+    }
+
+    /// <summary>Something to show the player. Can come from any thread.</summary>
+    public event Action<string>? Said;
+
+    public Groovebox Box => _speakers.Box;
+
+    /// <summary>Which of the saved patterns is playing, from 0.</summary>
+    public int Slot { get; private set; }
+
+    public bool HasMidi => _opened.Count > 0;
+
+    public SetupStep Step
+    {
+        get { lock (_turn) return _controls.Step; }
+    }
+
+    /// <summary>What to do next with the MIDI keyboard.</summary>
+    public string Prompt => !HasMidi ? "No MIDI keyboard is open. To use one, plug it in and start again." : Step switch
+    {
+        SetupStep.Kick => "Setup 1 of 3: hit the pad you want for the KICK.",
+        SetupStep.Loop => "Setup 2 of 3: hit a different pad to PLAY and STOP the pattern.",
+        SetupStep.Filter => "Setup 3 of 3: turn the knob you want for the FILTER.",
+        _ => "MIDI ready: every other key and pad plays a chord.",
+    };
+
+    /// <summary>Turns on the sound, the saving and every MIDI keyboard. Listen to <see cref="Said"/> first.</summary>
+    public async Task Start()
+    {
+        _speakers.Stopped += e => Say($"The sound stopped: {e?.Message ?? "no reason given"}. Close the app, then start it again.");
+        if (_broken is not null) Say($"Your patterns couldn't be read, so these are new. The old file is {_broken}");
+        _speakers.Play();
+        // Saves soon after each change, so a crash doesn't lose much.
+        _saving = new(_ => Save(), null, 1000, 1000);
+
+        foreach (var input in await WinRTMidiIn.GetDevicesAsync())
+        {
+            try
+            {
+                var midi = await WinRTMidiIn.CreateAsync(input.Id);
+                _opened.Add(midi);
+                midi.MessageReceived += (_, e) => Received(input.Name, e.RawMessage);
+                midi.Start();
+            }
+            catch (Exception e)
+            {
+                Say($"Couldn't open {input.Name}: {e.Message} Is another music app using it?");
+            }
+        }
+    }
+
+    /// <summary>Closes the keyboards and saves. Returns what went wrong if the latest changes weren't saved.</summary>
+    public string? Close()
+    {
+        _saving?.Dispose();
+        foreach (var midi in _opened) midi.Dispose();
+        Save();
+        return _saveProblem;
+    }
+
+    public void SkipSetupStep()
+    {
+        lock (_turn) _controls.Skip();
+    }
+
+    public void SetUpAgain()
+    {
+        lock (_turn) _controls.StartAgain();
+    }
+
+    /// <summary>Switches pattern, even while playing. Goes round at either end.</summary>
+    public void GoTo(int slot)
+    {
+        Slot = (slot + PatternBook.Slots) % PatternBook.Slots;
+        Box.Pattern = _book[Slot];
+    }
+
+    public void Copy()
+    {
+        _copied = Box.Pattern.Copy();
+        Say($"Copied pattern {Slot + 1}. Paste puts it over the pattern you're on.");
+    }
+
+    public void Paste()
+    {
+        if (_copied is null)
+        {
+            Say("Nothing to paste yet: copy a pattern first.");
+            return;
+        }
+        Box.Pattern.Become(_copied);
+        Say($"Pasted over pattern {Slot + 1}.");
+    }
+
+    private void Say(string message) => Said?.Invoke(message);
+
+    private void Received(string from, int raw)
+    {
+        var message = MidiMessage.Read(raw);
+        lock (_turn) _controls.Handle(message);
+        Say($"{from}: {message.Kind,-7} channel {message.Channel,2}  number {message.Number,3}  value {message.Value,3}  (raw {raw & 0xFF:X2} {raw >> 8 & 0xFF:X2} {raw >> 16 & 0xFF:X2})");
+    }
+
+    private void Save()
+    {
+        string? problem = null;
+        try
+        {
+            (_book.Bpm, _book.Swing, _book.Pump) = (Box.Bpm, Box.Swing, Box.Pump);
+            _book.Save();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            problem = e.Message;
+        }
+        // Said once, not every second.
+        if (problem is not null && problem != _saveProblem) Say($"Couldn't save your patterns: {problem}");
+        _saveProblem = problem;
+    }
+}
