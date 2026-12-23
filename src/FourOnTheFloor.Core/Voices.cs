@@ -1,0 +1,91 @@
+namespace FourOnTheFloor.Core;
+
+/// <summary>A 909-style kick: a sine that drops quickly in pitch, with a short click at the front.</summary>
+internal sealed class Kick(int sampleRate)
+{
+    private const float Length = 0.6f;
+
+    private float _time = Length;
+    private float _phase;
+    private float _velocity;
+
+    public void Hit(float velocity) => (_time, _phase, _velocity) = (0, 0, velocity);
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var pitch = 48 + 190 * MathF.Exp(-_time / 0.028f);
+        _phase += pitch / sampleRate;
+        _phase -= MathF.Floor(_phase);
+
+        var body = MathF.Sin(MathF.Tau * _phase) * MathF.Exp(-_time / 0.17f);
+        var click = MathF.Sin(MathF.Tau * 1800 * _time) * MathF.Exp(-_time / 0.003f) * 0.35f;
+        // Fades the last stretch to nothing so the end doesn't click.
+        var end = MathF.Min(1, (Length - _time) / 0.05f);
+        _time += 1f / sampleRate;
+        return (body + click) * end * _velocity;
+    }
+}
+
+/// <summary>A short house chord: two slightly detuned saws per note, through a filter that snaps shut.</summary>
+internal sealed class ChordStab(int sampleRate)
+{
+    private const float Length = 0.9f;
+    private const float Attack = 0.002f;
+
+    /// <summary>A minor 9th, in semitones above the root.</summary>
+    private static readonly int[] Notes = [0, 3, 7, 10, 14];
+
+    private readonly float[] _phases = new float[Notes.Length * 2];
+    private readonly float[] _steps = new float[Notes.Length * 2];
+    private readonly StateVariableFilter _filter = new(sampleRate);
+    private float _time = Length;
+    private float _velocity;
+
+    public void Hit(int root, float velocity)
+    {
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            var pitch = 440 * MathF.Pow(2, (root + Notes[i / 2] - 69) / 12f);
+            _steps[i] = pitch * (i % 2 == 0 ? 0.997f : 1.003f) / sampleRate;
+            // Spread out, so ten saws don't all jump at once.
+            _phases[i] = i * 0.37f % 1;
+        }
+        _filter.Reset();
+        (_time, _velocity) = (0, velocity);
+    }
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var sum = 0f;
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            sum += Saw(_phases[i], _steps[i]);
+            _phases[i] += _steps[i];
+            if (_phases[i] >= 1) _phases[i] -= 1;
+        }
+
+        var cutoff = 350 + 5000 * _velocity * MathF.Exp(-_time / 0.11f);
+        var level = MathF.Min(1, _time / Attack) * MathF.Exp(-_time / 0.22f) * MathF.Min(1, (Length - _time) / 0.05f);
+        _time += 1f / sampleRate;
+        return _filter.Next(sum / _phases.Length, cutoff, 0.9f) * level * _velocity * 2;
+    }
+
+    /// <summary>A saw wave with its jump smoothed (PolyBLEP), so high notes don't ring with false tones.</summary>
+    private static float Saw(float phase, float step)
+    {
+        var value = 2 * phase - 1;
+        if (phase < step)
+        {
+            var t = phase / step;
+            value -= t + t - t * t - 1;
+        }
+        else if (phase > 1 - step)
+        {
+            var t = (phase - 1) / step;
+            value -= t * t + t + t + 1;
+        }
+        return value;
+    }
+}

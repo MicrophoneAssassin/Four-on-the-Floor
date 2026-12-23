@@ -1,0 +1,100 @@
+using System.Runtime.InteropServices;
+using FourOnTheFloor.Core;
+using NAudio.CoreAudioApi;
+using NAudio.Wave;
+
+namespace FourOnTheFloor.QuickTest;
+
+/// <summary>Plays a groovebox through Windows' default output with as little delay as it allows.</summary>
+internal sealed class Speakers : IDisposable
+{
+    private readonly WasapiPlayer _player;
+    private readonly Source _source;
+
+    public Speakers()
+    {
+        using var devices = new MMDeviceEnumerator();
+        var device = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        IsBluetooth = Bluetooth(device);
+        _player = new WasapiPlayerBuilder()
+            .WithDevice(device)
+            .WithSharedMode()
+            .WithEventSync()
+            .WithLatency(20) // Only used if low latency is refused.
+            .WithLowLatency()
+            .WithMmcssThreadPriority("Pro Audio")
+            .Build();
+
+        // Low latency is only granted at the device's own rate.
+        var mix = _player.DeviceMixFormat;
+        WarmUp(mix.SampleRate, mix.Channels);
+        Box = new(mix.SampleRate);
+        _source = new(Box, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
+        _player.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
+        _player.Init(_source);
+    }
+
+    /// <summary>Raised if the sound stops, for example because the device was unplugged.</summary>
+    public event Action<Exception?>? Stopped;
+
+    public Groovebox Box { get; }
+
+    public bool IsBluetooth { get; }
+
+    /// <summary>How many moments of sound the device has asked for.</summary>
+    public long FramesPlayed => _source.Frames;
+
+    public string Describe() =>
+        $"""
+        Sound output: {_player.DeviceFriendlyName}
+          {_source.WaveFormat.SampleRate} Hz, {_source.WaveFormat.Channels} channels
+          Low latency: {(_player.LowLatencyActive ? "yes" : $"no ({_player.LowLatencyUnavailableReason})")}
+          Windows buffer: {_player.LatencyMilliseconds} ms
+        """;
+
+    public void Play() => _player.Play();
+
+    public void Dispose()
+    {
+        Stopped = null;
+        _player.Dispose();
+    }
+
+    /// <summary>.NET compiles code the first time it runs. This gets that done before the first real hit.</summary>
+    private static void WarmUp(int sampleRate, int channels)
+    {
+        var box = new Groovebox(sampleRate);
+        box.HitKick(1);
+        box.ToggleLoop();
+        box.PlayChord(60, 1);
+        box.SetFilter(0.5f);
+        var buffer = new float[sampleRate / 100 * channels];
+        for (var i = 0; i < 50; i++) box.Read(buffer, channels);
+    }
+
+    private static bool Bluetooth(MMDevice device)
+    {
+        // PKEY_Device_EnumeratorName: which kind of connection Windows found the device on.
+        var key = new PropertyKey(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 24);
+        return device.Properties.Contains(key)
+            && device.Properties[key].Value is string bus
+            && bus.StartsWith("BTH", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class Source(Groovebox box, WaveFormat format) : IWaveProvider
+    {
+        private long _frames;
+
+        public WaveFormat WaveFormat => format;
+
+        public long Frames => Interlocked.Read(ref _frames);
+
+        // Runs on the audio thread: must not allocate, lock or write to the console.
+        public int Read(Span<byte> buffer)
+        {
+            box.Read(MemoryMarshal.Cast<byte, float>(buffer), format.Channels);
+            Interlocked.Add(ref _frames, buffer.Length / format.BlockAlign);
+            return buffer.Length;
+        }
+    }
+}

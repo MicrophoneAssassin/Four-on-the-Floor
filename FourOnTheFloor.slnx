@@ -1,2 +1,9 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FourOnTheFloor.Core/FourOnTheFloor.Core.csproj" />
+    <Project Path="src/FourOnTheFloor.QuickTest/FourOnTheFloor.QuickTest.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FourOnTheFloor.Core.Tests/FourOnTheFloor.Core.Tests.csproj" />
+  </Folder>
 </Solution>
