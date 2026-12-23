@@ -20,7 +20,7 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-It opens with a different beat ready to go in each of the 8 patterns, from 118 to 130 BPM. Click Play, and change them while they play:
+It opens with a different beat ready to go in each of the 8 patterns, from 118 to 130 BPM, and its own knob settings. Click Play, and change them while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.

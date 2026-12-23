@@ -23,7 +23,11 @@ public sealed class PatternBookTests : IDisposable
         var book = Open();
         Assert.Equal(Pattern.On, book[0][Track.Clap, 4]);
         for (var slot = 0; slot < PatternBook.Slots; slot++)
-            for (var other = 0; other < slot; other++) Assert.False(book[slot].Matches(book[other]));
+            for (var other = 0; other < slot; other++) 
+            {
+                Assert.False(book[slot].Matches(book[other]));
+                Assert.NotEqual(book[slot].Pump, book[other].Pump);
+            }
     }
 
     [Fact]
