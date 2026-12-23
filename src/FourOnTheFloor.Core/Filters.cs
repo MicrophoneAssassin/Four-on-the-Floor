@@ -21,14 +21,21 @@ internal sealed class LowPass(int sampleRate)
     }
 }
 
-/// <summary>A 12 dB per octave low-pass that stays stable while its cutoff moves.</summary>
+/// <summary>A 12 dB per octave filter that stays stable while its cutoff moves.</summary>
 internal sealed class StateVariableFilter(int sampleRate)
 {
     private float _a;
     private float _b;
 
+    /// <summary>What the last sample left around the cutoff.</summary>
+    public float Band { get; private set; }
+
+    /// <summary>What the last sample left above the cutoff.</summary>
+    public float High { get; private set; }
+
     public void Reset() => (_a, _b) = (0, 0);
 
+    /// <summary>Returns what is below the cutoff.</summary>
     /// <param name="q">Resonance: 0.7 is flat, higher whistles at the cutoff.</param>
     public float Next(float sample, float cutoff, float q)
     {
@@ -38,6 +45,8 @@ internal sealed class StateVariableFilter(int sampleRate)
         var low = _b + g * band;
         _a = 2 * band - _a;
         _b = 2 * low - _b;
+        Band = band;
+        High = sample - k * band - low;
         return low;
     }
 }

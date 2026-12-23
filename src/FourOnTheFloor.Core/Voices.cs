@@ -27,6 +27,69 @@ internal sealed class Kick(int sampleRate)
     }
 }
 
+/// <summary>Hiss. The same every run, so tests can rely on it.</summary>
+internal sealed class Noise
+{
+    private uint _state = 0x9E3779B9;
+
+    /// <summary>From -1 to 1.</summary>
+    public float Next()
+    {
+        _state ^= _state << 13;
+        _state ^= _state >> 17;
+        _state ^= _state << 5;
+        return _state / (float)uint.MaxValue * 2 - 1;
+    }
+}
+
+/// <summary>A clap: three quick bursts of hiss and a longer tail, like several hands not quite together.</summary>
+internal sealed class Clap(int sampleRate)
+{
+    private const float Length = 0.4f;
+    private const float Gap = 0.011f;
+
+    private readonly Noise _noise = new();
+    private readonly StateVariableFilter _filter = new(sampleRate);
+    private float _time = Length;
+    private float _velocity;
+
+    public void Hit(float velocity) => (_time, _velocity) = (0, velocity);
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var burst = MathF.Min(3, MathF.Floor(_time / Gap));
+        var level = MathF.Exp(-(_time - burst * Gap) / (burst < 3 ? 0.005f : 0.07f));
+        var end = MathF.Min(1, (Length - _time) / 0.05f);
+        _filter.Next(_noise.Next(), 1300, 1.6f);
+        _time += 1f / sampleRate;
+        return _filter.Band * level * end * _velocity * 2;
+    }
+}
+
+/// <summary>Closed and open hats. They share one voice, so a closed hat cuts an open one short, like a real pair.</summary>
+internal sealed class Hat(int sampleRate)
+{
+    private const float Length = 0.5f;
+
+    private readonly Noise _noise = new();
+    private readonly StateVariableFilter _filter = new(sampleRate);
+    private float _time = Length;
+    private float _decay;
+    private float _velocity;
+
+    public void Hit(bool open, float velocity) => (_time, _decay, _velocity) = (0, open ? 0.13f : 0.025f, velocity);
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var level = MathF.Exp(-_time / _decay) * MathF.Min(1, (Length - _time) / 0.05f);
+        _filter.Next(_noise.Next(), 7500, 1);
+        _time += 1f / sampleRate;
+        return _filter.High * level * _velocity;
+    }
+}
+
 /// <summary>A short house chord: two slightly detuned saws per note, through a filter that snaps shut.</summary>
 internal sealed class ChordStab(int sampleRate)
 {

@@ -100,6 +100,14 @@ public class GrooveboxTests
     }
 
     [Fact]
+    public void FilterStepsAddUpBeforeAnySoundIsRead()
+    {
+        var box = new Groovebox(Rate);
+        for (var i = 0; i < 3; i++) box.SetFilter(box.FilterOpen - 0.05f);
+        Assert.Equal(0.85, box.FilterOpen, 0.001);
+    }
+
+    [Fact]
     public void StaysInRangeWhenHammered()
     {
         var box = new Groovebox(Rate);
@@ -116,7 +124,7 @@ public class GrooveboxTests
     [Fact]
     public void ReadingDoesNotAllocate()
     {
-        var box = new Groovebox(Rate);
+        var box = new Groovebox(Rate, Pattern.House());
         var buffer = new float[256];
         box.ToggleLoop();
         box.PlayChord(60, 1);
@@ -124,7 +132,7 @@ public class GrooveboxTests
         for (var i = 0; i < 20; i++) box.PlayChord(60, 1);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 500; i++) box.Read(buffer, 2);
+        for (var i = 0; i < 1000; i++) box.Read(buffer, 2); // More than a whole bar.
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 

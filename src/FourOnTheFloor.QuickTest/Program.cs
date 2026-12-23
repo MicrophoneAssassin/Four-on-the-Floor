@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using FourOnTheFloor.Core;
 using FourOnTheFloor.QuickTest;
 using NAudio.Midi;
@@ -58,19 +57,14 @@ async Task<int> Play()
         return 1;
     }
 
-    // Printing is slow, so it gets its own thread and never holds up a note.
-    using var lines = new BlockingCollection<string>();
-    var printer = Task.Run(() =>
-    {
-        foreach (var line in lines.GetConsumingEnumerable()) Console.WriteLine(line);
-    });
-
     var box = speakers.Box;
     var controls = new Controls(box);
     var turn = new Lock(); // The MIDI and computer keyboard threads take turns with the controls.
     var opened = new List<WinRTMidiIn>();
+    var warning = speakers.IsBluetooth ? "  (Bluetooth: sound comes late)" : "";
+    using var screen = new Screen(box, $"FOUR ON THE FLOOR   {speakers.Name}{warning}");
 
-    speakers.Stopped += e => lines.Add($"The sound stopped: {e?.Message ?? "no reason given"}. Press Q, then start again.");
+    speakers.Stopped += e => screen.Say($"The sound stopped: {e?.Message ?? "no reason given"}. Press Q, then start again.");
     speakers.Play();
 
     foreach (var input in inputs)
@@ -84,36 +78,13 @@ async Task<int> Play()
         }
         catch (Exception e)
         {
-            lines.Add($"Couldn't open {input.Name}: {e.Message} Is another music app using it?");
+            screen.Say($"Couldn't open {input.Name}: {e.Message} Is another music app using it?");
         }
     }
 
-    lines.Add("""
-        Computer keys:
-          Space      kick
-          L          kick loop on/off
-          A to K     chords
-          Up / Down  open / close the filter
-          Q or Esc   quit
-
-        """);
-    if (opened.Count > 0)
-    {
-        lines.Add("Setting up the keyboard. Enter skips a step, R starts again.");
-        lines.Add(Ask(SetupStep.Kick));
-    }
-    else
-    {
-        lines.Add("No MIDI keyboard is open. Plug it in and start again, or play with the computer keys.");
-    }
-
+    screen.Status = opened.Count > 0 ? Ask(SetupStep.Kick) : "No MIDI keyboard is open. To use one, plug it in and start again.";
     PlayFromComputerKeys();
-
     foreach (var midi in opened) midi.Dispose();
-    // Late messages may still arrive, so the printer stops only once nothing can add to it.
-    speakers.Dispose();
-    lock (turn) lines.CompleteAdding();
-    await printer;
     return 0;
 
     void Received(string from, int raw)
@@ -121,11 +92,10 @@ async Task<int> Play()
         var message = MidiMessage.Read(raw);
         lock (turn)
         {
-            if (lines.IsAddingCompleted) return;
             var before = controls.Step;
             controls.Handle(message);
-            lines.Add($"{from}: {message.Kind,-7} channel {message.Channel,2}  number {message.Number,3}  value {message.Value,3}  (raw {raw & 0xFF:X2} {raw >> 8 & 0xFF:X2} {raw >> 16 & 0xFF:X2})");
-            if (controls.Step != before) lines.Add(Ask(controls.Step));
+            screen.Say($"{from}: {message.Kind,-7} channel {message.Channel,2}  number {message.Number,3}  value {message.Value,3}  (raw {raw & 0xFF:X2} {raw >> 8 & 0xFF:X2} {raw >> 16 & 0xFF:X2})");
+            if (controls.Step != before) screen.Status = Ask(controls.Step);
         }
     }
 
@@ -134,10 +104,10 @@ async Task<int> Play()
         // The white notes from A below middle C.
         const string chordKeys = "ASDFGHJK";
         int[] chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
-        var open = 1f;
         while (true)
         {
-            var key = Console.ReadKey(intercept: true).Key;
+            var pressed = Console.ReadKey(intercept: true);
+            var key = pressed.Key;
             switch (key)
             {
                 case ConsoleKey.Q or ConsoleKey.Escape:
@@ -148,23 +118,48 @@ async Task<int> Play()
                 case ConsoleKey.L:
                     box.ToggleLoop();
                     break;
-                case ConsoleKey.UpArrow or ConsoleKey.DownArrow:
-                    open = Math.Clamp(open + (key == ConsoleKey.UpArrow ? 0.05f : -0.05f), 0, 1);
-                    box.SetFilter(open);
-                    lines.Add($"Filter {open:P0} open");
+                case ConsoleKey.UpArrow:
+                    screen.Move(-1, 0);
                     break;
-                case ConsoleKey.Enter or ConsoleKey.R when opened.Count > 0:
+                case ConsoleKey.DownArrow:
+                    screen.Move(1, 0);
+                    break;
+                case ConsoleKey.LeftArrow:
+                    screen.Move(0, -1);
+                    break;
+                case ConsoleKey.RightArrow:
+                    screen.Move(0, 1);
+                    break;
+                case ConsoleKey.Enter:
+                    screen.ToggleStep();
+                    break;
+                case ConsoleKey.Backspace:
+                    screen.ClearRow();
+                    break;
+                case ConsoleKey.Tab or ConsoleKey.R when opened.Count > 0:
                     lock (turn)
                     {
                         if (key == ConsoleKey.R) controls.StartAgain();
-                        else if (controls.Step == SetupStep.Done) break;
                         else controls.Skip();
-                        lines.Add(Ask(controls.Step));
+                        screen.Status = Ask(controls.Step);
                     }
                     break;
                 default:
+                    // Read as characters, because where + and - are depends on the keyboard.
+                    if (pressed.KeyChar is '+' or '=' or '-')
+                    {
+                        box.SetFilter(box.FilterOpen + (pressed.KeyChar == '-' ? -0.05f : 0.05f));
+                    }
+                    else if (pressed.KeyChar is >= '1' and <= '5')
+                    {
+                        box.Pattern.ToggleMute((Track)(pressed.KeyChar - '1'));
+                    }
                     var chord = chordKeys.IndexOf((char)key);
-                    if (chord >= 0) box.PlayChord(chordNotes[chord], 0.8f);
+                    if (chord >= 0)
+                    {
+                        box.PlayChord(chordNotes[chord], 0.8f);
+                        screen.Chord = chordNotes[chord];
+                    }
                     break;
             }
         }
@@ -173,8 +168,8 @@ async Task<int> Play()
 
 static string Ask(SetupStep step) => step switch
 {
-    SetupStep.Kick => "\n>> 1 of 3: hit the pad you want for the KICK.",
-    SetupStep.Loop => "\n>> 2 of 3: hit a different pad to turn the KICK LOOP on and off.",
-    SetupStep.Filter => "\n>> 3 of 3: turn the knob you want for the FILTER.",
-    _ => "\n>> Ready. Every other key and pad plays a chord. Press R to choose again.",
+    SetupStep.Kick => ">> Setup 1 of 3: hit the pad you want for the KICK. Tab skips.",
+    SetupStep.Loop => ">> Setup 2 of 3: hit a different pad to PLAY and STOP the pattern. Tab skips.",
+    SetupStep.Filter => ">> Setup 3 of 3: turn the knob you want for the FILTER. Tab skips.",
+    _ => "MIDI ready: every other key and pad plays a chord. R sets it up again.",
 };

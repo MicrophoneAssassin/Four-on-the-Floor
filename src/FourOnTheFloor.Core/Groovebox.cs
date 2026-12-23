@@ -16,25 +16,42 @@ public sealed class Groovebox
 
     private readonly ConcurrentQueue<Request> _requests = new();
     private readonly Kick _kick;
+    private readonly Clap _clap;
+    private readonly Hat _hat;
     private readonly ChordStab[] _chords;
     private readonly LowPass _filter;
-    private readonly double _samplesPerBeat;
+    private readonly double _samplesPerStep;
     private int _nextChord;
     private bool _looping;
-    private double _untilBeat;
+    private int _nextStep;
+    private double _untilStep;
+    private int _playingStep = -1;
 
-    public Groovebox(int sampleRate)
+    /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
+    public Groovebox(int sampleRate, Pattern? pattern = null)
     {
+        Pattern = pattern ?? new();
         _kick = new(sampleRate);
+        _clap = new(sampleRate);
+        _hat = new(sampleRate);
         _chords = [.. Enumerable.Range(0, 6).Select(_ => new ChordStab(sampleRate))];
         _filter = new(sampleRate);
-        _samplesPerBeat = sampleRate * 60 / Bpm;
+        _samplesPerStep = sampleRate * 60 / Bpm / 4;
     }
+
+    /// <summary>What the loop plays. Change it any time.</summary>
+    public Pattern Pattern { get; }
+
+    /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
+    public int PlayingStep => Volatile.Read(ref _playingStep);
+
+    /// <summary>Where the filter is set: 0 is nearly shut, 1 is fully open.</summary>
+    public float FilterOpen { get; private set; } = 1;
 
     /// <param name="velocity">How hard, from 0 to 1.</param>
     public void HitKick(float velocity) => _requests.Enqueue(new(Kind.Kick, 0, velocity));
 
-    /// <summary>Starts or stops a kick on every beat. It starts straight away.</summary>
+    /// <summary>Starts the pattern from its first step, straight away, or stops it.</summary>
     public void ToggleLoop() => _requests.Enqueue(new(Kind.Loop, 0, 0));
 
     /// <summary>Plays a minor 9th chord from one note.</summary>
@@ -42,7 +59,11 @@ public sealed class Groovebox
     public void PlayChord(int root, float velocity) => _requests.Enqueue(new(Kind.Chord, root, velocity));
 
     /// <param name="open">0 is nearly shut, 1 is fully open.</param>
-    public void SetFilter(float open) => _requests.Enqueue(new(Kind.Filter, 0, open));
+    public void SetFilter(float open)
+    {
+        FilterOpen = Math.Clamp(open, 0, 1);
+        _requests.Enqueue(new(Kind.Filter, 0, FilterOpen));
+    }
 
     /// <summary>Fills the buffer with the next samples, from -1 to 1. Only the first two channels get sound.</summary>
     public void Read(Span<float> buffer, int channels)
@@ -51,13 +72,14 @@ public sealed class Groovebox
 
         for (var i = 0; i + channels <= buffer.Length; i += channels)
         {
-            if (_looping && --_untilBeat <= 0)
+            if (_looping && --_untilStep <= 0)
             {
-                _kick.Hit(1);
-                _untilBeat += _samplesPerBeat;
+                PlayStep(_nextStep);
+                _nextStep = (_nextStep + 1) % Pattern.Steps;
+                _untilStep += _samplesPerStep;
             }
 
-            var sound = 0.8f * _kick.Next();
+            var sound = 0.8f * _kick.Next() + 0.45f * _clap.Next() + 0.25f * _hat.Next();
             foreach (var chord in _chords) sound += 0.5f * chord.Next();
             // Rounds off peaks instead of clipping them.
             sound = MathF.Tanh(_filter.Next(sound));
@@ -78,15 +100,33 @@ public sealed class Groovebox
                 break;
             case Kind.Loop:
                 _looping = !_looping;
-                _untilBeat = 0;
+                (_nextStep, _untilStep) = (0, 0);
+                if (!_looping) Volatile.Write(ref _playingStep, -1);
                 break;
             case Kind.Chord:
-                _chords[_nextChord].Hit(request.Note, request.Amount);
-                _nextChord = (_nextChord + 1) % _chords.Length;
+                HitChord(request.Note, request.Amount);
                 break;
             case Kind.Filter:
-                _filter.Open = Math.Clamp(request.Amount, 0, 1);
+                _filter.Open = request.Amount;
                 break;
         }
+    }
+
+    private void PlayStep(int step)
+    {
+        Volatile.Write(ref _playingStep, step);
+        if (Has(Track.Kick)) _kick.Hit(1);
+        if (Has(Track.Clap)) _clap.Hit(1);
+        if (Has(Track.OpenHat)) _hat.Hit(open: true, 1);
+        else if (Has(Track.ClosedHat)) _hat.Hit(open: false, 1);
+        if (Has(Track.Chord)) HitChord(Pattern[Track.Chord, step], 0.7f);
+
+        bool Has(Track track) => Pattern[track, step] != 0 && !Pattern.IsMuted(track);
+    }
+
+    private void HitChord(int root, float velocity)
+    {
+        _chords[_nextChord].Hit(root, velocity);
+        _nextChord = (_nextChord + 1) % _chords.Length;
     }
 }

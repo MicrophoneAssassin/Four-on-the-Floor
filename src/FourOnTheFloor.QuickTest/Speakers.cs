@@ -28,7 +28,7 @@ internal sealed class Speakers : IDisposable
         // Low latency is only granted at the device's own rate.
         var mix = _player.DeviceMixFormat;
         WarmUp(mix.SampleRate, mix.Channels);
-        Box = new(mix.SampleRate);
+        Box = new(mix.SampleRate, Pattern.House());
         _source = new(Box, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
         _player.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
         _player.Init(_source);
@@ -40,6 +40,8 @@ internal sealed class Speakers : IDisposable
     public Groovebox Box { get; }
 
     public bool IsBluetooth { get; }
+
+    public string Name => _player.DeviceFriendlyName ?? "Unknown output";
 
     /// <summary>How many moments of sound the device has asked for.</summary>
     public long FramesPlayed => _source.Frames;
@@ -63,7 +65,7 @@ internal sealed class Speakers : IDisposable
     /// <summary>.NET compiles code the first time it runs. This gets that done before the first real hit.</summary>
     private static void WarmUp(int sampleRate, int channels)
     {
-        var box = new Groovebox(sampleRate);
+        var box = new Groovebox(sampleRate, Pattern.House());
         box.HitKick(1);
         box.ToggleLoop();
         box.PlayChord(60, 1);

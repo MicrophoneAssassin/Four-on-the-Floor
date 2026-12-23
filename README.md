@@ -2,36 +2,40 @@
 
 An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini Mk2. No DAW.
 
-**Status:** the quick test is built and ready to try with the MPK Mini. It checks whether pads, keys and Knob 1 feel good to play before anything bigger is built.
+**Status:** the quick test plays a 16-step pattern you can edit from the computer keyboard. Playing it from the MPK Mini is built but not yet tried with the real thing.
 
-## Try the quick test
-Needs Windows 11 and a .NET SDK that can build for .NET 10.
+## Run it
+Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folder:
 
-1. Plug in the MPK Mini, and wired headphones or speakers. Bluetooth adds a long delay of its own.
-2. Close other music apps, then run this in the project folder:
-   ```powershell
-   dotnet run -c Release --project src/FourOnTheFloor.QuickTest
-   ```
-3. Do what it asks: hit a pad for the kick, hit another pad for the kick loop, turn a knob for the filter. Every other key and pad then plays a minor 9th chord.
+```powershell
+dotnet run -c Release --project src/FourOnTheFloor.QuickTest
+```
 
-Every MIDI message is printed, which shows the numbers the pads and knobs really send.
+It opens with a house beat ready to go. Press L to play it, and change it while it plays.
 
-**What to judge:** does the sound feel like it happens as you hit the pad?
-
-| Computer key | Does |
+| Key | Does |
 |---|---|
+| L | Play or stop the pattern (124 BPM) |
+| Arrows | Move around the grid |
+| Enter | Add or remove a step |
+| 1 to 5 | Mute or unmute a row |
+| Backspace | Clear the row you're on |
+| A to K | Play a minor 9th chord. Enter on the chord row adds the last one played |
 | Space | Kick |
-| L | Kick loop on or off (124 BPM) |
-| A to K | Chords |
-| Up / Down | Open / close the filter |
-| Enter | Skip a setup step |
-| R | Set up the pads and knob again |
-| Q or Esc | Quit |
+| + and - | Open or close the filter |
+| Q or Esc | Quit. The pattern isn't saved yet |
 
 To check the sound output and MIDI inputs without making a sound, add `-- --check` to the end of the command.
 
+## With the MPK Mini
+1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
+2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, turn a knob for the filter. Every other key and pad then plays a chord. Tab skips a step and R starts the setup again.
+3. Judge the feel: does the sound happen as you hit the pad?
+
+The last few MIDI messages are shown, with the numbers the pads and knobs really send.
+
 ## Code
-- `src/FourOnTheFloor.Core`: the sounds, the loop and what the controls do. No Windows audio or MIDI code.
+- `src/FourOnTheFloor.Core`: the sounds, the pattern and what the controls do. No Windows audio or MIDI code.
 - `src/FourOnTheFloor.QuickTest`: the console app that connects it to Windows.
 - `tests`: run them with `dotnet test`.
 
