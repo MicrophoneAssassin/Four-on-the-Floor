@@ -84,14 +84,15 @@ public sealed class PatternBookTests : IDisposable
         book[0].Clear(Track.Kick);
         book[7][Track.Chord, 15] = 62;
         book[7].ToggleMute(Track.OpenHat);
-        (book[7].Bpm, book[7].Swing, book.Pump) = (133, 58, 0);
-        (book.Echo, book.Reverb) = (35, 70);
+        (book[7].Bpm, book[7].Swing, book[7].Pump) = (133, 58, 0);
+        (book[7].Echo, book[7].Reverb) = (35, 70);
         book.Save();
 
         var again = Open();
-        Assert.Equal((133, 58, 0), (again[7].Bpm, again[7].Swing, again.Pump));
+        Assert.Equal((133, 58, 0), (again[7].Bpm, again[7].Swing, again[7].Pump));
         Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (again[0].Bpm, again[0].Swing));
-        Assert.Equal((35, 70), (again.Echo, again.Reverb));
+        Assert.Equal((35, 70), (again[7].Echo, again[7].Reverb));
+        Assert.Equal((Groovebox.DefaultPump, 0, 0), (again[0].Pump, again[0].Echo, again[0].Reverb));
         Assert.Equal(0, again[0][Track.Kick, 0]);
         Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
         Assert.Equal(62, again[7][Track.Chord, 15]);
@@ -117,8 +118,17 @@ public sealed class PatternBookTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, """{"Bpm":128,"Swing":58,"Patterns":[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]}""");
         var book = Open();
-        Assert.Equal((128, 58, Groovebox.DefaultPump), (book[0].Bpm, book[0].Swing, book.Pump));
-        Assert.Equal((0, 0), (book.Echo, book.Reverb));
+        Assert.Equal((128, 58, Groovebox.DefaultPump), (book[0].Bpm, book[0].Swing, book[0].Pump));
+        Assert.Equal((0, 0), (book[0].Echo, book[0].Reverb));
+    }
+
+    [Fact]
+    public void LeavesBehindTheEchoAndReverbThatOlderFilesShared()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """{"Patterns":[{"Steps":{},"Muted":[],"Bpm":134,"Swing":54}],"Pump":43,"Echo":57,"Reverb":20,"HasStarterBeats":true}""");
+        var book = Open();
+        Assert.Equal((134, 43, 0, 0), (book[0].Bpm, book[0].Pump, book[0].Echo, book[0].Reverb));
     }
 
     [Fact]
@@ -155,7 +165,7 @@ public sealed class PatternBookTests : IDisposable
     {
         var first = StarterBeats.For(0);
         first.ToggleMute(Track.Clap);
-        (first.Bpm, first.Swing) = (118, 60);
+        (first.Bpm, first.Swing, first.Echo) = (118, 60, 25);
         var copy = first.Copy();
         first.Clear(Track.Chord);
         var other = new Pattern();
@@ -163,19 +173,21 @@ public sealed class PatternBookTests : IDisposable
         other.Become(copy);
         Assert.Equal(57, other[Track.Chord, 0]);
         Assert.True(other.IsMuted(Track.Clap));
-        Assert.Equal((118, 60), (other.Bpm, other.Swing));
+        Assert.Equal((118, 60, 25), (other.Bpm, other.Swing, other.Echo));
         Assert.False(other.IsMuted(Track.Kick));
     }
 
     [Fact]
-    public void SwappingPatternsSwapsTheTempoAndSwing()
+    public void SwappingPatternsSwapsTheSettings()
     {
         var box = new Groovebox(48000) { Bpm = 130 };
         var first = box.Pattern;
-        box.Pattern = new() { Bpm = 118, Swing = 56 };
+        box.Echo = 57;
+        box.Pattern = new() { Bpm = 118, Swing = 56, Pump = 10, Reverb = 20 };
         Assert.Equal((118, 56), (box.Bpm, box.Swing));
+        Assert.Equal((10, 0, 20), (box.Pump, box.Echo, box.Reverb));
         box.Bpm++;
-        Assert.Equal((130, 119), (first.Bpm, box.Pattern.Bpm));
+        Assert.Equal((130, 119, 57), (first.Bpm, box.Pattern.Bpm, first.Echo));
     }
 
     [Fact]

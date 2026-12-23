@@ -32,7 +32,6 @@ public sealed class Session
         _speakers = speakers;
         _book = PatternBook.Open(patternFile, out _broken);
         _deck = new(Box, _book);
-        (Box.Pump, Box.Echo, Box.Reverb) = (_book.Pump, _book.Echo, _book.Reverb);
         _controls = new(Box);
     }
 
@@ -182,7 +181,6 @@ public sealed class Session
         string? problem = null;
         try
         {
-            (_book.Pump, _book.Echo, _book.Reverb) = (Box.Pump, Box.Echo, Box.Reverb);
             _book.Save();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

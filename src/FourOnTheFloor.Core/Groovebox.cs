@@ -35,9 +35,6 @@ public sealed class Groovebox
     private double _untilStep;
     private int _playingStep = -1;
     private Pattern _pattern;
-    private int _pump = DefaultPump;
-    private int _echo;
-    private int _reverb;
     private int _lastChord = 57;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
@@ -79,25 +76,25 @@ public sealed class Groovebox
     /// <summary>The swing as it's shown to players: 0 is straight, 100 is the most.</summary>
     public int SwingPercent => (Swing - Straight) * 100 / (MostSwing - Straight);
 
-    /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>
+    /// <summary>The <see cref="Pattern"/>'s pump: how far each kick turns the chords down.</summary>
     public int Pump
     {
-        get => Volatile.Read(ref _pump);
-        set => Volatile.Write(ref _pump, Math.Clamp(value, 0, 100));
+        get => Pattern.Pump;
+        set => Pattern.Pump = value;
     }
 
-    /// <summary>How much of the chords goes into the echo, in percent. 0 is off.</summary>
+    /// <summary>The <see cref="Pattern"/>'s echo.</summary>
     public int Echo
     {
-        get => Volatile.Read(ref _echo);
-        set => Volatile.Write(ref _echo, Math.Clamp(value, 0, 100));
+        get => Pattern.Echo;
+        set => Pattern.Echo = value;
     }
 
-    /// <summary>How much of the chords and clap goes into the reverb, in percent. 0 is off.</summary>
+    /// <summary>The <see cref="Pattern"/>'s reverb.</summary>
     public int Reverb
     {
-        get => Volatile.Read(ref _reverb);
-        set => Volatile.Write(ref _reverb, Math.Clamp(value, 0, 100));
+        get => Pattern.Reverb;
+        set => Pattern.Reverb = value;
     }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>

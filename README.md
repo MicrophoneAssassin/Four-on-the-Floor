@@ -49,7 +49,7 @@ Everything has a key too:
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo and swing, which are copied and pasted with it. Pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, pump, echo and reverb, which are saved, copied and pasted with it. The filter is shared by all the patterns and isn't saved. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
 The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.

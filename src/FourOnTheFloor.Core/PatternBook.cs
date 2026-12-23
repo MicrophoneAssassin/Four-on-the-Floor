@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns, with their shared pump, echo and reverb, kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns kept in one file. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
     public const int Slots = 8;
@@ -15,21 +15,16 @@ public sealed class PatternBook
     private readonly Pattern[] _patterns;
     private string _saved = "";
 
-    private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null);
+    private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
+        int? Pump = null, int? Echo = null, int? Reverb = null);
 
-    // Older files don't have all the settings, so they get the defaults. They had one tempo and swing for every pattern,
-    // which are only read, never written.
-    private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0, bool HasStarterBeats = false);
+    // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
+    // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
+    private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
     public Pattern this[int slot] => _patterns[slot];
-
-    public int Pump { get; set; } = Groovebox.DefaultPump;
-
-    public int Echo { get; set; }
-
-    public int Reverb { get; set; }
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
@@ -57,7 +52,7 @@ public sealed class PatternBook
                     var retired = saved.Patterns[slot].Bpm is null && StarterBeats.IsRetired(slot, read[slot]);
                     if (!plain && !retired) patterns[slot] = read[slot];
                 }
-                return new(path, patterns) { _saved = text, Pump = saved.Pump, Echo = saved.Echo, Reverb = saved.Reverb };
+                return new(path, patterns) { _saved = text };
             }
             catch (JsonException)
             {
@@ -73,7 +68,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook([.. _patterns.Select(Write)], Pump: Pump, Echo: Echo, Reverb: Reverb, HasStarterBeats: true), Format);
+            var text = JsonSerializer.Serialize(new SavedBook([.. _patterns.Select(Write)], HasStarterBeats: true), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.
@@ -90,7 +85,7 @@ public sealed class PatternBook
         return new(
             tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
             [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
-            pattern.Bpm, pattern.Swing);
+            pattern.Bpm, pattern.Swing, pattern.Pump, pattern.Echo, pattern.Reverb);
     }
 
     private static Pattern Read(SavedPattern? saved, SavedBook book)
@@ -100,6 +95,9 @@ public sealed class PatternBook
         {
             Bpm = saved.Bpm ?? book.Bpm ?? Groovebox.DefaultBpm,
             Swing = saved.Swing ?? book.Swing ?? Groovebox.Straight,
+            Pump = saved.Pump ?? book.Pump ?? Groovebox.DefaultPump,
+            Echo = saved.Echo ?? 0,
+            Reverb = saved.Reverb ?? 0,
         };
         foreach (var track in Enum.GetValues<Track>())
         {

@@ -3,7 +3,7 @@ namespace FourOnTheFloor.Core;
 public enum Track { Kick, Clap, ClosedHat, OpenHat, Chord }
 
 /// <summary>
-/// One bar of 16 steps for each track, with its own tempo and swing. It can be changed while it plays: every cell is a single number,
+/// One bar of 16 steps for each track, with its own tempo, swing, pump, echo and reverb. It can be changed while it plays: every cell is a single number,
 /// so the audio thread reads it without waiting.
 /// </summary>
 public sealed class Pattern
@@ -19,6 +19,9 @@ public sealed class Pattern
     private readonly bool[] _muted = new bool[TrackCount];
     private int _bpm = Groovebox.DefaultBpm;
     private int _swing = Groovebox.Straight;
+    private int _pump = Groovebox.DefaultPump;
+    private int _echo;
+    private int _reverb;
 
     /// <summary>Starts with a kick on every beat.</summary>
     public Pattern()
@@ -47,6 +50,27 @@ public sealed class Pattern
         set => Volatile.Write(ref _swing, Math.Clamp(value, Groovebox.Straight, Groovebox.MostSwing));
     }
 
+    /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>
+    public int Pump
+    {
+        get => Volatile.Read(ref _pump);
+        set => Volatile.Write(ref _pump, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>How much of the chords goes into the echo, in percent. 0 is off.</summary>
+    public int Echo
+    {
+        get => Volatile.Read(ref _echo);
+        set => Volatile.Write(ref _echo, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>How much of the chords and clap goes into the reverb, in percent. 0 is off.</summary>
+    public int Reverb
+    {
+        get => Volatile.Read(ref _reverb);
+        set => Volatile.Write(ref _reverb, Math.Clamp(value, 0, 100));
+    }
+
     public bool IsMuted(Track track) => Volatile.Read(ref _muted[(int)track]);
 
     public void ToggleMute(Track track) => Volatile.Write(ref _muted[(int)track], !IsMuted(track));
@@ -58,10 +82,11 @@ public sealed class Pattern
         return copy;
     }
 
-    /// <summary>Changes every step and mute, the tempo and the swing to match another pattern.</summary>
+    /// <summary>Changes every step, mute and setting to match another pattern.</summary>
     public void Become(Pattern other)
     {
         (Bpm, Swing) = (other.Bpm, other.Swing);
+        (Pump, Echo, Reverb) = (other.Pump, other.Echo, other.Reverb);
         foreach (var track in Enum.GetValues<Track>())
         {
             for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];
@@ -74,7 +99,7 @@ public sealed class Pattern
         for (var step = 0; step < Steps; step++) this[track, step] = 0;
     }
 
-    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the tempo and swing.</summary>
+    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the settings, such as tempo.</summary>
     public void Clear()
     {
         foreach (var track in Enum.GetValues<Track>())
@@ -84,7 +109,7 @@ public sealed class Pattern
         }
     }
 
-    /// <summary>Whether every step and mute is the same as another pattern's, whatever their tempo and swing.</summary>
+    /// <summary>Whether every step and mute is the same as another pattern's, whatever their settings.</summary>
     public bool Matches(Pattern other) => Enum.GetValues<Track>().All(track =>
         IsMuted(track) == other.IsMuted(track) && Enumerable.Range(0, Steps).All(step => this[track, step] == other[track, step]));
 }

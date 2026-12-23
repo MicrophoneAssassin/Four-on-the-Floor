@@ -34,9 +34,9 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
                 box.ToggleStep(deck[slot], (Track)track, step);
                 break;
             case ("filter", [var percent]): box.SetFilter(percent / 100f); break;
-            case ("pump", [var percent]): box.Pump = percent; break;
-            case ("echo", [var percent]): box.Echo = percent; break;
-            case ("reverb", [var percent]): box.Reverb = percent; break;
+            case ("pump", [var slot, var percent]) when IsSlot(slot): deck[slot].Pump = percent; break;
+            case ("echo", [var slot, var percent]) when IsSlot(slot): deck[slot].Echo = percent; break;
+            case ("reverb", [var slot, var percent]) when IsSlot(slot): deck[slot].Reverb = percent; break;
             default: return false;
         }
         return true;
