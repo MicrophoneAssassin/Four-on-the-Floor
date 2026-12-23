@@ -1,31 +1,29 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns, with their shared tempo, swing, pump, echo and reverb, kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns, with their shared pump, echo and reverb, kept in one file. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
     public const int Slots = 8;
 
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     private readonly string _path;
     private readonly Lock _saving = new();
     private readonly Pattern[] _patterns;
     private string _saved = "";
 
-    private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted);
+    private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null);
 
-    // Older files don't have the settings at the end, so they get the defaults.
-    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0, bool HasStarterBeats = false);
+    // Older files don't have all the settings, so they get the defaults. They had one tempo and swing for every pattern,
+    // which are only read, never written.
+    private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0, bool HasStarterBeats = false);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
     public Pattern this[int slot] => _patterns[slot];
-
-    public int Bpm { get; set; } = Groovebox.DefaultBpm;
-
-    public int Swing { get; set; } = Groovebox.Straight;
 
     public int Pump { get; set; } = Groovebox.DefaultPump;
 
@@ -46,15 +44,20 @@ public sealed class PatternBook
             {
                 // The first version saved only a list of patterns.
                 var saved = text.TrimStart().StartsWith('[')
-                    ? new(Groovebox.DefaultBpm, Groovebox.Straight, JsonSerializer.Deserialize<SavedPattern[]>(text)!)
+                    ? new(JsonSerializer.Deserialize<SavedPattern[]>(text)!)
                     : JsonSerializer.Deserialize<SavedBook>(text);
                 if (saved?.Patterns is null) throw new JsonException();
-                var read = saved.Patterns.Take(Slots).Select(Read).ToArray();
+                var read = saved.Patterns.Take(Slots).Select(pattern => Read(pattern, saved)).ToArray();
                 // Slots 2 to 8 used to start as a plain kick. Ones still like that get their beat, but only the first time,
                 // so a plain kick someone makes later is left alone.
+                // The first beats those slots got are replaced once too: files from then have no tempo in each pattern.
                 for (var slot = 0; slot < read.Length; slot++)
-                    if (saved.HasStarterBeats || !read[slot].Matches(new())) patterns[slot] = read[slot];
-                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing, Pump = saved.Pump, Echo = saved.Echo, Reverb = saved.Reverb };
+                {
+                    var plain = !saved.HasStarterBeats && read[slot].Matches(new());
+                    var retired = saved.Patterns[slot].Bpm is null && StarterBeats.IsRetired(slot, read[slot]);
+                    if (!plain && !retired) patterns[slot] = read[slot];
+                }
+                return new(path, patterns) { _saved = text, Pump = saved.Pump, Echo = saved.Echo, Reverb = saved.Reverb };
             }
             catch (JsonException)
             {
@@ -70,7 +73,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump, Echo, Reverb, HasStarterBeats: true), Format);
+            var text = JsonSerializer.Serialize(new SavedBook([.. _patterns.Select(Write)], Pump: Pump, Echo: Echo, Reverb: Reverb, HasStarterBeats: true), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.
@@ -86,13 +89,18 @@ public sealed class PatternBook
         var tracks = Enum.GetValues<Track>();
         return new(
             tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
-            [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())]);
+            [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
+            pattern.Bpm, pattern.Swing);
     }
 
-    private static Pattern Read(SavedPattern? saved)
+    private static Pattern Read(SavedPattern? saved, SavedBook book)
     {
         if (saved?.Steps is null || saved.Muted is null) throw new JsonException();
-        var pattern = new Pattern();
+        var pattern = new Pattern
+        {
+            Bpm = saved.Bpm ?? book.Bpm ?? Groovebox.DefaultBpm,
+            Swing = saved.Swing ?? book.Swing ?? Groovebox.Straight,
+        };
         foreach (var track in Enum.GetValues<Track>())
         {
             pattern.Clear(track);

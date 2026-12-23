@@ -3,7 +3,7 @@ namespace FourOnTheFloor.Core;
 public enum Track { Kick, Clap, ClosedHat, OpenHat, Chord }
 
 /// <summary>
-/// One bar of 16 steps for each track. It can be changed while it plays: every cell is a single number,
+/// One bar of 16 steps for each track, with its own tempo and swing. It can be changed while it plays: every cell is a single number,
 /// so the audio thread reads it without waiting.
 /// </summary>
 public sealed class Pattern
@@ -17,6 +17,8 @@ public sealed class Pattern
 
     private readonly int[] _cells = new int[TrackCount * Steps];
     private readonly bool[] _muted = new bool[TrackCount];
+    private int _bpm = Groovebox.DefaultBpm;
+    private int _swing = Groovebox.Straight;
 
     /// <summary>Starts with a kick on every beat.</summary>
     public Pattern()
@@ -31,6 +33,20 @@ public sealed class Pattern
         set => Volatile.Write(ref _cells[(int)track * Steps + step], value);
     }
 
+    /// <summary>Beats per minute.</summary>
+    public int Bpm
+    {
+        get => Volatile.Read(ref _bpm);
+        set => Volatile.Write(ref _bpm, Math.Clamp(value, Groovebox.SlowestBpm, Groovebox.FastestBpm));
+    }
+
+    /// <summary>From <see cref="Groovebox.Straight"/> to <see cref="Groovebox.MostSwing"/>: more makes every second step later.</summary>
+    public int Swing
+    {
+        get => Volatile.Read(ref _swing);
+        set => Volatile.Write(ref _swing, Math.Clamp(value, Groovebox.Straight, Groovebox.MostSwing));
+    }
+
     public bool IsMuted(Track track) => Volatile.Read(ref _muted[(int)track]);
 
     public void ToggleMute(Track track) => Volatile.Write(ref _muted[(int)track], !IsMuted(track));
@@ -42,9 +58,10 @@ public sealed class Pattern
         return copy;
     }
 
-    /// <summary>Changes every step and mute to match another pattern.</summary>
+    /// <summary>Changes every step and mute, the tempo and the swing to match another pattern.</summary>
     public void Become(Pattern other)
     {
+        (Bpm, Swing) = (other.Bpm, other.Swing);
         foreach (var track in Enum.GetValues<Track>())
         {
             for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];
@@ -57,7 +74,7 @@ public sealed class Pattern
         for (var step = 0; step < Steps; step++) this[track, step] = 0;
     }
 
-    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard.</summary>
+    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the tempo and swing.</summary>
     public void Clear()
     {
         foreach (var track in Enum.GetValues<Track>())
@@ -67,7 +84,7 @@ public sealed class Pattern
         }
     }
 
-    /// <summary>Whether every step and mute is the same as another pattern's.</summary>
+    /// <summary>Whether every step and mute is the same as another pattern's, whatever their tempo and swing.</summary>
     public bool Matches(Pattern other) => Enum.GetValues<Track>().All(track =>
         IsMuted(track) == other.IsMuted(track) && Enumerable.Range(0, Steps).All(step => this[track, step] == other[track, step]));
 }

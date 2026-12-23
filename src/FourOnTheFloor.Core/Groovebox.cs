@@ -35,8 +35,6 @@ public sealed class Groovebox
     private double _untilStep;
     private int _playingStep = -1;
     private Pattern _pattern;
-    private int _bpm = DefaultBpm;
-    private int _swing = Straight;
     private int _pump = DefaultPump;
     private int _echo;
     private int _reverb;
@@ -64,18 +62,18 @@ public sealed class Groovebox
         set => Volatile.Write(ref _pattern, value);
     }
 
-    /// <summary>Beats per minute. A change is heard from the next step.</summary>
+    /// <summary>The <see cref="Pattern"/>'s beats per minute. A change is heard from the next step.</summary>
     public int Bpm
     {
-        get => Volatile.Read(ref _bpm);
-        set => Volatile.Write(ref _bpm, Math.Clamp(value, SlowestBpm, FastestBpm));
+        get => Pattern.Bpm;
+        set => Pattern.Bpm = value;
     }
 
-    /// <summary>From <see cref="Straight"/> to <see cref="MostSwing"/>: more makes every second step later.</summary>
+    /// <summary>The <see cref="Pattern"/>'s swing.</summary>
     public int Swing
     {
-        get => Volatile.Read(ref _swing);
-        set => Volatile.Write(ref _swing, Math.Clamp(value, Straight, MostSwing));
+        get => Pattern.Swing;
+        set => Pattern.Swing = value;
     }
 
     /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>

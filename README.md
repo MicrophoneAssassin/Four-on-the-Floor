@@ -20,7 +20,7 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-It opens with a different beat ready to go in each of the 8 patterns. Click Play, and change them while they play:
+It opens with a different beat ready to go in each of the 8 patterns, from 118 to 130 BPM. Click Play, and change them while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
@@ -49,7 +49,7 @@ Everything has a key too:
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing, pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo and swing, which are copied and pasted with it. Pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
 The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.

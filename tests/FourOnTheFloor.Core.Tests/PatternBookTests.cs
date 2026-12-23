@@ -51,18 +51,46 @@ public sealed class PatternBookTests : IDisposable
     }
 
     [Fact]
+    public void ReplacesTheOldBeatsButKeepsEditedOnes()
+    {
+        // What slot 6 used to start with, then the same with one more clap. The files had one tempo for every pattern.
+        string Dub(int clap) => $$"""
+            {"Steps":{"Kick":[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],"Clap":[{{clap}},0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],
+            "ClosedHat":[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],"OpenHat":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0],
+            "Chord":[0,0,0,57,0,0,0,0,0,0,0,53,0,0,0,0]},"Muted":[]}
+            """;
+        void Write(int clap) => File.WriteAllText(FilePath, $$"""
+            {"Bpm":121,"Swing":52,"Patterns":[{{string.Join(",", Enumerable.Repeat(Dub(clap), 6))}}],"HasStarterBeats":true}
+            """);
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+
+        Write(clap: 0);
+        var book = Open();
+        Assert.True(book[5].Matches(StarterBeats.For(5)));
+        Assert.Equal(StarterBeats.For(5).Bpm, book[5].Bpm);
+        Assert.Equal(57, book[4][Track.Chord, 3]); // Pasted into another slot, so someone wanted it.
+        Assert.Equal((121, 52), (book[4].Bpm, book[4].Swing));
+
+        Write(clap: 1);
+        book = Open();
+        Assert.Equal(Pattern.On, book[5][Track.Clap, 0]);
+        Assert.Equal((121, 52), (book[5].Bpm, book[5].Swing));
+    }
+
+    [Fact]
     public void ComesBackAsItWas()
     {
         var book = Open();
         book[0].Clear(Track.Kick);
         book[7][Track.Chord, 15] = 62;
         book[7].ToggleMute(Track.OpenHat);
-        (book.Bpm, book.Swing, book.Pump) = (128, 58, 0);
+        (book[7].Bpm, book[7].Swing, book.Pump) = (133, 58, 0);
         (book.Echo, book.Reverb) = (35, 70);
         book.Save();
 
         var again = Open();
-        Assert.Equal((128, 58, 0), (again.Bpm, again.Swing, again.Pump));
+        Assert.Equal((133, 58, 0), (again[7].Bpm, again[7].Swing, again.Pump));
+        Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (again[0].Bpm, again[0].Swing));
         Assert.Equal((35, 70), (again.Echo, again.Reverb));
         Assert.Equal(0, again[0][Track.Kick, 0]);
         Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
@@ -80,16 +108,16 @@ public sealed class PatternBookTests : IDisposable
         var book = Open();
         Assert.Equal(Pattern.On, book[0][Track.Clap, 1]);
         Assert.True(book[0].IsMuted(Track.Kick));
-        Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (book.Bpm, book.Swing));
+        Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (book[0].Bpm, book[0].Swing));
     }
 
     [Fact]
     public void OpensFilesFromBeforeThePumpAndEffectsWereSaved()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, """{"Bpm":128,"Swing":58,"Patterns":[]}""");
+        File.WriteAllText(FilePath, """{"Bpm":128,"Swing":58,"Patterns":[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]}""");
         var book = Open();
-        Assert.Equal((128, 58, Groovebox.DefaultPump), (book.Bpm, book.Swing, book.Pump));
+        Assert.Equal((128, 58, Groovebox.DefaultPump), (book[0].Bpm, book[0].Swing, book.Pump));
         Assert.Equal((0, 0), (book.Echo, book.Reverb));
     }
 
@@ -127,6 +155,7 @@ public sealed class PatternBookTests : IDisposable
     {
         var first = StarterBeats.For(0);
         first.ToggleMute(Track.Clap);
+        (first.Bpm, first.Swing) = (118, 60);
         var copy = first.Copy();
         first.Clear(Track.Chord);
         var other = new Pattern();
@@ -134,7 +163,19 @@ public sealed class PatternBookTests : IDisposable
         other.Become(copy);
         Assert.Equal(57, other[Track.Chord, 0]);
         Assert.True(other.IsMuted(Track.Clap));
+        Assert.Equal((118, 60), (other.Bpm, other.Swing));
         Assert.False(other.IsMuted(Track.Kick));
+    }
+
+    [Fact]
+    public void SwappingPatternsSwapsTheTempoAndSwing()
+    {
+        var box = new Groovebox(48000) { Bpm = 130 };
+        var first = box.Pattern;
+        box.Pattern = new() { Bpm = 118, Swing = 56 };
+        Assert.Equal((118, 56), (box.Bpm, box.Swing));
+        box.Bpm++;
+        Assert.Equal((130, 119), (first.Bpm, box.Pattern.Bpm));
     }
 
     [Fact]
