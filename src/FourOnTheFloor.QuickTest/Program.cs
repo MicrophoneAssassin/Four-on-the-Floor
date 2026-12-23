@@ -146,7 +146,8 @@ async Task<int> Play()
                 case ConsoleKey.Tab when session.HasMidi:
                     session.SkipSetupStep();
                     break;
-                case ConsoleKey.R when session.HasMidi:
+                // Needs Shift after setup, so a slip while playing chords doesn't undo someone else's pads.
+                case ConsoleKey.R when session.HasMidi && (session.Step != SetupStep.Done || pressed.Modifiers == ConsoleModifiers.Shift):
                     session.SetUpAgain();
                     break;
                 default:
@@ -172,11 +173,7 @@ async Task<int> Play()
                         session.GoTo(session.Slot + (pressed.KeyChar is ',' or '<' ? -1 : 1));
                     }
                     var chord = chordKeys.IndexOf((char)key);
-                    if (chord >= 0)
-                    {
-                        box.PlayChord(chordNotes[chord], 0.8f);
-                        screen.Chord = chordNotes[chord];
-                    }
+                    if (chord >= 0) box.PlayChord(chordNotes[chord], 0.8f);
                     break;
             }
         }

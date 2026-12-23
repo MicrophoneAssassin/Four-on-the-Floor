@@ -52,10 +52,22 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 ## With the MPK Mini
 1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
-2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, turn a knob for the filter. Every other key and pad then plays a chord. Tab skips a step and R starts the setup again.
+2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, turn a knob for the filter. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
 3. Judge the feel: does the sound happen as you hit the pad?
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
+
+## Two players
+One computer and one pair of speakers is enough. One of you takes the MPK Mini and the other takes the computer.
+
+1. Finish the MPK Mini setup above first, then press L to start the beat.
+2. **On the MPK Mini:** play chords on the keys, add kicks, and sweep the filter with the knob.
+3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and work the pump, echo and reverb.
+4. **Together:** when the MPK Mini player finds a good chord, the other clicks a step in the chord row to keep it. The row's name shows which chord that will be. It's always the last one either of you played.
+
+Then swap. There is no undo, so copy the pattern to an empty slot when you have something you like.
+
+No MPK Mini? Share the computer: one on the mouse for the grid and knobs, one on the keys for chords (A to K) and kicks (Space).
 
 ## Code
 - `src/FourOnTheFloor.Core`: the sounds, the pattern and what the controls do. No Windows audio or MIDI code.

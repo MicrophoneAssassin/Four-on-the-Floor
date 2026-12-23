@@ -40,6 +40,7 @@ public sealed class Groovebox
     private int _pump = DefaultPump;
     private int _echo;
     private int _reverb;
+    private int _lastChord = 57;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
@@ -112,7 +113,17 @@ public sealed class Groovebox
 
     /// <summary>Plays a minor 9th chord from one note.</summary>
     /// <param name="root">MIDI note number, where 60 is middle C.</param>
-    public void PlayChord(int root, float velocity) => _requests.Enqueue(new(Kind.Chord, root, velocity));
+    public void PlayChord(int root, float velocity)
+    {
+        // A pattern can't hold note 0, because that means the step is off.
+        if (root > 0) Volatile.Write(ref _lastChord, root);
+        _requests.Enqueue(new(Kind.Chord, root, velocity));
+    }
+
+    /// <summary>
+    /// The root of the last chord anyone played, by MIDI or computer keys. The pattern's own chords don't count.
+    /// </summary>
+    public int LastChord => Volatile.Read(ref _lastChord);
 
     /// <param name="open">0 is nearly shut, 1 is fully open.</param>
     public void SetFilter(float open)

@@ -44,7 +44,7 @@
             <DockPanel Margin="4,10,4,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button x:Name="SkipButton" Content="Skip" Click="SkipClicked" ToolTip="Tab" />
-                    <Button x:Name="AgainButton" Content="Set up again" Click="AgainClicked" ToolTip="R" />
+                    <Button x:Name="AgainButton" Content="Set up again" Click="AgainClicked" ToolTip="Shift+R" />
                 </StackPanel>
                 <StackPanel>
                     <TextBlock x:Name="Prompt" />

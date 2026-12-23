@@ -49,7 +49,6 @@ public partial class MainWindow : Window
     private readonly List<Knob> _knobs = [];
     private int _row;
     private int _step;
-    private int _chord = ChordKeys[0].Note;
 
     public MainWindow(Speakers speakers, Session session)
     {
@@ -241,7 +240,10 @@ public partial class MainWindow : Window
             Shine(_pads[i], on, on && playing >= 0 && pattern[track, playing] != 0 ? Light : Rows[(int)track].Color);
         }
 
-        for (var i = 0; i < _keys.Length; i++) _keys[i].BorderBrush = ChordKeys[i].Note == _chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
+        // Also shows a chord from the MIDI keyboard that has no button here.
+        var chord = _box.LastChord;
+        _names[(int)Track.Chord].Text = $"Chord {NoteNames[chord % 12]}";
+        for (var i = 0; i < _keys.Length; i++) _keys[i].BorderBrush = ChordKeys[i].Note == chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
         foreach (var knob in _knobs) knob.Refresh();
 
         Prompt.Text = _session.Prompt;
@@ -255,14 +257,10 @@ public partial class MainWindow : Window
     private void ToggleStep()
     {
         var track = Rows[_row].Track;
-        _box.Pattern[track, _step] = _box.Pattern[track, _step] != 0 ? 0 : track == Track.Chord ? _chord : Pattern.On;
+        _box.Pattern[track, _step] = _box.Pattern[track, _step] != 0 ? 0 : track == Track.Chord ? _box.LastChord : Pattern.On;
     }
 
-    private void PlayChord(int note)
-    {
-        _box.PlayChord(note, 0.8f);
-        _chord = note;
-    }
+    private void PlayChord(int note) => _box.PlayChord(note, 0.8f);
 
     private void Move(int rows, int steps)
     {
@@ -319,7 +317,8 @@ public partial class MainWindow : Window
             Key.C => _session.Copy,
             Key.V => _session.Paste,
             Key.Tab => _session.SkipSetupStep,
-            Key.R => _session.SetUpAgain,
+            // Needs Shift after setup, so a slip while playing chords doesn't undo someone else's pads.
+            Key.R when _session.Step != SetupStep.Done || Keyboard.Modifiers == ModifierKeys.Shift => _session.SetUpAgain,
             _ => null,
         };
         foreach (var chord in ChordKeys)

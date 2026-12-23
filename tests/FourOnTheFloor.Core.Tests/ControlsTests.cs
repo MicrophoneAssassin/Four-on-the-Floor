@@ -81,6 +81,27 @@ public class ControlsTests
     }
 
     [Fact]
+    public void ChordFromTheKeyboardIsTheLastChord()
+    {
+        SetUp();
+        Note(61);
+        Assert.Equal(61, _box.LastChord);
+        Note(36, 10); // The kick pad isn't a chord.
+        Note(0); // A pattern can't hold this one.
+        Assert.Equal(61, _box.LastChord);
+    }
+
+    [Fact]
+    public void PatternChordsDoNotChangeTheLastChord()
+    {
+        _box.Pattern = Pattern.House();
+        _box.PlayChord(61, 1);
+        _box.ToggleLoop();
+        Peak(2);
+        Assert.Equal(61, _box.LastChord);
+    }
+
+    [Fact]
     public void OnlyTheChosenKnobMovesTheFilter()
     {
         SetUp();
