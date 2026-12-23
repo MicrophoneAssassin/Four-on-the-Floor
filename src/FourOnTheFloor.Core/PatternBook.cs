@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns, with their shared tempo, swing and pump, kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns, with their shared tempo, swing, pump, echo and reverb, kept in one file. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
     public const int Slots = 8;
@@ -16,8 +16,8 @@ public sealed class PatternBook
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted);
 
-    // Files from before the pump don't have it, so they get the default.
-    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump);
+    // Older files don't have the settings at the end, so they get the defaults.
+    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -28,6 +28,10 @@ public sealed class PatternBook
     public int Swing { get; set; } = Groovebox.Straight;
 
     public int Pump { get; set; } = Groovebox.DefaultPump;
+
+    public int Echo { get; set; }
+
+    public int Reverb { get; set; }
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
@@ -47,7 +51,7 @@ public sealed class PatternBook
                 if (saved?.Patterns is null) throw new JsonException();
                 var read = saved.Patterns.Take(Slots).Select(Read).ToArray();
                 read.CopyTo(patterns, 0);
-                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing, Pump = saved.Pump };
+                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing, Pump = saved.Pump, Echo = saved.Echo, Reverb = saved.Reverb };
             }
             catch (JsonException)
             {
@@ -63,7 +67,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump, Echo, Reverb), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

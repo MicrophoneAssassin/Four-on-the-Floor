@@ -25,6 +25,8 @@ public sealed class Groovebox
     private readonly Hat _hat;
     private readonly ChordStab[] _chords;
     private readonly Pump _pumping;
+    private readonly Echo _echoing;
+    private readonly Reverb _reverbing;
     private readonly LowPass _filter;
     private readonly double _samplesPerMinute;
     private int _nextChord;
@@ -36,6 +38,8 @@ public sealed class Groovebox
     private int _bpm = DefaultBpm;
     private int _swing = Straight;
     private int _pump = DefaultPump;
+    private int _echo;
+    private int _reverb;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
@@ -46,6 +50,8 @@ public sealed class Groovebox
         _hat = new(sampleRate);
         _chords = [.. Enumerable.Range(0, 6).Select(_ => new ChordStab(sampleRate))];
         _pumping = new(sampleRate);
+        _echoing = new(sampleRate, SlowestBpm);
+        _reverbing = new(sampleRate);
         _filter = new(sampleRate);
         _samplesPerMinute = sampleRate * 60.0;
     }
@@ -76,6 +82,20 @@ public sealed class Groovebox
     {
         get => Volatile.Read(ref _pump);
         set => Volatile.Write(ref _pump, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>How much of the chords goes into the echo, in percent. 0 is off.</summary>
+    public int Echo
+    {
+        get => Volatile.Read(ref _echo);
+        set => Volatile.Write(ref _echo, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>How much of the chords and clap goes into the reverb, in percent. 0 is off.</summary>
+    public int Reverb
+    {
+        get => Volatile.Read(ref _reverb);
+        set => Volatile.Write(ref _reverb, Math.Clamp(value, 0, 100));
     }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
@@ -117,9 +137,14 @@ public sealed class Groovebox
                 _nextStep = (_nextStep + 1) % Pattern.Steps;
             }
 
-            var sound = 0.8f * _kick.Next() + 0.45f * _clap.Next() + 0.25f * _hat.Next();
-            var chordLevel = 0.5f * _pumping.Next(Pump / 100f);
-            foreach (var chord in _chords) sound += chordLevel * chord.Next();
+            var clap = 0.45f * _clap.Next();
+            var chords = 0f;
+            foreach (var chord in _chords) chords += 0.5f * chord.Next();
+            var echo = _echoing.Next(chords, Echo / 100f, Bpm);
+            var reverb = _reverbing.Next(chords + echo + 0.5f * clap, Reverb / 100f);
+            // The kick ducks the echo and reverb too, so they fill the gaps between beats without burying it.
+            var sound = 0.8f * _kick.Next() + clap + 0.25f * _hat.Next()
+                + (chords + echo + reverb) * _pumping.Next(Pump / 100f);
             // Rounds off peaks instead of clipping them.
             sound = MathF.Tanh(_filter.Next(sound));
 

@@ -167,6 +167,8 @@ public partial class MainWindow : Window
     {
         AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.SetFilter((float)(value / 100)), Percent, "+ and -");
         AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
+        AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "U and I");
+        AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
         AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), Percent, "{ and }");
         AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, Groovebox.DefaultBpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
 
@@ -297,6 +299,10 @@ public partial class MainWindow : Window
             case Key.Right: Move(0, 1); return true;
             case Key.O: _box.Pump -= 5; return true;
             case Key.P: _box.Pump += 5; return true;
+            case Key.U: _box.Echo -= 5; return true;
+            case Key.I: _box.Echo += 5; return true;
+            case Key.N: _box.Reverb -= 5; return true;
+            case Key.M: _box.Reverb += 5; return true;
             default: return false;
         }
     }

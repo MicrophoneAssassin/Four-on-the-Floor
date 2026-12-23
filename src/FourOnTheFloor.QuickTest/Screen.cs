@@ -17,7 +17,8 @@ internal sealed class Screen : IDisposable
         A to K  chords         + and -    open / close the filter
         , and . change pattern C and V    copy / paste a pattern
         [ and ] tempo          { and }    swing
-        O and P pump           Q          quit
+        O and P pump           U and I    echo
+        N and M reverb         Q          quit
         """;
 
     private static readonly string[] RowNames = ["Kick", "Clap", "Hat", "Open hat", "Chord"];
@@ -147,7 +148,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Pump {_box.Pump}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_chord % 12]}m9")
+                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_chord % 12]}m9")
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()

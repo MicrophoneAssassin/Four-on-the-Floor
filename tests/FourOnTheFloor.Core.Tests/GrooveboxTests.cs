@@ -148,7 +148,7 @@ public class GrooveboxTests
     [Fact]
     public void StaysInRangeWhenHammered()
     {
-        var box = new Groovebox(Rate);
+        var box = new Groovebox(Rate) { Echo = 100, Reverb = 100 };
         box.ToggleLoop();
         for (var i = 0; i < 200; i++)
         {
@@ -162,7 +162,7 @@ public class GrooveboxTests
     [Fact]
     public void ReadingDoesNotAllocate()
     {
-        var box = new Groovebox(Rate, Pattern.House());
+        var box = new Groovebox(Rate, Pattern.House()) { Echo = 50, Reverb = 50 };
         var buffer = new float[256];
         box.ToggleLoop();
         box.PlayChord(60, 1);

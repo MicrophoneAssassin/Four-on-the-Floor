@@ -107,6 +107,18 @@ async Task<int> Play()
                 case ConsoleKey.P:
                     box.Pump += 5;
                     break;
+                case ConsoleKey.U:
+                    box.Echo -= 5;
+                    break;
+                case ConsoleKey.I:
+                    box.Echo += 5;
+                    break;
+                case ConsoleKey.N:
+                    box.Reverb -= 5;
+                    break;
+                case ConsoleKey.M:
+                    box.Reverb += 5;
+                    break;
                 case ConsoleKey.UpArrow:
                     screen.Move(-1, 0);
                     break;

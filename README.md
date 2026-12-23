@@ -35,9 +35,11 @@ Everything has a key too:
 | [ and ] | Slower or faster, from 100 to 140 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 50% is straight, 70% is the most |
 | O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
+| U and I | Less or more echo on the chords, in time with the beat |
+| N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing and pump are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing, pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
 The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.
