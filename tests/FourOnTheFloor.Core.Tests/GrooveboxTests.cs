@@ -55,7 +55,7 @@ public class GrooveboxTests
     {
         var box = new Groovebox(Rate);
         box.ToggleLoop();
-        var beat = 60 / Groovebox.Bpm;
+        var beat = 60.0 / Groovebox.DefaultBpm;
         var sound = Play(box, beat * 64);
         for (var i = 1; i < 64; i++)
         {

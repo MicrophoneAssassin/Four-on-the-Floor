@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns, with their shared tempo and swing, kept in one file. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
     public const int Slots = 8;
@@ -16,9 +16,15 @@ public sealed class PatternBook
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted);
 
+    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns);
+
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
     public Pattern this[int slot] => _patterns[slot];
+
+    public int Bpm { get; set; } = Groovebox.DefaultBpm;
+
+    public int Swing { get; set; } = Groovebox.Straight;
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
@@ -31,10 +37,14 @@ public sealed class PatternBook
             var text = File.ReadAllText(path);
             try
             {
-                var saved = JsonSerializer.Deserialize<SavedPattern[]>(text) ?? throw new JsonException();
-                var read = saved.Take(Slots).Select(Read).ToArray();
+                // The first version saved only a list of patterns.
+                var saved = text.TrimStart().StartsWith('[')
+                    ? new(Groovebox.DefaultBpm, Groovebox.Straight, JsonSerializer.Deserialize<SavedPattern[]>(text)!)
+                    : JsonSerializer.Deserialize<SavedBook>(text);
+                if (saved?.Patterns is null) throw new JsonException();
+                var read = saved.Patterns.Take(Slots).Select(Read).ToArray();
                 read.CopyTo(patterns, 0);
-                return new(path, patterns) { _saved = text };
+                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing };
             }
             catch (JsonException)
             {
@@ -50,7 +60,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(_patterns.Select(Write), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)]), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

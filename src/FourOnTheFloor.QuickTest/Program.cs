@@ -72,7 +72,7 @@ async Task<int> Play()
     }
 
     var box = speakers.Box;
-    box.Pattern = book[0];
+    (box.Pattern, box.Bpm, box.Swing) = (book[0], book.Bpm, book.Swing);
     var controls = new Controls(box);
     var turn = new Lock(); // The MIDI and computer keyboard threads take turns with the controls.
     var opened = new List<WinRTMidiIn>();
@@ -115,6 +115,7 @@ async Task<int> Play()
         string? problem = null;
         try
         {
+            (book.Bpm, book.Swing) = (box.Bpm, box.Swing);
             book.Save();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -202,6 +203,14 @@ async Task<int> Play()
                     else if (pressed.KeyChar is >= '1' and <= '5')
                     {
                         box.Pattern.ToggleMute((Track)(pressed.KeyChar - '1'));
+                    }
+                    else if (pressed.KeyChar is '[' or ']')
+                    {
+                        box.Bpm += pressed.KeyChar == ']' ? 1 : -1;
+                    }
+                    else if (pressed.KeyChar is '{' or '}')
+                    {
+                        box.Swing += pressed.KeyChar == '}' ? 1 : -1;
                     }
                     else if (pressed.KeyChar is ',' or '<' or '.' or '>')
                     {

@@ -8,7 +8,10 @@ namespace FourOnTheFloor.Core;
 /// </summary>
 public sealed class Groovebox
 {
-    public const double Bpm = 124;
+    public const int DefaultBpm = 124, SlowestBpm = 100, FastestBpm = 140;
+
+    /// <summary>Swing is how much of each pair of steps the first one gets, in percent. 50 is straight.</summary>
+    public const int Straight = 50, MostSwing = 70;
 
     private enum Kind { Kick, Loop, Chord, Filter }
 
@@ -20,13 +23,15 @@ public sealed class Groovebox
     private readonly Hat _hat;
     private readonly ChordStab[] _chords;
     private readonly LowPass _filter;
-    private readonly double _samplesPerStep;
+    private readonly double _samplesPerMinute;
     private int _nextChord;
     private bool _looping;
     private int _nextStep;
     private double _untilStep;
     private int _playingStep = -1;
     private Pattern _pattern;
+    private int _bpm = DefaultBpm;
+    private int _swing = Straight;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
@@ -37,7 +42,7 @@ public sealed class Groovebox
         _hat = new(sampleRate);
         _chords = [.. Enumerable.Range(0, 6).Select(_ => new ChordStab(sampleRate))];
         _filter = new(sampleRate);
-        _samplesPerStep = sampleRate * 60 / Bpm / 4;
+        _samplesPerMinute = sampleRate * 60.0;
     }
 
     /// <summary>What the loop plays. Change it or swap it any time: a new one carries on from the same step.</summary>
@@ -45,6 +50,20 @@ public sealed class Groovebox
     {
         get => Volatile.Read(ref _pattern);
         set => Volatile.Write(ref _pattern, value);
+    }
+
+    /// <summary>Beats per minute. A change is heard from the next step.</summary>
+    public int Bpm
+    {
+        get => Volatile.Read(ref _bpm);
+        set => Volatile.Write(ref _bpm, Math.Clamp(value, SlowestBpm, FastestBpm));
+    }
+
+    /// <summary>From <see cref="Straight"/> to <see cref="MostSwing"/>: more makes every second step later.</summary>
+    public int Swing
+    {
+        get => Volatile.Read(ref _swing);
+        set => Volatile.Write(ref _swing, Math.Clamp(value, Straight, MostSwing));
     }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
@@ -80,8 +99,10 @@ public sealed class Groovebox
             if (_looping && --_untilStep <= 0)
             {
                 PlayStep(_nextStep);
+                // There are two pairs of steps in a beat, and swing divides each pair unevenly.
+                var share = _nextStep % 2 == 0 ? Swing : 100 - Swing;
+                _untilStep += _samplesPerMinute / Bpm / 2 * share / 100;
                 _nextStep = (_nextStep + 1) % Pattern.Steps;
-                _untilStep += _samplesPerStep;
             }
 
             var sound = 0.8f * _kick.Next() + 0.45f * _clap.Next() + 0.25f * _hat.Next();

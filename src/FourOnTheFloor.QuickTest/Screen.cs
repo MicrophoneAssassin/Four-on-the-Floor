@@ -15,6 +15,7 @@ internal sealed class Screen : IDisposable
         Space   kick           Backspace  clear a row
         A to K  chords         + and -    open / close the filter
         , and . change pattern C and V    copy / paste a pattern
+        [ and ] tempo          { and }    swing
         Q       quit
         """;
 
@@ -152,7 +153,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"Pattern {_slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {Groovebox.Bpm} BPM   Filter {_box.FilterOpen * 100:0}% open   Chord to add: {NoteNames[_chord % 12]}m9")
+                .AppendLine($"Pattern {_slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_chord % 12]}m9")
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()

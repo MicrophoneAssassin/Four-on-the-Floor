@@ -32,15 +32,28 @@ public sealed class PatternBookTests : IDisposable
         book[0].Clear(Track.Kick);
         book[7][Track.Chord, 15] = 62;
         book[7].ToggleMute(Track.OpenHat);
+        (book.Bpm, book.Swing) = (128, 58);
         book.Save();
 
         var again = Open();
+        Assert.Equal((128, 58), (again.Bpm, again.Swing));
         Assert.Equal(0, again[0][Track.Kick, 0]);
         Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
         Assert.Equal(62, again[7][Track.Chord, 15]);
         Assert.True(again[7].IsMuted(Track.OpenHat));
         Assert.False(again[7].IsMuted(Track.Kick));
         Assert.False(again[0].IsMuted(Track.OpenHat));
+    }
+
+    [Fact]
+    public void OpensFilesFromBeforeTempoWasSaved()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":["Kick"]}]""");
+        var book = Open();
+        Assert.Equal(Pattern.On, book[0][Track.Clap, 1]);
+        Assert.True(book[0].IsMuted(Track.Kick));
+        Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (book.Bpm, book.Swing));
     }
 
     [Fact]
@@ -60,6 +73,7 @@ public sealed class PatternBookTests : IDisposable
     [InlineData("not json")]
     [InlineData("null")]
     [InlineData("[null]")]
+    [InlineData("{}")]
     [InlineData("""[{"Steps":{"Kick":[1,2]},"Muted":[]}]""")]
     [InlineData("""[{"Steps":{"Chord":[999,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")]
     public void KeepsAFileItCannotRead(string text)
@@ -91,7 +105,7 @@ public sealed class PatternBookTests : IDisposable
     {
         var box = new Groovebox(48000);
         box.ToggleLoop();
-        var step = 60 / Groovebox.Bpm / 4 * 48000;
+        var step = 60.0 / Groovebox.DefaultBpm / 4 * 48000;
         box.Read(new float[(int)(5.5 * step)], 1);
         box.Pattern = Pattern.House();
         box.Read(new float[(int)step], 1);

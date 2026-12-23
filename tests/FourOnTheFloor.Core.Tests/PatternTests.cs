@@ -5,7 +5,7 @@ namespace FourOnTheFloor.Core.Tests;
 public class PatternTests
 {
     private const int Rate = 48000;
-    private const double Step = 60 / Groovebox.Bpm / 4;
+    private const double Step = 60.0 / Groovebox.DefaultBpm / 4;
 
     private static Pattern Only(Track track, int step, int value = Pattern.On)
     {
@@ -99,6 +99,45 @@ public class PatternTests
         box.ToggleLoop();
         Play(box, 0.01);
         Assert.Equal(-1, box.PlayingStep);
+    }
+
+    /// <summary>When each step starts, in samples.</summary>
+    private static List<int> StepTimes(Groovebox box, int count)
+    {
+        box.ToggleLoop();
+        var (times, step, one) = (new List<int>(), -1, new float[1]);
+        for (var i = 0; times.Count < count; i++)
+        {
+            box.Read(one, 1);
+            if (box.PlayingStep == step) continue;
+            step = box.PlayingStep;
+            times.Add(i);
+        }
+        return times;
+    }
+
+    [Theory]
+    [InlineData(100, 50)]
+    [InlineData(124, 58)]
+    [InlineData(140, 70)]
+    public void TempoSetsTheBeatAndSwingDelaysEverySecondStep(int bpm, int swing)
+    {
+        var times = StepTimes(new(Rate) { Bpm = bpm, Swing = swing }, 65);
+        var beat = 60.0 / bpm * Rate;
+        for (var i = 0; i < times.Count; i++)
+        {
+            var expected = (i / 2 + (i % 2 == 0 ? 0 : swing / 100.0)) * beat / 2;
+            Assert.Equal(expected, times[i], 1.5); // Never drifts, even after four bars.
+        }
+    }
+
+    [Fact]
+    public void TempoAndSwingStayInRange()
+    {
+        var box = new Groovebox(Rate) { Bpm = 0, Swing = 0 };
+        Assert.Equal((Groovebox.SlowestBpm, Groovebox.Straight), (box.Bpm, box.Swing));
+        (box.Bpm, box.Swing) = (999, 999);
+        Assert.Equal((Groovebox.FastestBpm, Groovebox.MostSwing), (box.Bpm, box.Swing));
     }
 
     [Fact]
