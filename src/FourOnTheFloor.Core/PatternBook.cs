@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns, with their shared tempo and swing, kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns, with their shared tempo, swing and pump, kept in one file. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
     public const int Slots = 8;
@@ -16,7 +16,8 @@ public sealed class PatternBook
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted);
 
-    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns);
+    // Files from before the pump don't have it, so they get the default.
+    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -25,6 +26,8 @@ public sealed class PatternBook
     public int Bpm { get; set; } = Groovebox.DefaultBpm;
 
     public int Swing { get; set; } = Groovebox.Straight;
+
+    public int Pump { get; set; } = Groovebox.DefaultPump;
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
@@ -44,7 +47,7 @@ public sealed class PatternBook
                 if (saved?.Patterns is null) throw new JsonException();
                 var read = saved.Patterns.Take(Slots).Select(Read).ToArray();
                 read.CopyTo(patterns, 0);
-                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing };
+                return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing, Pump = saved.Pump };
             }
             catch (JsonException)
             {
@@ -60,7 +63,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)]), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

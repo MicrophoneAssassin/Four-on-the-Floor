@@ -90,6 +90,39 @@ internal sealed class Hat(int sampleRate)
     }
 }
 
+/// <summary>Sidechain pump: turns the chords down when a kick hits, then lets them swell back before the next beat.</summary>
+internal sealed class Pump(int sampleRate)
+{
+    private const float Attack = 0.005f;
+    private const float Release = 0.3f;
+
+    private float _duck;
+    private float _target;
+    private float _amount;
+
+    /// <summary>A soft kick ducks less than a hard one.</summary>
+    public void Hit(float velocity) => _target = velocity;
+
+    /// <summary>What to multiply the chords by. Every change is a slope, never a jump, so it doesn't click.</summary>
+    /// <param name="amount">0 does nothing, 1 goes down to silence.</param>
+    public float Next(float amount)
+    {
+        if (_duck < _target)
+        {
+            _duck = MathF.Min(_target, _duck + 1 / (Attack * sampleRate));
+        }
+        else
+        {
+            _target = 0;
+            _duck = MathF.Max(0, _duck - 1 / (Release * sampleRate));
+        }
+
+        var most = 1 / (0.02f * sampleRate);
+        _amount = Math.Clamp(amount, _amount - most, _amount + most);
+        return 1 - _amount * _duck * _duck * (3 - 2 * _duck);
+    }
+}
+
 /// <summary>A short house chord: two slightly detuned saws per note, through a filter that snaps shut.</summary>
 internal sealed class ChordStab(int sampleRate)
 {

@@ -99,6 +99,44 @@ public class GrooveboxTests
         Assert.True(quarter > 4 * shut, $"quarter {quarter}, shut {shut}");
     }
 
+    /// <summary>A kick, then a chord some time after it.</summary>
+    private static float[] KickThenChord(int pump, double wait, float velocity = 1)
+    {
+        var box = new Groovebox(Rate) { Pump = pump };
+        Play(box, 0.1);
+        if (velocity > 0) box.HitKick(velocity);
+        Play(box, wait);
+        box.PlayChord(72, 1);
+        return Play(box, 0.1);
+    }
+
+    [Fact]
+    public void KickTurnsTheChordsDown()
+    {
+        // The chord's fifth, which is well above the kick.
+        static double Chord(int pump, float velocity) => Strength(KickThenChord(pump, 0.01, velocity), Pitch(79));
+        double off = Chord(0, 1), half = Chord(50, 1), full = Chord(100, 1), soft = Chord(100, 0.3f);
+        Assert.True(half < 0.75 * off, $"half {half}, off {off}");
+        Assert.True(full < 0.5 * half, $"full {full}, half {half}");
+        Assert.True(soft > 2 * full, $"soft {soft}, full {full}");
+    }
+
+    [Fact]
+    public void ChordsAreBackBeforeTheNextBeatAtTheFastestTempo() =>
+        Assert.Equal(KickThenChord(0, 60.0 / Groovebox.FastestBpm - 0.1), KickThenChord(100, 60.0 / Groovebox.FastestBpm - 0.1));
+
+    [Fact]
+    public void NoKickNoPump() => Assert.Equal(KickThenChord(0, 0.01, 0), KickThenChord(100, 0.01, 0));
+
+    [Fact]
+    public void PumpStaysInRange()
+    {
+        var box = new Groovebox(Rate) { Pump = -5 };
+        Assert.Equal(0, box.Pump);
+        box.Pump = 105;
+        Assert.Equal(100, box.Pump);
+    }
+
     [Fact]
     public void FilterStepsAddUpBeforeAnySoundIsRead()
     {

@@ -13,6 +13,8 @@ public sealed class Groovebox
     /// <summary>Swing is how much of each pair of steps the first one gets, in percent. 50 is straight.</summary>
     public const int Straight = 50, MostSwing = 70;
 
+    public const int DefaultPump = 50;
+
     private enum Kind { Kick, Loop, Chord, Filter }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount);
@@ -22,6 +24,7 @@ public sealed class Groovebox
     private readonly Clap _clap;
     private readonly Hat _hat;
     private readonly ChordStab[] _chords;
+    private readonly Pump _pumping;
     private readonly LowPass _filter;
     private readonly double _samplesPerMinute;
     private int _nextChord;
@@ -32,6 +35,7 @@ public sealed class Groovebox
     private Pattern _pattern;
     private int _bpm = DefaultBpm;
     private int _swing = Straight;
+    private int _pump = DefaultPump;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
@@ -41,6 +45,7 @@ public sealed class Groovebox
         _clap = new(sampleRate);
         _hat = new(sampleRate);
         _chords = [.. Enumerable.Range(0, 6).Select(_ => new ChordStab(sampleRate))];
+        _pumping = new(sampleRate);
         _filter = new(sampleRate);
         _samplesPerMinute = sampleRate * 60.0;
     }
@@ -64,6 +69,13 @@ public sealed class Groovebox
     {
         get => Volatile.Read(ref _swing);
         set => Volatile.Write(ref _swing, Math.Clamp(value, Straight, MostSwing));
+    }
+
+    /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>
+    public int Pump
+    {
+        get => Volatile.Read(ref _pump);
+        set => Volatile.Write(ref _pump, Math.Clamp(value, 0, 100));
     }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
@@ -106,7 +118,8 @@ public sealed class Groovebox
             }
 
             var sound = 0.8f * _kick.Next() + 0.45f * _clap.Next() + 0.25f * _hat.Next();
-            foreach (var chord in _chords) sound += 0.5f * chord.Next();
+            var chordLevel = 0.5f * _pumping.Next(Pump / 100f);
+            foreach (var chord in _chords) sound += chordLevel * chord.Next();
             // Rounds off peaks instead of clipping them.
             sound = MathF.Tanh(_filter.Next(sound));
 
@@ -122,7 +135,7 @@ public sealed class Groovebox
         switch (request.Kind)
         {
             case Kind.Kick:
-                _kick.Hit(request.Amount);
+                KickAndPump(request.Amount);
                 break;
             case Kind.Loop:
                 _looping = !_looping;
@@ -142,13 +155,19 @@ public sealed class Groovebox
     {
         var pattern = Pattern; // It could be swapped halfway through.
         Volatile.Write(ref _playingStep, step);
-        if (Has(Track.Kick)) _kick.Hit(1);
+        if (Has(Track.Kick)) KickAndPump(1);
         if (Has(Track.Clap)) _clap.Hit(1);
         if (Has(Track.OpenHat)) _hat.Hit(open: true, 1);
         else if (Has(Track.ClosedHat)) _hat.Hit(open: false, 1);
         if (Has(Track.Chord)) HitChord(pattern[Track.Chord, step], 0.7f);
 
         bool Has(Track track) => pattern[track, step] != 0 && !pattern.IsMuted(track);
+    }
+
+    private void KickAndPump(float velocity)
+    {
+        _kick.Hit(velocity);
+        _pumping.Hit(velocity);
     }
 
     private void HitChord(int root, float velocity)

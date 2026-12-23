@@ -32,11 +32,11 @@ public sealed class PatternBookTests : IDisposable
         book[0].Clear(Track.Kick);
         book[7][Track.Chord, 15] = 62;
         book[7].ToggleMute(Track.OpenHat);
-        (book.Bpm, book.Swing) = (128, 58);
+        (book.Bpm, book.Swing, book.Pump) = (128, 58, 0);
         book.Save();
 
         var again = Open();
-        Assert.Equal((128, 58), (again.Bpm, again.Swing));
+        Assert.Equal((128, 58, 0), (again.Bpm, again.Swing, again.Pump));
         Assert.Equal(0, again[0][Track.Kick, 0]);
         Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
         Assert.Equal(62, again[7][Track.Chord, 15]);
@@ -54,6 +54,15 @@ public sealed class PatternBookTests : IDisposable
         Assert.Equal(Pattern.On, book[0][Track.Clap, 1]);
         Assert.True(book[0].IsMuted(Track.Kick));
         Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (book.Bpm, book.Swing));
+    }
+
+    [Fact]
+    public void OpensFilesFromBeforeThePumpWasSaved()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """{"Bpm":128,"Swing":58,"Patterns":[]}""");
+        var book = Open();
+        Assert.Equal((128, 58, Groovebox.DefaultPump), (book.Bpm, book.Swing, book.Pump));
     }
 
     [Fact]

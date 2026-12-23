@@ -27,9 +27,10 @@ It opens with a house beat ready to go. Press L to play it, and change it while 
 | C and V | Copy the pattern, or paste it over the one you're on |
 | [ and ] | Slower or faster, from 100 to 140 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 50% is straight, 70% is the most |
+| O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
 | Q or Esc | Quit |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo and swing are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing and pump are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
 To check the sound output and MIDI inputs without making a sound, add `-- --check` to the end of the command.
 

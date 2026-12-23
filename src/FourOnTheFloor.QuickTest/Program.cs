@@ -72,7 +72,7 @@ async Task<int> Play()
     }
 
     var box = speakers.Box;
-    (box.Pattern, box.Bpm, box.Swing) = (book[0], book.Bpm, book.Swing);
+    (box.Pattern, box.Bpm, box.Swing, box.Pump) = (book[0], book.Bpm, book.Swing, book.Pump);
     var controls = new Controls(box);
     var turn = new Lock(); // The MIDI and computer keyboard threads take turns with the controls.
     var opened = new List<WinRTMidiIn>();
@@ -115,7 +115,7 @@ async Task<int> Play()
         string? problem = null;
         try
         {
-            (book.Bpm, book.Swing) = (box.Bpm, box.Swing);
+            (book.Bpm, book.Swing, book.Pump) = (box.Bpm, box.Swing, box.Pump);
             book.Save();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -159,6 +159,12 @@ async Task<int> Play()
                     break;
                 case ConsoleKey.L:
                     box.ToggleLoop();
+                    break;
+                case ConsoleKey.O:
+                    box.Pump -= 5;
+                    break;
+                case ConsoleKey.P:
+                    box.Pump += 5;
                     break;
                 case ConsoleKey.UpArrow:
                     screen.Move(-1, 0);
