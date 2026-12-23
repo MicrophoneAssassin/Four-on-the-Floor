@@ -26,6 +26,7 @@ public class ControlsTests
     {
         Note(36, 10);
         Note(37, 10);
+        for (var pad = 38; pad <= 41; pad++) Note(pad, 10);
         Knob(5, 127);
         Note(37, 10); // The loop pad started the loop, so stop it.
         Peak(1);
@@ -42,6 +43,17 @@ public class ControlsTests
         Note(36);
         Assert.Equal(SetupStep.Loop, _controls.Step);
         Note(37);
+        Assert.Equal(SetupStep.KickRow, _controls.Step);
+        Note(36);
+        Note(37);
+        Assert.Equal(SetupStep.KickRow, _controls.Step); // Those pads are taken.
+        Note(38);
+        Assert.Equal(SetupStep.ClapRow, _controls.Step);
+        Note(39);
+        Assert.Equal(SetupStep.OpenHatRow, _controls.Step);
+        Note(40);
+        Assert.Equal(SetupStep.ClosedHatRow, _controls.Step);
+        Note(41);
         Assert.Equal(SetupStep.Filter, _controls.Step);
         Note(60);
         Assert.Equal(SetupStep.Filter, _controls.Step);
@@ -69,6 +81,32 @@ public class ControlsTests
         Note(37, 10);
         Peak(1);
         Assert.True(Peak(1) < 0.001);
+    }
+
+    [Theory]
+    [InlineData(38, Track.Kick)]
+    [InlineData(39, Track.Clap)]
+    [InlineData(40, Track.OpenHat)]
+    [InlineData(41, Track.ClosedHat)]
+    public void RowPadsTurnOnlyTheirRowOffAndOn(int pad, Track row)
+    {
+        SetUp();
+        Assert.All(Enum.GetValues<Track>(), track => Assert.False(_box.Pattern.IsMuted(track))); // Setup leaves them on.
+        var chord = _box.LastChord;
+        Note(pad, 10);
+        Assert.All(Enum.GetValues<Track>(), track => Assert.Equal(track == row, _box.Pattern.IsMuted(track)));
+        Note(pad, 10);
+        Assert.False(_box.Pattern.IsMuted(row));
+        Assert.Equal(chord, _box.LastChord);
+    }
+
+    [Fact]
+    public void ASkippedRowPadPlaysAChord()
+    {
+        for (var i = 0; i < 7; i++) _controls.Skip();
+        Note(38, 10);
+        Assert.Equal(38, _box.LastChord);
+        Assert.False(_box.Pattern.IsMuted(Track.Kick));
     }
 
     [Fact]
@@ -121,7 +159,7 @@ public class ControlsTests
     [Fact]
     public void StepsCanBeSkippedAndStartedAgain()
     {
-        for (var i = 0; i < 4; i++) _controls.Skip();
+        for (var i = 0; i < 8; i++) _controls.Skip();
         Assert.Equal(SetupStep.Done, _controls.Step);
         _controls.StartAgain();
         Assert.Equal(SetupStep.Kick, _controls.Step);

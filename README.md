@@ -52,7 +52,7 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 ## With the MPK Mini
 1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
-2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, turn a knob for the filter. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
+2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, then turn a knob for the filter. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
 3. Judge the feel: does the sound happen as you hit the pad?
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
@@ -61,7 +61,7 @@ The latest MIDI message is shown, with the numbers the pads and knobs really sen
 One computer and one pair of speakers is enough. One of you takes the MPK Mini and the other takes the computer.
 
 1. Finish the MPK Mini setup above first, then press L to start the beat.
-2. **On the MPK Mini:** play chords on the keys, add kicks, and sweep the filter with the knob.
+2. **On the MPK Mini:** play chords on the keys, add kicks, turn the drum rows on and off with the pads, and sweep the filter with the knob.
 3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and work the pump, echo and reverb.
 4. **Together:** when the MPK Mini player finds a good chord, the other clicks a step in the chord row to keep it. The row's name shows which chord that will be. It's always the last one either of you played.
 
