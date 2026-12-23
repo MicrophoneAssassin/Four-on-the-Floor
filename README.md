@@ -20,7 +20,7 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-It opens with a house beat ready to go. Click Play, and change it while it plays:
+It opens with a different beat ready to go in each of the 8 patterns. Click Play, and change them while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
@@ -36,6 +36,7 @@ Everything has a key too:
 | Enter | Add or remove a step |
 | 1 to 5 | Mute or unmute a row |
 | Backspace | Clear the row you're on |
+| Shift+Backspace | Clear the whole pattern |
 | A to K | Play a minor 9th chord. Enter on the chord row adds the last one played |
 | Space | Kick |
 | + and - | Open or close the filter |
@@ -48,7 +49,7 @@ Everything has a key too:
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing, pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to an empty slot before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Tempo, swing, pump, echo and reverb are saved too, and are shared by all the patterns. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
 The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.
@@ -73,7 +74,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, open the address the window shows in any browser. Two phones use the same address. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy and paste them, and clear a row. Tempo and swing are only on the computer.
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy, paste and clear them, and clear a single row. Tempo and swing are only on the computer.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 
@@ -88,7 +89,7 @@ If the page won't open, check that the phone is on your Wi-Fi and not a guest ne
 3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and work the pump, echo and reverb.
 4. **Together:** when the MPK Mini player finds a good chord, the other clicks a step in the chord row to keep it. The row's name shows which chord that will be. It's always the last one either of you played.
 
-Then swap. There is no undo, so copy the pattern to an empty slot when you have something you like.
+Then swap. There is no undo, so copy the pattern to a slot you don't need when you have something you like.
 
 Only the computer? Share it: one on the mouse for the grid and knobs, one on the keys for chords (A to K) and kicks (Space).
 

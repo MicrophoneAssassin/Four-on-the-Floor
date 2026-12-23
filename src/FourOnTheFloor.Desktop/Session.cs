@@ -162,6 +162,13 @@ public sealed class Session
         Say($"Pasted over pattern {Slot + 1}.");
     }
 
+    /// <summary>Empties every row of the pattern that's playing.</summary>
+    public void Clear()
+    {
+        Box.Pattern.Clear();
+        Say($"Cleared pattern {Slot + 1}.");
+    }
+
     private void Say(string message) => Said?.Invoke(message);
 
     private void Received(string from, int raw)

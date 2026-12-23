@@ -140,8 +140,26 @@ public class PatternTests
         Assert.Equal((Groovebox.FastestBpm, Groovebox.MostSwing), (box.Bpm, box.Swing));
     }
 
-    [Fact]
-    public void HouseBeatStaysClearOfTheLimit() =>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void StarterBeatsStayClearOfTheLimit(int slot) =>
         // The peak rounding starts to be heard as distortion close to 1.
-        Assert.InRange(Peak(Loop(Pattern.House(), 4)), 0.5, 0.95);
+        Assert.InRange(Peak(Loop(StarterBeats.For(slot), 4)), 0.5, 0.95);
+
+    [Fact]
+    public void ClearingEmptiesAndUnmutesEveryRow()
+    {
+        var pattern = StarterBeats.For(0);
+        pattern.ToggleMute(Track.Clap);
+        pattern.Clear();
+        Assert.False(pattern.IsMuted(Track.Clap));
+        Assert.Equal(0, Peak(Loop(pattern, 2)));
+    }
 }

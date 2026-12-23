@@ -27,6 +27,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("go", [var slot]) when IsSlot(slot): deck.GoTo(slot); break;
             case ("copy", [var slot]) when IsSlot(slot): Volatile.Write(ref _copied, deck[slot].Copy()); break;
             case ("paste", [var slot]) when IsSlot(slot) && Volatile.Read(ref _copied) is { } copied: deck[slot].Become(copied); break;
+            case ("clear", [var slot]) when IsSlot(slot): deck[slot].Clear(); break;
             case ("clear", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].Clear((Track)track); break;
             case ("mute", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].ToggleMute((Track)track); break;
             case ("step", [var slot, var track, >= 0 and < Pattern.Steps and var step]) when IsSlot(slot) && IsTrack(track):

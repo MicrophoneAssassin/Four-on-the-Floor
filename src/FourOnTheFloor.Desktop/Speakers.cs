@@ -28,7 +28,7 @@ public sealed class Speakers : IDisposable
         // Low latency is only granted at the device's own rate.
         var mix = _player.DeviceMixFormat;
         WarmUp(mix.SampleRate, mix.Channels);
-        Box = new(mix.SampleRate, Pattern.House());
+        Box = new(mix.SampleRate, StarterBeats.For(0));
         _source = new(Box, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
         _player.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
         _player.Init(_source);
@@ -65,7 +65,7 @@ public sealed class Speakers : IDisposable
     /// <summary>.NET compiles code the first time it runs. This gets that done before the first real hit.</summary>
     private static void WarmUp(int sampleRate, int channels)
     {
-        var box = new Groovebox(sampleRate, Pattern.House());
+        var box = new Groovebox(sampleRate, StarterBeats.For(0));
         box.HitKick(1);
         box.ToggleLoop();
         box.PlayChord(60, 1);

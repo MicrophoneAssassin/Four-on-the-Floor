@@ -31,17 +31,6 @@ public sealed class Pattern
         set => Volatile.Write(ref _cells[(int)track * Steps + step], value);
     }
 
-    /// <summary>A ready-made beat to start from.</summary>
-    public static Pattern House()
-    {
-        var pattern = new Pattern();
-        foreach (var step in (int[])[4, 12]) pattern[Track.Clap, step] = On;
-        foreach (var step in (int[])[0, 3, 4, 7, 8, 11, 12, 15]) pattern[Track.ClosedHat, step] = On;
-        foreach (var step in (int[])[2, 6, 10, 14]) pattern[Track.OpenHat, step] = On;
-        foreach (var (step, root) in ((int, int)[])[(0, 57), (3, 57), (6, 57), (10, 60), (13, 55)]) pattern[Track.Chord, step] = root;
-        return pattern;
-    }
-
     public bool IsMuted(Track track) => Volatile.Read(ref _muted[(int)track]);
 
     public void ToggleMute(Track track) => Volatile.Write(ref _muted[(int)track], !IsMuted(track));
@@ -67,4 +56,18 @@ public sealed class Pattern
     {
         for (var step = 0; step < Steps; step++) this[track, step] = 0;
     }
+
+    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard.</summary>
+    public void Clear()
+    {
+        foreach (var track in Enum.GetValues<Track>())
+        {
+            Clear(track);
+            if (IsMuted(track)) ToggleMute(track);
+        }
+    }
+
+    /// <summary>Whether every step and mute is the same as another pattern's.</summary>
+    public bool Matches(Pattern other) => Enum.GetValues<Track>().All(track =>
+        IsMuted(track) == other.IsMuted(track) && Enumerable.Range(0, Steps).All(step => this[track, step] == other[track, step]));
 }

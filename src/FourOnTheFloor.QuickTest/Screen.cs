@@ -13,7 +13,7 @@ internal sealed class Screen : IDisposable
     private const string Help = """
         Arrows  move           Enter      add or remove a step
         L       play / stop    1 to 5     mute a row
-        Space   kick           Backspace  clear a row
+        Space   kick           Backspace  clear a row (Shift: all)
         A to K  chords         + and -    open / close the filter
         , and . change pattern C and V    copy / paste a pattern
         [ and ] tempo          { and }    swing

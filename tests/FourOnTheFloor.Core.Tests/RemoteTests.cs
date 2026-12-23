@@ -61,6 +61,7 @@ public class RemoteTests
     {
         _remote.Handle("copy 0");
         _box.Pattern.Clear(Track.Clap); // After the copy, so it isn't in it.
+        _deck[5].Become(new());
         _remote.Handle("go 5");
         Assert.Equal(5, _deck.Slot);
         Assert.Same(_deck[5], _box.Pattern);
@@ -69,6 +70,8 @@ public class RemoteTests
         Assert.Equal(Pattern.On, _box.Pattern[Track.Clap, 4]);
         _remote.Handle("clear 5 0");
         Assert.All(Enumerable.Range(0, Pattern.Steps), step => Assert.Equal(0, _box.Pattern[Track.Kick, step]));
+        _remote.Handle("clear 5");
+        Assert.Equal(0, _box.Pattern[Track.Clap, 4]);
         Assert.Equal(Pattern.On, _deck[0][Track.Kick, 0]);
     }
 
@@ -89,6 +92,7 @@ public class RemoteTests
     [Fact]
     public void ChangesThePatternThePlayerSawEvenIfSomeoneSwitched()
     {
+        _deck[3].Become(new());
         _deck.GoTo(3);
         _remote.Handle("clear 0 0");
         _remote.Handle("mute 0 1");
@@ -125,6 +129,7 @@ public class RemoteTests
     [InlineData("go -1")]
     [InlineData("copy 8")]
     [InlineData("paste 0")] // Nothing has been copied.
+    [InlineData("clear 8")]
     [InlineData("clear 0 5")]
     [InlineData("clear 8 0")]
     [InlineData("step 0 0 16")]

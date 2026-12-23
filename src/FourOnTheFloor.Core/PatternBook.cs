@@ -17,7 +17,7 @@ public sealed class PatternBook
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted);
 
     // Older files don't have the settings at the end, so they get the defaults.
-    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0);
+    private sealed record SavedBook(int Bpm, int Swing, SavedPattern[] Patterns, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0, bool HasStarterBeats = false);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -38,7 +38,7 @@ public sealed class PatternBook
     public static PatternBook Open(string path, out string? problem)
     {
         problem = null;
-        var patterns = Enumerable.Range(0, Slots).Select(slot => slot == 0 ? Pattern.House() : new Pattern()).ToArray();
+        var patterns = Enumerable.Range(0, Slots).Select(slot => StarterBeats.For(slot)).ToArray();
         if (File.Exists(path))
         {
             var text = File.ReadAllText(path);
@@ -50,7 +50,10 @@ public sealed class PatternBook
                     : JsonSerializer.Deserialize<SavedBook>(text);
                 if (saved?.Patterns is null) throw new JsonException();
                 var read = saved.Patterns.Take(Slots).Select(Read).ToArray();
-                read.CopyTo(patterns, 0);
+                // Slots 2 to 8 used to start as a plain kick. Ones still like that get their beat, but only the first time,
+                // so a plain kick someone makes later is left alone.
+                for (var slot = 0; slot < read.Length; slot++)
+                    if (saved.HasStarterBeats || !read[slot].Matches(new())) patterns[slot] = read[slot];
                 return new(path, patterns) { _saved = text, Bpm = saved.Bpm, Swing = saved.Swing, Pump = saved.Pump, Echo = saved.Echo, Reverb = saved.Reverb };
             }
             catch (JsonException)
@@ -67,7 +70,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump, Echo, Reverb), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Bpm, Swing, [.. _patterns.Select(Write)], Pump, Echo, Reverb, HasStarterBeats: true), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

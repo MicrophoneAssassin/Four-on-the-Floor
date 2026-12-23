@@ -104,7 +104,7 @@ public class EffectsTests
     [Fact]
     public void HouseBeatStaysClearOfTheLimitWithEffectsHalfUp()
     {
-        var box = new Groovebox(Rate, Pattern.House()) { Echo = 50, Reverb = 50 };
+        var box = new Groovebox(Rate, StarterBeats.For(0)) { Echo = 50, Reverb = 50 };
         box.ToggleLoop();
         Assert.InRange(Peak(Play(box, 8)), 0.5, 0.95);
     }

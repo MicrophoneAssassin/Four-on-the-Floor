@@ -17,6 +17,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Copy" Click="CopyClicked" ToolTip="Copy this pattern (C)" />
                     <Button Content="Paste" Click="PasteClicked" ToolTip="Paste over this pattern (V). There's no undo." />
+                    <Button Content="Clear" Click="ClearClicked" ToolTip="Clear every row of this pattern (Shift+Backspace). There's no undo." AutomationProperties.Name="Clear pattern" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
                     <TextBlock Text="Pattern" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Quiet}" />

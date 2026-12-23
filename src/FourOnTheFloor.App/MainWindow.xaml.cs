@@ -274,6 +274,8 @@ public partial class MainWindow : Window
 
     private void PasteClicked(object sender, RoutedEventArgs e) => _session.Paste();
 
+    private void ClearClicked(object sender, RoutedEventArgs e) => _session.Clear();
+
     private void InviteClicked(object sender, RoutedEventArgs e)
     {
         if (_session.InviteAddress is null) _session.Invite();
@@ -319,6 +321,7 @@ public partial class MainWindow : Window
             Key.Space => () => _box.HitKick(1),
             Key.L => _box.ToggleLoop,
             Key.Enter => ToggleStep,
+            Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,
             Key.Back => () => _box.Pattern.Clear(Rows[_row].Track),
             Key.C => _session.Copy,
             Key.V => _session.Paste,

@@ -18,11 +18,36 @@ public sealed class PatternBookTests : IDisposable
     }
 
     [Fact]
-    public void StartsWithAHouseBeat()
+    public void StartsWithADifferentBeatInEverySlot()
     {
         var book = Open();
         Assert.Equal(Pattern.On, book[0][Track.Clap, 4]);
-        Assert.Equal(0, book[1][Track.Clap, 4]);
+        for (var slot = 0; slot < PatternBook.Slots; slot++)
+            for (var other = 0; other < slot; other++) Assert.False(book[slot].Matches(book[other]));
+    }
+
+    [Fact]
+    public void FillsPlainKicksFromOlderFilesJustOnce()
+    {
+        const string off = "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]", kick = "[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]";
+        var plain = $$"""{"Steps":{"Kick":{{kick}},"Clap":{{off}}},"Muted":[]}""";
+        var edited = $$"""{"Steps":{"Kick":{{kick}},"Clap":{{kick}}},"Muted":[]}""";
+        var muted = $$"""{"Steps":{"Kick":{{kick}}},"Muted":["Kick"]}""";
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, $$"""{"Bpm":121,"Swing":50,"Patterns":[{{edited}},{{plain}},{{muted}}]}""");
+
+        var book = Open();
+        Assert.Equal(Pattern.On, book[0][Track.Clap, 0]);
+        Assert.True(book[1].Matches(StarterBeats.For(1)));
+        Assert.True(book[2].IsMuted(Track.Kick));
+        Assert.Equal(0, book[2][Track.Clap, 4]);
+
+        book[1].Become(new());
+        book[3].Clear();
+        book.Save();
+        var again = Open();
+        Assert.True(again[1].Matches(new()));
+        Assert.Equal(0, again[3][Track.Kick, 0]);
     }
 
     [Fact]
@@ -100,7 +125,7 @@ public sealed class PatternBookTests : IDisposable
     [Fact]
     public void ACopyIsSeparateAndCanBePasted()
     {
-        var first = Pattern.House();
+        var first = StarterBeats.For(0);
         first.ToggleMute(Track.Clap);
         var copy = first.Copy();
         first.Clear(Track.Chord);
@@ -119,7 +144,7 @@ public sealed class PatternBookTests : IDisposable
         box.ToggleLoop();
         var step = 60.0 / Groovebox.DefaultBpm / 4 * 48000;
         box.Read(new float[(int)(5.5 * step)], 1);
-        box.Pattern = Pattern.House();
+        box.Pattern = StarterBeats.For(0);
         box.Read(new float[(int)step], 1);
         Assert.Equal(6, box.PlayingStep);
     }

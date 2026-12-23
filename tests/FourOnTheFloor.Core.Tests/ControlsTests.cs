@@ -132,7 +132,7 @@ public class ControlsTests
     [Fact]
     public void PatternChordsDoNotChangeTheLastChord()
     {
-        _box.Pattern = Pattern.House();
+        _box.Pattern = StarterBeats.For(0);
         _box.PlayChord(61, 1);
         _box.ToggleLoop();
         Peak(2);

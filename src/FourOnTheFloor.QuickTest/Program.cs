@@ -134,6 +134,9 @@ async Task<int> Play()
                 case ConsoleKey.Enter:
                     screen.ToggleStep();
                     break;
+                case ConsoleKey.Backspace when pressed.Modifiers == ConsoleModifiers.Shift:
+                    session.Clear();
+                    break;
                 case ConsoleKey.Backspace:
                     screen.ClearRow();
                     break;

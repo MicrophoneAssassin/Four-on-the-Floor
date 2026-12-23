@@ -162,7 +162,7 @@ public class GrooveboxTests
     [Fact]
     public void ReadingDoesNotAllocate()
     {
-        var box = new Groovebox(Rate, Pattern.House()) { Echo = 50, Reverb = 50 };
+        var box = new Groovebox(Rate, StarterBeats.For(0)) { Echo = 50, Reverb = 50 };
         var buffer = new float[256];
         box.ToggleLoop();
         box.PlayChord(60, 1);
