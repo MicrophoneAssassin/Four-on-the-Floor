@@ -247,6 +247,10 @@ public partial class MainWindow : Window
         foreach (var knob in _knobs) knob.Refresh();
 
         Prompt.Text = _session.Prompt;
+        var address = _session.InviteAddress;
+        InviteButton.Content = address is null ? "Invite a player" : "Stop inviting";
+        Invitation.Visibility = address is null ? Visibility.Collapsed : Visibility.Visible;
+        Invitation.Text = $"On the same Wi-Fi, open  {address}   ({_session.Guests} connected)";
         AgainButton.Visibility = _session.HasMidi ? Visibility.Visible : Visibility.Collapsed;
         SkipButton.Visibility = _session.HasMidi && _session.Step != SetupStep.Done ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -254,11 +258,7 @@ public partial class MainWindow : Window
     private static void Shine(Button button, bool on, Brush color) =>
         (button.Background, button.Foreground) = on ? (color, Dark) : (Raised, Light);
 
-    private void ToggleStep()
-    {
-        var track = Rows[_row].Track;
-        _box.Pattern[track, _step] = _box.Pattern[track, _step] != 0 ? 0 : track == Track.Chord ? _box.LastChord : Pattern.On;
-    }
+    private void ToggleStep() => _box.ToggleStep(Rows[_row].Track, _step);
 
     private void PlayChord(int note) => _box.PlayChord(note, 0.8f);
 
@@ -273,6 +273,12 @@ public partial class MainWindow : Window
     private void CopyClicked(object sender, RoutedEventArgs e) => _session.Copy();
 
     private void PasteClicked(object sender, RoutedEventArgs e) => _session.Paste();
+
+    private void InviteClicked(object sender, RoutedEventArgs e)
+    {
+        if (_session.InviteAddress is null) _session.Invite();
+        else _session.StopInviting();
+    }
 
     private void SkipClicked(object sender, RoutedEventArgs e) => _session.SkipSetupStep();
 

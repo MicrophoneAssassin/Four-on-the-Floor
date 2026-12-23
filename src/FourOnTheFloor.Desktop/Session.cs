@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using FourOnTheFloor.Core;
 using NAudio.Midi;
 using MidiMessage = FourOnTheFloor.Core.MidiMessage;
@@ -20,6 +21,7 @@ public sealed class Session
     private readonly Lock _turn = new(); // MIDI and the computer keyboard take turns with the controls.
     private readonly List<WinRTMidiIn> _opened = [];
     private Timer? _saving;
+    private RemoteServer? _remote;
     private Pattern? _copied;
     private string? _saveProblem;
 
@@ -42,6 +44,12 @@ public sealed class Session
     public int Slot { get; private set; }
 
     public bool HasMidi => _opened.Count > 0;
+
+    /// <summary>The web page another player can open, or null when nobody is invited.</summary>
+    public string? InviteAddress => _remote?.Url;
+
+    /// <summary>How many other players have the page open.</summary>
+    public int Guests => _remote?.Players ?? 0;
 
     public SetupStep Step
     {
@@ -90,9 +98,36 @@ public sealed class Session
     public string? Close()
     {
         _saving?.Dispose();
+        StopInviting();
         foreach (var midi in _opened) midi.Dispose();
         Save();
         return _saveProblem;
+    }
+
+    /// <summary>Lets others on the home network play from a web page, until <see cref="StopInviting"/>.</summary>
+    public void Invite()
+    {
+        if (_remote is not null) return;
+        if (RemoteServer.FindAddress() is not { } address)
+        {
+            Say("Can't invite anyone: this computer isn't on a network.");
+            return;
+        }
+        try
+        {
+            _remote = new(Box, address);
+            Say("If Windows asks about the network, allow private networks.");
+        }
+        catch (SocketException e)
+        {
+            Say($"Couldn't invite anyone: {e.Message}");
+        }
+    }
+
+    public void StopInviting()
+    {
+        _remote?.Dispose();
+        _remote = null;
     }
 
     public void SkipSetupStep()

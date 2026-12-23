@@ -65,9 +65,7 @@ internal sealed class Screen : IDisposable
     {
         lock (_turn)
         {
-            var track = (Track)_row;
-            var on = track == Track.Chord ? _box.LastChord : Pattern.On;
-            _box.Pattern[track, _step] = _box.Pattern[track, _step] == 0 ? on : 0;
+            _box.ToggleStep((Track)_row, _step);
         }
     }
 

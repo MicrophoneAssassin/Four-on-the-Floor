@@ -43,10 +43,12 @@
 
             <DockPanel Margin="4,10,4,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="InviteButton" Content="Invite a player" Click="InviteClicked" VerticalAlignment="Top" ToolTip="Lets someone play from a web page on their phone or laptop" />
                     <Button x:Name="SkipButton" Content="Skip" Click="SkipClicked" ToolTip="Tab" />
                     <Button x:Name="AgainButton" Content="Set up again" Click="AgainClicked" ToolTip="Shift+R" />
                 </StackPanel>
                 <StackPanel>
+                    <TextBlock x:Name="Invitation" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Visibility="Collapsed" Margin="0,0,0,4" />
                     <TextBlock x:Name="Prompt" />
                     <TextBlock x:Name="Message" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="19" Margin="0,3,0,0" />
                 </StackPanel>

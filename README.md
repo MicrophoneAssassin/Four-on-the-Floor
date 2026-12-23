@@ -58,7 +58,19 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
 
 ## Two players
-One computer and one pair of speakers is enough. One of you takes the MPK Mini and the other takes the computer.
+One computer and one pair of speakers is enough. The second player can use a phone or laptop, or the MPK Mini.
+
+### On a phone or laptop
+1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
+2. On the same Wi-Fi, open the address the window shows in any browser. There's nothing to install.
+
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. You both see every change. The sound comes from the computer, not the phone.
+
+Anyone on your network with the address can play until you click "Stop inviting" or close the app. The address is new each time. Only the window can invite, not the terminal version.
+
+If the page won't open, check that the phone is on your Wi-Fi and not a guest network, mobile data or a VPN, and that Windows Firewall allows the app on private networks.
+
+### On the MPK Mini
 
 1. Finish the MPK Mini setup above first, then press L to start the beat.
 2. **On the MPK Mini:** play chords on the keys, add kicks, turn the drum rows on and off with the pads, and sweep the filter with the knob.
@@ -67,11 +79,11 @@ One computer and one pair of speakers is enough. One of you takes the MPK Mini a
 
 Then swap. There is no undo, so copy the pattern to an empty slot when you have something you like.
 
-No MPK Mini? Share the computer: one on the mouse for the grid and knobs, one on the keys for chords (A to K) and kicks (Space).
+Only the computer? Share it: one on the mouse for the grid and knobs, one on the keys for chords (A to K) and kicks (Space).
 
 ## Code
 - `src/FourOnTheFloor.Core`: the sounds, the pattern and what the controls do. No Windows audio or MIDI code.
-- `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, and saves the patterns. Both apps use it.
+- `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for a second player. Both apps use it.
 - `src/FourOnTheFloor.App`: the window.
 - `src/FourOnTheFloor.QuickTest`: the terminal version.
 - `tests`: run them with `dotnet test`.

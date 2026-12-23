@@ -13,4 +13,8 @@
     <ProjectReference Include="..\FourOnTheFloor.Core\FourOnTheFloor.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Remote.html" LogicalName="Remote.html" />
+  </ItemGroup>
+
 </Project>

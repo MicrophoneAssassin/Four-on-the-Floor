@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four on the Floor</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --raised: #2B2E3A; --text: #ECECF2; --quiet: #9A9DAD; --accent: #FF7A45; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 720px; padding: 12px; background: #121318; color: var(--text);
+    font: 15px "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  h1 { font-size: 17px; margin: 0; flex: 1; }
+  #status { color: var(--quiet); }
+  section { background: #1C1E26; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  h2 { font-size: 13px; font-weight: 400; color: var(--quiet); margin: 0 0 8px; }
+  .grid { display: grid; gap: 6px; }
+  button { min-height: 58px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: var(--raised);
+    color: var(--text); font: 600 15px "Segoe UI", system-ui, sans-serif; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:active { filter: brightness(1.4); }
+  button:focus-visible { outline: 2px solid var(--text); }
+  button.on { background: var(--color, var(--accent)); color: #121318; }
+  #play { min-width: 96px; min-height: 48px; }
+  #chords button { min-height: 72px; }
+  button.last { border-color: #9D8BFF; }
+  #tabs button { min-height: 40px; font-size: 13px; }
+  #tabs button.on { background: none; color: var(--color); border-color: var(--color); }
+  #steps { margin-top: 8px; }
+  #steps button { min-height: 44px; }
+  #steps button:nth-child(4n+1):not(.on) { background: #383C4B; }
+  #steps button.now { background: #5A5F75; }
+  #steps button.on.now { background: var(--text); }
+  label { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; min-height: 42px; }
+  output { text-align: right; }
+  input { width: 100%; height: 36px; accent-color: var(--accent); touch-action: pan-y; }
+  .away section, .away #play { opacity: .4; pointer-events: none; }
+</style>
+</head>
+<body class="away">
+<header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
+<section><h2>Chords</h2><div id="chords" class="grid" style="grid-template-columns:repeat(4,1fr)"></div></section>
+<section><h2>Turn rows on and off, or hit the kick</h2><div id="pads" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
+<section id="sliders"></section>
+<section><h2>Steps: choose a row, then tap to add or remove</h2>
+  <div id="tabs" class="grid" style="grid-template-columns:repeat(5,1fr)"></div>
+  <div id="steps" class="grid" style="grid-template-columns:repeat(8,1fr)"></div></section>
+<script>
+const $ = id => document.getElementById(id);
+const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+// The same order as the app's own list of rows.
+const rows = [["Kick", "#FF7A45"], ["Clap", "#FF5C93"], ["Hat", "#F5C542"], ["Open hat", "#4CD6A0"], ["Chord", "#9D8BFF"]];
+const chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
+let socket, state, row = 4;
+
+const send = text => { if (socket?.readyState === 1) socket.send(text); };
+
+function add(parent, text, press, color) {
+  const button = document.createElement("button");
+  button.textContent = text;
+  if (color) button.style.setProperty("--color", color);
+  onPress(button, press);
+  $(parent).append(button);
+  return button;
+}
+
+// Plays on the way down, not when the finger lifts. A click with no pointer is from the keyboard.
+function onPress(button, press) {
+  button.addEventListener("pointerdown", e => { if (e.button === 0) press(); });
+  button.addEventListener("click", e => { if (e.detail === 0) press(); });
+}
+
+onPress($("play"), () => send("play"));
+const chords = chordNotes.map(note => add("chords", notes[note % 12] + "m9", () => send("chord " + note)));
+const pads = [0, 1, 3, 2, 4].map(track => [track, add("pads", rows[track][0], () => send("mute " + track), rows[track][1])]);
+add("pads", "Hit kick", () => send("kick"));
+const tabs = rows.map(([name, color], track) => add("tabs", name, () => { row = track; draw(); }, color));
+const steps = Array.from({ length: 16 }, (_, step) => add("steps", "", () => send(`step ${row} ${step}`)));
+
+const sliders = ["Filter", "Pump", "Echo", "Reverb"].map(name => {
+  const key = name.toLowerCase(), label = document.createElement("label");
+  const input = Object.assign(document.createElement("input"), { type: "range", min: 0, max: 100 });
+  const output = document.createElement("output");
+  label.append(name, input, output);
+  $("sliders").append(label);
+  let held = 0;
+  input.addEventListener("input", () => { held = Date.now(); output.textContent = input.value + "%"; send(`${key} ${input.value}`); });
+  // Leaves a slider alone while it's being moved, so old news doesn't pull it back.
+  return () => {
+    if (Date.now() - held < 300) return setTimeout(draw, 300);
+    input.value = state[key];
+    output.textContent = state[key] + "%";
+  };
+});
+
+function draw() {
+  if (!state) return;
+  const playing = state.playing >= 0;
+  $("play").textContent = playing ? "■ Stop" : "▶ Play";
+  $("play").classList.toggle("on", playing);
+  chords.forEach((button, i) => button.classList.toggle("last", chordNotes[i] === state.chord));
+  for (const [track, button] of pads) press(button, !state.muted[track]);
+  tabs.forEach((button, track) => press(button, track === row));
+  tabs[4].textContent = "Chord " + notes[state.chord % 12];
+  steps.forEach((button, step) => {
+    const value = state.steps[row][step];
+    press(button, value !== 0);
+    button.classList.toggle("now", step === state.playing);
+    button.style.setProperty("--color", rows[row][1]);
+    button.textContent = value && row === 4 ? notes[value % 12] : "";
+    button.setAttribute("aria-label", `${rows[row][0]} step ${step + 1}`);
+  });
+  sliders.forEach(show => show());
+}
+
+function press(button, on) {
+  button.classList.toggle("on", on);
+  button.setAttribute("aria-pressed", on);
+}
+
+function connect() {
+  socket = new WebSocket(`ws://${location.host}${location.pathname}/play`);
+  socket.onopen = () => { $("status").textContent = ""; document.body.classList.remove("away"); };
+  socket.onmessage = e => { state = JSON.parse(e.data); draw(); };
+  socket.onclose = () => {
+    $("status").textContent = "Reconnecting…";
+    document.body.classList.add("away");
+    setTimeout(connect, 1000);
+  };
+}
+connect();
+</script>
+</body>
+</html>
