@@ -16,6 +16,7 @@ public sealed class Session
 
     private readonly Speakers _speakers;
     private readonly PatternBook _book;
+    private readonly PatternDeck _deck;
     private readonly string? _broken;
     private readonly Controls _controls;
     private readonly Lock _turn = new(); // MIDI and the computer keyboard take turns with the controls.
@@ -30,7 +31,8 @@ public sealed class Session
     {
         _speakers = speakers;
         _book = PatternBook.Open(patternFile, out _broken);
-        (Box.Pattern, Box.Bpm, Box.Swing) = (_book[0], _book.Bpm, _book.Swing);
+        _deck = new(Box, _book);
+        (Box.Bpm, Box.Swing) = (_book.Bpm, _book.Swing);
         (Box.Pump, Box.Echo, Box.Reverb) = (_book.Pump, _book.Echo, _book.Reverb);
         _controls = new(Box);
     }
@@ -41,7 +43,7 @@ public sealed class Session
     public Groovebox Box => _speakers.Box;
 
     /// <summary>Which of the saved patterns is playing, from 0.</summary>
-    public int Slot { get; private set; }
+    public int Slot => _deck.Slot;
 
     public bool HasMidi => _opened.Count > 0;
 
@@ -115,7 +117,7 @@ public sealed class Session
         }
         try
         {
-            _remote = new(Box, address);
+            _remote = new(new(Box, _deck), address);
             Say("If Windows asks about the network, allow private networks.");
         }
         catch (SocketException e)
@@ -141,11 +143,7 @@ public sealed class Session
     }
 
     /// <summary>Switches pattern, even while playing. Goes round at either end.</summary>
-    public void GoTo(int slot)
-    {
-        Slot = (slot + PatternBook.Slots) % PatternBook.Slots;
-        Box.Pattern = _book[Slot];
-    }
+    public void GoTo(int slot) => _deck.GoTo(slot);
 
     public void Copy()
     {

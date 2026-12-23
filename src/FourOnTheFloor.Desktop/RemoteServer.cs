@@ -18,16 +18,16 @@ public sealed class RemoteServer : IDisposable
 
     private static readonly byte[] Page = ReadPage();
 
-    private readonly Groovebox _box;
+    private readonly Remote _remote;
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _closing = new();
     private readonly string _path;
     private int _players;
 
     /// <summary>Starts straight away. Throws a SocketException if it can't.</summary>
-    public RemoteServer(Groovebox box, IPAddress address, int port = UsualPort)
+    public RemoteServer(Remote remote, IPAddress address, int port = UsualPort)
     {
-        _box = box;
+        _remote = remote;
         // Without letters and numbers that look alike.
         var code = RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 4);
         _path = $"/{code}";
@@ -170,7 +170,7 @@ public sealed class RemoteServer : IDisposable
         var shown = "";
         while (true)
         {
-            var now = Remote.Describe(_box);
+            var now = _remote.Describe();
             if (now != shown) await socket.SendAsync(Encoding.UTF8.GetBytes(now), WebSocketMessageType.Text, true, leaving);
             shown = now;
             await Task.Delay(30, leaving);
@@ -184,7 +184,7 @@ public sealed class RemoteServer : IDisposable
         {
             var message = await socket.ReceiveAsync(bytes.AsMemory(), leaving);
             if (message.MessageType != WebSocketMessageType.Text || !message.EndOfMessage) return;
-            Remote.Handle(_box, Encoding.UTF8.GetString(bytes, 0, message.Count));
+            _remote.Handle(Encoding.UTF8.GetString(bytes, 0, message.Count));
         }
     }
 

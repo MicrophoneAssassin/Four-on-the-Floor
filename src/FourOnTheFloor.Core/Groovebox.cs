@@ -126,11 +126,11 @@ public sealed class Groovebox
     public int LastChord => Volatile.Read(ref _lastChord);
 
     /// <summary>Adds a step to the pattern, or takes it out. A chord step gets the <see cref="LastChord"/>.</summary>
-    public void ToggleStep(Track track, int step)
-    {
-        var pattern = Pattern;
+    public void ToggleStep(Track track, int step) => ToggleStep(Pattern, track, step);
+
+    /// <summary>The same, for a pattern that might not be the one playing.</summary>
+    public void ToggleStep(Pattern pattern, Track track, int step) =>
         pattern[track, step] = pattern[track, step] != 0 ? 0 : track == Track.Chord ? LastChord : Pattern.On;
-    }
 
     /// <param name="open">0 is nearly shut, 1 is fully open.</param>
     public void SetFilter(float open)

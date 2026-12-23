@@ -8,6 +8,15 @@ public class RemoteTests
     private const int Rate = 48000;
 
     private readonly Groovebox _box = new(Rate);
+    private readonly PatternDeck _deck;
+    private readonly Remote _remote;
+
+    public RemoteTests()
+    {
+        // Nothing here saves, so this file is never made.
+        _deck = new(_box, PatternBook.Open(Path.Combine(Path.GetTempPath(), $"fotf-{Guid.NewGuid()}"), out _));
+        _remote = new(_box, _deck);
+    }
 
     private float Peak()
     {
@@ -22,29 +31,69 @@ public class RemoteTests
     [InlineData("play")]
     public void MakesSound(string message)
     {
-        Assert.True(Remote.Handle(_box, message));
+        Assert.True(_remote.Handle(message));
         Assert.True(Peak() > 0.05);
     }
 
     [Fact]
     public void PutsTheLastChordInTheGridAndTakesItOut()
     {
-        Remote.Handle(_box, "chord 62");
-        Remote.Handle(_box, "step 4 3");
-        Assert.Equal(62, _box.Pattern[Track.Chord, 3]);
-        Remote.Handle(_box, "step 4 3");
-        Assert.Equal(0, _box.Pattern[Track.Chord, 3]);
-        Remote.Handle(_box, "step 1 15");
+        _remote.Handle("chord 62");
+        _remote.Handle("step 0 4 2");
+        Assert.Equal(62, _box.Pattern[Track.Chord, 2]);
+        _remote.Handle("step 0 4 2");
+        Assert.Equal(0, _box.Pattern[Track.Chord, 2]);
+        _remote.Handle("step 0 1 15");
         Assert.Equal(Pattern.On, _box.Pattern[Track.Clap, 15]);
     }
 
     [Fact]
     public void TurnsRowsAndKnobs()
     {
-        foreach (var message in new[] { "mute 2", "filter 40", "pump 10", "echo 20", "reverb 999" }) Assert.True(Remote.Handle(_box, message));
+        foreach (var message in new[] { "mute 0 2", "filter 40", "pump 10", "echo 20", "reverb 999" }) Assert.True(_remote.Handle(message));
         Assert.True(_box.Pattern.IsMuted(Track.ClosedHat));
         Assert.Equal(0.4f, _box.FilterOpen, 0.001f);
         Assert.Equal((10, 20, 100), (_box.Pump, _box.Echo, _box.Reverb));
+    }
+
+    [Fact]
+    public void SwitchesCopiesPastesAndClears()
+    {
+        _remote.Handle("copy 0");
+        _box.Pattern.Clear(Track.Clap); // After the copy, so it isn't in it.
+        _remote.Handle("go 5");
+        Assert.Equal(5, _deck.Slot);
+        Assert.Same(_deck[5], _box.Pattern);
+        Assert.Equal(0, _box.Pattern[Track.Clap, 4]);
+        _remote.Handle("paste 5");
+        Assert.Equal(Pattern.On, _box.Pattern[Track.Clap, 4]);
+        _remote.Handle("clear 5 0");
+        Assert.All(Enumerable.Range(0, Pattern.Steps), step => Assert.Equal(0, _box.Pattern[Track.Kick, step]));
+        Assert.Equal(Pattern.On, _deck[0][Track.Kick, 0]);
+    }
+
+    [Fact]
+    public void ChangesThePatternThePlayerSawEvenIfSomeoneSwitched()
+    {
+        _deck.GoTo(3);
+        _remote.Handle("clear 0 0");
+        _remote.Handle("mute 0 1");
+        _remote.Handle("step 0 2 1");
+        Assert.Equal(0, _deck[0][Track.Kick, 0]);
+        Assert.True(_deck[0].IsMuted(Track.Clap));
+        Assert.Equal(Pattern.On, _deck[0][Track.ClosedHat, 1]);
+        Assert.Equal(Pattern.On, _deck[3][Track.Kick, 0]);
+        Assert.False(_deck[3].IsMuted(Track.Clap));
+        Assert.Equal(0, _deck[3][Track.ClosedHat, 1]);
+    }
+
+    [Fact]
+    public void GoesRoundAtEitherEnd()
+    {
+        _deck.GoTo(-1);
+        Assert.Equal(7, _deck.Slot);
+        _deck.GoTo(8);
+        Assert.Equal(0, _deck.Slot);
     }
 
     [Theory]
@@ -55,17 +104,24 @@ public class RemoteTests
     [InlineData("chord 0")]
     [InlineData("chord 128")]
     [InlineData("chord x")]
-    [InlineData("mute 5")]
-    [InlineData("mute -1")]
-    [InlineData("step 0 16")]
-    [InlineData("step 0 -1")]
-    [InlineData("step 5 0")]
+    [InlineData("mute 0 5")]
+    [InlineData("mute 0 -1")]
+    [InlineData("mute 8 0")]
+    [InlineData("go 8")]
+    [InlineData("go -1")]
+    [InlineData("copy 8")]
+    [InlineData("paste 0")] // Nothing has been copied.
+    [InlineData("clear 0 5")]
+    [InlineData("clear 8 0")]
+    [InlineData("step 0 0 16")]
+    [InlineData("step 0 0 -1")]
+    [InlineData("step 0 5 0")]
     [InlineData("filter 99999999999")]
     public void RefusesNonsense(string message)
     {
-        var before = Remote.Describe(_box);
-        Assert.False(Remote.Handle(_box, message));
-        Assert.Equal(before, Remote.Describe(_box));
+        var before = _remote.Describe();
+        Assert.False(_remote.Handle(message));
+        Assert.Equal(before, _remote.Describe());
         Assert.Equal(0, Peak());
     }
 
@@ -74,7 +130,9 @@ public class RemoteTests
     {
         _box.Pattern.ToggleMute(Track.Clap);
         _box.PlayChord(65, 1);
-        var state = JsonDocument.Parse(Remote.Describe(_box)).RootElement;
+        var state = JsonDocument.Parse(_remote.Describe()).RootElement;
+        Assert.Equal(0, state.GetProperty("slot").GetInt32());
+        Assert.False(state.GetProperty("copied").GetBoolean());
         Assert.Equal(-1, state.GetProperty("playing").GetInt32());
         Assert.Equal(65, state.GetProperty("chord").GetInt32());
         Assert.Equal(100, state.GetProperty("filter").GetInt32());

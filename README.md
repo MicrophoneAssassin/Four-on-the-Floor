@@ -64,7 +64,9 @@ One computer and one pair of speakers is enough. The second player can use a pho
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On the same Wi-Fi, open the address the window shows in any browser. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. You both see every change. The sound comes from the computer, not the phone.
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy and paste them, and clear a row. Tempo and swing are only on the computer.
+
+You both hear and edit the same pattern, so when one of you switches, it switches for both. Each of you has your own copied pattern. You both see every change. The sound comes from the computer, not the phone.
 
 Anyone on your network with the address can play until you click "Stop inviting" or close the app. The address is new each time. Only the window can invite, not the terminal version.
 
