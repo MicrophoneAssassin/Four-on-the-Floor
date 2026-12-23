@@ -73,6 +73,20 @@ public class RemoteTests
     }
 
     [Fact]
+    public void EachPlayerKeepsTheirOwnCopy()
+    {
+        var other = new Remote(_box, _deck);
+        _remote.Handle("copy 0");
+        Assert.False(other.Handle("paste 1"));
+        _deck[2].Clear(Track.Kick);
+        other.Handle("copy 2");
+        _remote.Handle("paste 3");
+        other.Handle("paste 4");
+        Assert.Equal(Pattern.On, _deck[3][Track.Kick, 0]);
+        Assert.Equal(0, _deck[4][Track.Kick, 0]);
+    }
+
+    [Fact]
     public void ChangesThePatternThePlayerSawEvenIfSomeoneSwitched()
     {
         _deck.GoTo(3);

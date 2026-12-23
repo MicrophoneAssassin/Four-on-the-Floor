@@ -3,12 +3,12 @@ using System.Text.Json;
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// What another player's web page says to the groovebox, and what it's told back. Both are plain text.
+/// What one player's web page says to the groovebox, and what it's told back. Both are plain text. Each player has their own.
 /// Changes to a pattern say which one, from 0, so they land on the one the player saw even if someone has just switched.
 /// </summary>
 public sealed class Remote(Groovebox box, PatternDeck deck)
 {
-    // Kept apart from the window's copy, so players don't replace each other's.
+    // Kept apart from the window's copy and other phones', so players don't replace each other's.
     private Pattern? _copied;
 
     /// <summary>Does what a message such as "kick", "chord 57" or "step 0 1 4" asks. Returns false if it makes no sense.</summary>

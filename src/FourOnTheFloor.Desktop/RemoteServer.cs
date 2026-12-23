@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -18,16 +19,18 @@ public sealed class RemoteServer : IDisposable
 
     private static readonly byte[] Page = ReadPage();
 
-    private readonly Remote _remote;
+    private readonly Func<Remote> _join;
+    private readonly ConcurrentDictionary<string, Remote> _joined = new();
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _closing = new();
     private readonly string _path;
     private int _players;
 
     /// <summary>Starts straight away. Throws a SocketException if it can't.</summary>
-    public RemoteServer(Remote remote, IPAddress address, int port = UsualPort)
+    /// <param name="join">Makes the controls for one more player.</param>
+    public RemoteServer(Func<Remote> join, IPAddress address, int port = UsualPort)
     {
-        _remote = remote;
+        _join = join;
         // Without letters and numbers that look alike.
         var code = RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 4);
         _path = $"/{code}";
@@ -92,9 +95,10 @@ public sealed class RemoteServer : IDisposable
             {
                 await Reply(stream, "200 OK", "text/html; charset=utf-8", Page);
             }
-            else if (path.Equals($"{_path}/play", StringComparison.OrdinalIgnoreCase) && Header(lines, "Sec-WebSocket-Key") is { } key)
+            else if (path.StartsWith($"{_path}/play/", StringComparison.OrdinalIgnoreCase) && Header(lines, "Sec-WebSocket-Key") is { } key)
             {
-                await Play(stream, key);
+                // Each page makes up its own name, so a phone that locks and comes back still has what it copied.
+                await Play(stream, key, _joined.GetOrAdd(path[$"{_path}/play/".Length..], _ => _join()));
             }
             else
             {
@@ -134,7 +138,7 @@ public sealed class RemoteServer : IDisposable
         await stream.WriteAsync(body, _closing.Token);
     }
 
-    private async Task Play(NetworkStream stream, string key)
+    private async Task Play(NetworkStream stream, string key, Remote remote)
     {
         // The fixed text and SHA-1 are how the WebSocket standard says to answer. It isn't for security.
         var answer = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
@@ -152,8 +156,8 @@ public sealed class RemoteServer : IDisposable
         Interlocked.Increment(ref _players);
         try
         {
-            var showing = Show(socket, leaving.Token);
-            var hearing = Hear(socket, leaving.Token);
+            var showing = Show(remote, socket, leaving.Token);
+            var hearing = Hear(remote, socket, leaving.Token);
             await Task.WhenAny(showing, hearing);
             leaving.Cancel();
             await Task.WhenAll(showing, hearing);
@@ -165,26 +169,26 @@ public sealed class RemoteServer : IDisposable
     }
 
     /// <summary>Sends what the page shows whenever it changes, whoever changed it.</summary>
-    private async Task Show(WebSocket socket, CancellationToken leaving)
+    private static async Task Show(Remote remote, WebSocket socket, CancellationToken leaving)
     {
         var shown = "";
         while (true)
         {
-            var now = _remote.Describe();
+            var now = remote.Describe();
             if (now != shown) await socket.SendAsync(Encoding.UTF8.GetBytes(now), WebSocketMessageType.Text, true, leaving);
             shown = now;
             await Task.Delay(30, leaving);
         }
     }
 
-    private async Task Hear(WebSocket socket, CancellationToken leaving)
+    private static async Task Hear(Remote remote, WebSocket socket, CancellationToken leaving)
     {
         var bytes = new byte[64]; // Longer than anything the page sends.
         while (true)
         {
             var message = await socket.ReceiveAsync(bytes.AsMemory(), leaving);
             if (message.MessageType != WebSocketMessageType.Text || !message.EndOfMessage) return;
-            _remote.Handle(Encoding.UTF8.GetString(bytes, 0, message.Count));
+            remote.Handle(Encoding.UTF8.GetString(bytes, 0, message.Count));
         }
     }
 

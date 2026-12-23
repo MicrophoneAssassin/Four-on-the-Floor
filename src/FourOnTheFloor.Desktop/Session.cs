@@ -117,7 +117,7 @@ public sealed class Session
         }
         try
         {
-            _remote = new(new(Box, _deck), address);
+            _remote = new(() => new(Box, _deck), address);
             Say("If Windows asks about the network, allow private networks.");
         }
         catch (SocketException e)

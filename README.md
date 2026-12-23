@@ -57,16 +57,16 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
 
-## Two players
-One computer and one pair of speakers is enough. The second player can use a phone or laptop, or the MPK Mini.
+## Playing together
+One computer and one pair of speakers is enough. Other players can use phones or laptops, or the MPK Mini.
 
-### On a phone or laptop
+### On phones or laptops
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
-2. On the same Wi-Fi, open the address the window shows in any browser. There's nothing to install.
+2. On each phone, on the same Wi-Fi, open the address the window shows in any browser. Two phones use the same address. There's nothing to install.
 
 The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy and paste them, and clear a row. Tempo and swing are only on the computer.
 
-You both hear and edit the same pattern, so when one of you switches, it switches for both. Each of you has your own copied pattern. You both see every change. The sound comes from the computer, not the phone.
+Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 
 Anyone on your network with the address can play until you click "Stop inviting" or close the app. The address is new each time. Only the window can invite, not the terminal version.
 
@@ -85,7 +85,7 @@ Only the computer? Share it: one on the mouse for the grid and knobs, one on the
 
 ## Code
 - `src/FourOnTheFloor.Core`: the sounds, the pattern and what the controls do. No Windows audio or MIDI code.
-- `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for a second player. Both apps use it.
+- `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for other players. Both apps use it.
 - `src/FourOnTheFloor.App`: the window.
 - `src/FourOnTheFloor.QuickTest`: the terminal version.
 - `tests`: run them with `dotnet test`.
