@@ -4,6 +4,15 @@ An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini
 
 **Status:** a window plays a 16-step pattern you can edit with the mouse or the computer keyboard. Playing it from the MPK Mini is built but not yet tried with the real thing.
 
+## Gallery
+<p align="center">
+  <img src="docs/screenshots/window.png" alt="The window: a step grid for kick, clap, hats and chords, with pads, knobs and chord keys below" width="640">
+</p>
+
+<p align="center">
+  <a href="GALLERY.md">See an edited pattern and the phone page in the gallery</a>
+</p>
+
 ## Run it
 Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folder:
 
