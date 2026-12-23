@@ -46,6 +46,23 @@ public sealed class Pattern
 
     public void ToggleMute(Track track) => Volatile.Write(ref _muted[(int)track], !IsMuted(track));
 
+    public Pattern Copy()
+    {
+        var copy = new Pattern();
+        copy.Become(this);
+        return copy;
+    }
+
+    /// <summary>Changes every step and mute to match another pattern.</summary>
+    public void Become(Pattern other)
+    {
+        foreach (var track in Enum.GetValues<Track>())
+        {
+            for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];
+            if (IsMuted(track) != other.IsMuted(track)) ToggleMute(track);
+        }
+    }
+
     public void Clear(Track track)
     {
         for (var step = 0; step < Steps; step++) this[track, step] = 0;

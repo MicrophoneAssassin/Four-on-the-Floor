@@ -4,9 +4,11 @@ using NAudio.Midi;
 using MidiMessage = FourOnTheFloor.Core.MidiMessage;
 
 var check = args.Contains("--check");
-if (args.Any(a => a != "--check"))
+var patternFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
+if (args is ["--patterns", var chosen]) patternFile = chosen;
+else if (args is not ([] or ["--check"]))
 {
-    Console.WriteLine("Usage: FourOnTheFloor.QuickTest [--check]");
+    Console.WriteLine("Usage: FourOnTheFloor.QuickTest [--check | --patterns <file>]");
     return 1;
 }
 
@@ -57,7 +59,20 @@ async Task<int> Play()
         return 1;
     }
 
+    PatternBook book;
+    string? broken;
+    try
+    {
+        book = PatternBook.Open(patternFile, out broken);
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        Console.WriteLine($"Couldn't open your patterns in {patternFile}: {e.Message}");
+        return 1;
+    }
+
     var box = speakers.Box;
+    box.Pattern = book[0];
     var controls = new Controls(box);
     var turn = new Lock(); // The MIDI and computer keyboard threads take turns with the controls.
     var opened = new List<WinRTMidiIn>();
@@ -65,7 +80,12 @@ async Task<int> Play()
     using var screen = new Screen(box, $"FOUR ON THE FLOOR   {speakers.Name}{warning}");
 
     speakers.Stopped += e => screen.Say($"The sound stopped: {e?.Message ?? "no reason given"}. Press Q, then start again.");
+    if (broken is not null) screen.Say($"Your patterns couldn't be read, so these are new. The old file is {broken}");
     speakers.Play();
+
+    // Saves soon after each change, so closing the window doesn't lose much.
+    string? saveProblem = null;
+    using var saving = new Timer(_ => Save(), null, 1000, 1000);
 
     foreach (var input in inputs)
     {
@@ -85,7 +105,26 @@ async Task<int> Play()
     screen.Status = opened.Count > 0 ? Ask(SetupStep.Kick) : "No MIDI keyboard is open. To use one, plug it in and start again.";
     PlayFromComputerKeys();
     foreach (var midi in opened) midi.Dispose();
-    return 0;
+    Save();
+    screen.Dispose();
+    if (saveProblem is not null) Console.WriteLine($"Your latest changes weren't saved: {saveProblem}");
+    return saveProblem is null ? 0 : 1;
+
+    void Save()
+    {
+        string? problem = null;
+        try
+        {
+            book.Save();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            problem = e.Message;
+        }
+        // Said once, not every second.
+        if (problem is not null && problem != saveProblem) screen.Say($"Couldn't save your patterns: {problem}");
+        saveProblem = problem;
+    }
 
     void Received(string from, int raw)
     {
@@ -104,6 +143,8 @@ async Task<int> Play()
         // The white notes from A below middle C.
         const string chordKeys = "ASDFGHJK";
         int[] chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
+        var slot = 0;
+        Pattern? copied = null;
         while (true)
         {
             var pressed = Console.ReadKey(intercept: true);
@@ -136,6 +177,14 @@ async Task<int> Play()
                 case ConsoleKey.Backspace:
                     screen.ClearRow();
                     break;
+                case ConsoleKey.C:
+                    copied = box.Pattern.Copy();
+                    screen.Say($"Copied pattern {slot + 1}. V pastes it over the pattern you're on.");
+                    break;
+                case ConsoleKey.V when copied is not null:
+                    box.Pattern.Become(copied);
+                    screen.Say($"Pasted over pattern {slot + 1}.");
+                    break;
                 case ConsoleKey.Tab or ConsoleKey.R when opened.Count > 0:
                     lock (turn)
                     {
@@ -153,6 +202,12 @@ async Task<int> Play()
                     else if (pressed.KeyChar is >= '1' and <= '5')
                     {
                         box.Pattern.ToggleMute((Track)(pressed.KeyChar - '1'));
+                    }
+                    else if (pressed.KeyChar is ',' or '<' or '.' or '>')
+                    {
+                        slot = (slot + (pressed.KeyChar is ',' or '<' ? -1 : 1) + PatternBook.Slots) % PatternBook.Slots;
+                        box.Pattern = book[slot];
+                        screen.Slot = slot;
                     }
                     var chord = chordKeys.IndexOf((char)key);
                     if (chord >= 0)

@@ -1,0 +1,100 @@
+using FourOnTheFloor.Core;
+
+namespace FourOnTheFloor.Core.Tests;
+
+public sealed class PatternBookTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("fotf-").FullName;
+
+    private string FilePath => Path.Combine(_folder, "new folder", "patterns.json");
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private PatternBook Open()
+    {
+        var book = PatternBook.Open(FilePath, out var problem);
+        Assert.Null(problem);
+        return book;
+    }
+
+    [Fact]
+    public void StartsWithAHouseBeat()
+    {
+        var book = Open();
+        Assert.Equal(Pattern.On, book[0][Track.Clap, 4]);
+        Assert.Equal(0, book[1][Track.Clap, 4]);
+    }
+
+    [Fact]
+    public void ComesBackAsItWas()
+    {
+        var book = Open();
+        book[0].Clear(Track.Kick);
+        book[7][Track.Chord, 15] = 62;
+        book[7].ToggleMute(Track.OpenHat);
+        book.Save();
+
+        var again = Open();
+        Assert.Equal(0, again[0][Track.Kick, 0]);
+        Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
+        Assert.Equal(62, again[7][Track.Chord, 15]);
+        Assert.True(again[7].IsMuted(Track.OpenHat));
+        Assert.False(again[7].IsMuted(Track.Kick));
+        Assert.False(again[0].IsMuted(Track.OpenHat));
+    }
+
+    [Fact]
+    public void OnlyWritesWhenSomethingChanged()
+    {
+        var book = Open();
+        book.Save();
+        File.Delete(FilePath);
+        book.Save();
+        Assert.False(File.Exists(FilePath));
+        book[0].ToggleMute(Track.Kick);
+        book.Save();
+        Assert.True(File.Exists(FilePath));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("[null]")]
+    [InlineData("""[{"Steps":{"Kick":[1,2]},"Muted":[]}]""")]
+    [InlineData("""[{"Steps":{"Chord":[999,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")]
+    public void KeepsAFileItCannotRead(string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, text);
+        var book = PatternBook.Open(FilePath, out var kept);
+        Assert.Equal(text, File.ReadAllText(kept!));
+        Assert.Equal(Pattern.On, book[0][Track.Clap, 4]);
+    }
+
+    [Fact]
+    public void ACopyIsSeparateAndCanBePasted()
+    {
+        var first = Pattern.House();
+        first.ToggleMute(Track.Clap);
+        var copy = first.Copy();
+        first.Clear(Track.Chord);
+        var other = new Pattern();
+        other.ToggleMute(Track.Kick);
+        other.Become(copy);
+        Assert.Equal(57, other[Track.Chord, 0]);
+        Assert.True(other.IsMuted(Track.Clap));
+        Assert.False(other.IsMuted(Track.Kick));
+    }
+
+    [Fact]
+    public void SwappingPatternsKeepsTheStep()
+    {
+        var box = new Groovebox(48000);
+        box.ToggleLoop();
+        var step = 60 / Groovebox.Bpm / 4 * 48000;
+        box.Read(new float[(int)(5.5 * step)], 1);
+        box.Pattern = Pattern.House();
+        box.Read(new float[(int)step], 1);
+        Assert.Equal(6, box.PlayingStep);
+    }
+}

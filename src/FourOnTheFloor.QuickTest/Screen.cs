@@ -14,6 +14,7 @@ internal sealed class Screen : IDisposable
         L       play / stop    1 to 5     mute a row
         Space   kick           Backspace  clear a row
         A to K  chords         + and -    open / close the filter
+        , and . change pattern C and V    copy / paste a pattern
         Q       quit
         """;
 
@@ -30,6 +31,7 @@ internal sealed class Screen : IDisposable
     private int _row;
     private int _step;
     private int _chord = 57;
+    private int _slot;
 
     public Screen(Groovebox box, string heading)
     {
@@ -45,6 +47,9 @@ internal sealed class Screen : IDisposable
 
     /// <summary>The chord that Enter puts in the chord row.</summary>
     public int Chord { set { lock (_turn) _chord = value; } }
+
+    /// <summary>Which of the saved patterns is showing, from 0.</summary>
+    public int Slot { set { lock (_turn) _slot = value; } }
 
     public void Say(string message)
     {
@@ -81,6 +86,7 @@ internal sealed class Screen : IDisposable
 
     public void Dispose()
     {
+        if (_closing.IsCancellationRequested) return;
         _closing.Cancel();
         _drawing.Join();
         Console.CursorVisible = true;
@@ -146,7 +152,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"{(playing < 0 ? "Stopped" : "Playing")}   {Groovebox.Bpm} BPM   Filter {_box.FilterOpen * 100:0}% open   Chord to add: {NoteNames[_chord % 12]}m9")
+                .AppendLine($"Pattern {_slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {Groovebox.Bpm} BPM   Filter {_box.FilterOpen * 100:0}% open   Chord to add: {NoteNames[_chord % 12]}m9")
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()

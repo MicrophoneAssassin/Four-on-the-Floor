@@ -26,11 +26,12 @@ public sealed class Groovebox
     private int _nextStep;
     private double _untilStep;
     private int _playingStep = -1;
+    private Pattern _pattern;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
     {
-        Pattern = pattern ?? new();
+        _pattern = pattern ?? new();
         _kick = new(sampleRate);
         _clap = new(sampleRate);
         _hat = new(sampleRate);
@@ -39,8 +40,12 @@ public sealed class Groovebox
         _samplesPerStep = sampleRate * 60 / Bpm / 4;
     }
 
-    /// <summary>What the loop plays. Change it any time.</summary>
-    public Pattern Pattern { get; }
+    /// <summary>What the loop plays. Change it or swap it any time: a new one carries on from the same step.</summary>
+    public Pattern Pattern
+    {
+        get => Volatile.Read(ref _pattern);
+        set => Volatile.Write(ref _pattern, value);
+    }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
     public int PlayingStep => Volatile.Read(ref _playingStep);
@@ -114,14 +119,15 @@ public sealed class Groovebox
 
     private void PlayStep(int step)
     {
+        var pattern = Pattern; // It could be swapped halfway through.
         Volatile.Write(ref _playingStep, step);
         if (Has(Track.Kick)) _kick.Hit(1);
         if (Has(Track.Clap)) _clap.Hit(1);
         if (Has(Track.OpenHat)) _hat.Hit(open: true, 1);
         else if (Has(Track.ClosedHat)) _hat.Hit(open: false, 1);
-        if (Has(Track.Chord)) HitChord(Pattern[Track.Chord, step], 0.7f);
+        if (Has(Track.Chord)) HitChord(pattern[Track.Chord, step], 0.7f);
 
-        bool Has(Track track) => Pattern[track, step] != 0 && !Pattern.IsMuted(track);
+        bool Has(Track track) => pattern[track, step] != 0 && !pattern.IsMuted(track);
     }
 
     private void HitChord(int root, float velocity)
