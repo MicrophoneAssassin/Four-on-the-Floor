@@ -50,6 +50,25 @@ public class EffectsTests
     }
 
     [Fact]
+    public void ANewChordClearsAwayTheOldRepeats()
+    {
+        var gap = (int)(60.0 / Groovebox.DefaultBpm * 0.75 * Rate);
+        // Just the echo, from when a second chord lands on the first one's repeat until the second's own repeat is due.
+        double Echo(bool second)
+        {
+            float[] Sound(int amount)
+            {
+                var box = new Groovebox(Rate) { Echo = amount };
+                Chord(box, (double)gap / Rate);
+                if (second) box.PlayChord(60, 1);
+                return Play(box, 0.2);
+            }
+            return Loudness(Sound(100).Zip(Sound(0), (wet, dry) => wet - dry));
+        }
+        Assert.True(Echo(second: true) < 0.35 * Echo(second: false));
+    }
+
+    [Fact]
     public void TurningTheEchoDownLetsTheRepeatsRingOut()
     {
         var box = new Groovebox(Rate) { Echo = 100 };

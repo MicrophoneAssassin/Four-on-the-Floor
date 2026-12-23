@@ -142,7 +142,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.Swing}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_box.LastChord % 12]}m9")
+                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_box.LastChord % 12]}m9")
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()

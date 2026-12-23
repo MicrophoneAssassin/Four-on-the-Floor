@@ -43,9 +43,9 @@ Everything has a key too:
 | , and . | Go to the previous or next of 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
 | [ and ] | Slower or faster, from 100 to 140 BPM |
-| { and } | Less or more swing (Shift with the tempo keys). 50% is straight, 70% is the most |
+| { and } | Less or more swing (Shift with the tempo keys). 0% is straight |
 | O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
-| U and I | Less or more echo on the chords, in time with the beat |
+| U and I | Less or more echo on the chords, in time with the beat. A new chord fades out the old repeats |
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 

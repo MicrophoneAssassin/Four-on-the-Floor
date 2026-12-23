@@ -136,7 +136,9 @@ public class PatternTests
     {
         var box = new Groovebox(Rate) { Bpm = 0, Swing = 0 };
         Assert.Equal((Groovebox.SlowestBpm, Groovebox.Straight), (box.Bpm, box.Swing));
+        Assert.Equal(0, box.SwingPercent);
         (box.Bpm, box.Swing) = (999, 999);
+        Assert.Equal(100, box.SwingPercent);
         Assert.Equal((Groovebox.FastestBpm, Groovebox.MostSwing), (box.Bpm, box.Swing));
     }
 

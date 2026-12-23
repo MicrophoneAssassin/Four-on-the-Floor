@@ -76,6 +76,9 @@ public sealed class Groovebox
         set => Pattern.Swing = value;
     }
 
+    /// <summary>The swing as it's shown to players: 0 is straight, 100 is the most.</summary>
+    public int SwingPercent => (Swing - Straight) * 100 / (MostSwing - Straight);
+
     /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>
     public int Pump
     {
@@ -214,6 +217,7 @@ public sealed class Groovebox
     private void HitChord(int root, float velocity)
     {
         _chords[_nextChord].Hit(root, velocity);
+        _echoing.MakeWay();
         _nextChord = (_nextChord + 1) % _chords.Length;
     }
 }

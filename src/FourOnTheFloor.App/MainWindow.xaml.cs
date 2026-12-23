@@ -168,7 +168,7 @@ public partial class MainWindow : Window
         AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
         AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "U and I");
         AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
-        AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), Percent, "{ and }");
+        AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), _ => Percent(_box.SwingPercent), "{ and }");
         AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, Groovebox.DefaultBpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
 
         static string Percent(double value) => $"{value:0}%";
