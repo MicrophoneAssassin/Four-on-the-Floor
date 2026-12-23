@@ -37,7 +37,7 @@ public sealed class Controls(Groovebox box)
         {
             case SetupStep.Kick: box.HitKick(amount); break;
             case SetupStep.Loop: box.ToggleLoop(); break;
-            case SetupStep.Filter: box.SetFilter(amount); break;
+            case SetupStep.Filter: box.FilterOpen = amount; break;
             // Choosing a pad doesn't use it, or setup would end with every row off.
             case SetupStep.KickRow when !isNew: box.Pattern.ToggleMute(Track.Kick); break;
             case SetupStep.ClapRow when !isNew: box.Pattern.ToggleMute(Track.Clap); break;

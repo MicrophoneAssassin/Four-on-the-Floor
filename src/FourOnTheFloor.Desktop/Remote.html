@@ -127,7 +127,7 @@ const sliders = ["Filter", "Pump", "Echo", "Reverb"].map(name => {
   label.append(name, input, output);
   $("sliders").append(label);
   let held = 0;
-  input.addEventListener("input", () => { held = Date.now(); output.textContent = input.value + "%"; send(key === "filter" ? `filter ${input.value}` : `${key} ${state.slot} ${input.value}`); });
+  input.addEventListener("input", () => { held = Date.now(); output.textContent = input.value + "%"; send(`${key} ${state.slot} ${input.value}`); });
   // Leaves a slider alone while it's being moved, so old news doesn't pull it back.
   return () => {
     if (Date.now() - held < 300) return setTimeout(draw, 300);

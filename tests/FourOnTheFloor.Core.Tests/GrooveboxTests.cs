@@ -86,7 +86,7 @@ public class GrooveboxTests
         static double Top(float open)
         {
             var box = new Groovebox(Rate);
-            box.SetFilter(open);
+            box.FilterOpen = open;
             Play(box, 0.2);
             box.PlayChord(60, 1);
             var sound = Play(box, 0.3);
@@ -141,7 +141,7 @@ public class GrooveboxTests
     public void FilterStepsAddUpBeforeAnySoundIsRead()
     {
         var box = new Groovebox(Rate);
-        for (var i = 0; i < 3; i++) box.SetFilter(box.FilterOpen - 0.05f);
+        for (var i = 0; i < 3; i++) box.FilterOpen -= 0.05f;
         Assert.Equal(0.85, box.FilterOpen, 0.001);
     }
 
@@ -154,7 +154,7 @@ public class GrooveboxTests
         {
             box.HitKick(1);
             box.PlayChord(i % 128, 1);
-            box.SetFilter(i % 2);
+            box.FilterOpen = i % 2;
             Assert.All(Play(box, 0.02), s => Assert.InRange(s, -1, 1)); // Also fails if it isn't a number.
         }
     }

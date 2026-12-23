@@ -16,7 +16,7 @@ public sealed class PatternBook
     private string _saved = "";
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
-        int? Pump = null, int? Echo = null, int? Reverb = null);
+        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null);
 
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
@@ -85,7 +85,7 @@ public sealed class PatternBook
         return new(
             tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
             [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
-            pattern.Bpm, pattern.Swing, pattern.Pump, pattern.Echo, pattern.Reverb);
+            pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb);
     }
 
     private static Pattern Read(SavedPattern? saved, SavedBook book)
@@ -95,6 +95,7 @@ public sealed class PatternBook
         {
             Bpm = saved.Bpm ?? book.Bpm ?? Groovebox.DefaultBpm,
             Swing = saved.Swing ?? book.Swing ?? Groovebox.Straight,
+            FilterOpen = saved.FilterOpen ?? 1,
             Pump = saved.Pump ?? book.Pump ?? Groovebox.DefaultPump,
             Echo = saved.Echo ?? 0,
             Reverb = saved.Reverb ?? 0,

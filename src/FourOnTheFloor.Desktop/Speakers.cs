@@ -69,7 +69,7 @@ public sealed class Speakers : IDisposable
         box.HitKick(1);
         box.ToggleLoop();
         box.PlayChord(60, 1);
-        box.SetFilter(0.5f);
+        box.FilterOpen = 0.5f;
         var buffer = new float[sampleRate / 100 * channels];
         for (var i = 0; i < 50; i++) box.Read(buffer, channels);
     }

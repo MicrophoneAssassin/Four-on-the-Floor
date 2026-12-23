@@ -164,7 +164,7 @@ public partial class MainWindow : Window
 
     private void AddKnobs()
     {
-        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.SetFilter((float)(value / 100)), Percent, "+ and -");
+        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -");
         AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
         AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "U and I");
         AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
@@ -345,8 +345,8 @@ public partial class MainWindow : Window
         {
             switch (typed)
             {
-                case '+' or '=': _box.SetFilter(_box.FilterOpen + 0.05f); break;
-                case '-': _box.SetFilter(_box.FilterOpen - 0.05f); break;
+                case '+' or '=': _box.FilterOpen += 0.05f; break;
+                case '-': _box.FilterOpen -= 0.05f; break;
                 case ']': _box.Bpm++; break;
                 case '[': _box.Bpm--; break;
                 case '}': _box.Swing++; break;

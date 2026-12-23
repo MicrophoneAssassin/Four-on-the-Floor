@@ -157,7 +157,7 @@ async Task<int> Play()
                     // Read as characters, because where + and - are depends on the keyboard.
                     if (pressed.KeyChar is '+' or '=' or '-')
                     {
-                        box.SetFilter(box.FilterOpen + (pressed.KeyChar == '-' ? -0.05f : 0.05f));
+                        box.FilterOpen += pressed.KeyChar == '-' ? -0.05f : 0.05f;
                     }
                     else if (pressed.KeyChar is >= '1' and <= '5')
                     {

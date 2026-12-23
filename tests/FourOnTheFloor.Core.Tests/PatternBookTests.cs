@@ -85,13 +85,14 @@ public sealed class PatternBookTests : IDisposable
         book[7][Track.Chord, 15] = 62;
         book[7].ToggleMute(Track.OpenHat);
         (book[7].Bpm, book[7].Swing, book[7].Pump) = (133, 58, 0);
-        (book[7].Echo, book[7].Reverb) = (35, 70);
+        (book[7].Echo, book[7].Reverb, book[7].FilterOpen) = (35, 70, 0.3f);
         book.Save();
 
         var again = Open();
         Assert.Equal((133, 58, 0), (again[7].Bpm, again[7].Swing, again[7].Pump));
         Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight), (again[0].Bpm, again[0].Swing));
-        Assert.Equal((35, 70), (again[7].Echo, again[7].Reverb));
+        Assert.Equal((35, 70, 0.3f), (again[7].Echo, again[7].Reverb, again[7].FilterOpen));
+        Assert.Equal(1, again[0].FilterOpen);
         Assert.Equal((Groovebox.DefaultPump, 0, 0), (again[0].Pump, again[0].Echo, again[0].Reverb));
         Assert.Equal(0, again[0][Track.Kick, 0]);
         Assert.Equal(Pattern.On, again[0][Track.Clap, 4]);
@@ -182,12 +183,12 @@ public sealed class PatternBookTests : IDisposable
     {
         var box = new Groovebox(48000) { Bpm = 130 };
         var first = box.Pattern;
-        box.Echo = 57;
+        (box.Echo, box.FilterOpen) = (57, 0.25f);
         box.Pattern = new() { Bpm = 118, Swing = 56, Pump = 10, Reverb = 20 };
         Assert.Equal((118, 56), (box.Bpm, box.Swing));
-        Assert.Equal((10, 0, 20), (box.Pump, box.Echo, box.Reverb));
+        Assert.Equal((10, 0, 20, 1), (box.Pump, box.Echo, box.Reverb, box.FilterOpen));
         box.Bpm++;
-        Assert.Equal((130, 119, 57), (first.Bpm, box.Pattern.Bpm, first.Echo));
+        Assert.Equal((130, 119, 57, 0.25f), (first.Bpm, box.Pattern.Bpm, first.Echo, first.FilterOpen));
     }
 
     [Fact]

@@ -50,7 +50,7 @@ public class RemoteTests
     [Fact]
     public void TurnsRowsAndKnobs()
     {
-        foreach (var message in new[] { "mute 0 2", "filter 40", "pump 0 10", "echo 0 20", "reverb 0 999", "echo 1 30" }) Assert.True(_remote.Handle(message));
+        foreach (var message in new[] { "mute 0 2", "filter 0 40", "pump 0 10", "echo 0 20", "reverb 0 999", "echo 1 30" }) Assert.True(_remote.Handle(message));
         Assert.True(_box.Pattern.IsMuted(Track.ClosedHat));
         Assert.Equal(0.4f, _box.FilterOpen, 0.001f);
         Assert.Equal((10, 20, 100), (_box.Pump, _box.Echo, _box.Reverb));
@@ -138,7 +138,7 @@ public class RemoteTests
     [InlineData("step 0 0 16")]
     [InlineData("step 0 0 -1")]
     [InlineData("step 0 5 0")]
-    [InlineData("filter 99999999999")]
+    [InlineData("filter 0 99999999999")]
     [InlineData("echo 20")]
     [InlineData("echo 8 20")]
     public void RefusesNonsense(string message)

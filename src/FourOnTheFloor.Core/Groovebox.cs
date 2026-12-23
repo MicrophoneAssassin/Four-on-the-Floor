@@ -15,7 +15,7 @@ public sealed class Groovebox
 
     public const int DefaultPump = 50;
 
-    private enum Kind { Kick, Loop, Chord, Filter }
+    private enum Kind { Kick, Loop, Chord }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount);
 
@@ -100,8 +100,12 @@ public sealed class Groovebox
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
     public int PlayingStep => Volatile.Read(ref _playingStep);
 
-    /// <summary>Where the filter is set: 0 is nearly shut, 1 is fully open.</summary>
-    public float FilterOpen { get; private set; } = 1;
+    /// <summary>Where the <see cref="Pattern"/>'s filter is set: 0 is nearly shut, 1 is fully open.</summary>
+    public float FilterOpen
+    {
+        get => Pattern.FilterOpen;
+        set => Pattern.FilterOpen = value;
+    }
 
     /// <param name="velocity">How hard, from 0 to 1.</param>
     public void HitKick(float velocity) => _requests.Enqueue(new(Kind.Kick, 0, velocity));
@@ -130,17 +134,11 @@ public sealed class Groovebox
     public void ToggleStep(Pattern pattern, Track track, int step) =>
         pattern[track, step] = pattern[track, step] != 0 ? 0 : track == Track.Chord ? LastChord : Pattern.On;
 
-    /// <param name="open">0 is nearly shut, 1 is fully open.</param>
-    public void SetFilter(float open)
-    {
-        FilterOpen = Math.Clamp(open, 0, 1);
-        _requests.Enqueue(new(Kind.Filter, 0, FilterOpen));
-    }
-
     /// <summary>Fills the buffer with the next samples, from -1 to 1. Only the first two channels get sound.</summary>
     public void Read(Span<float> buffer, int channels)
     {
         while (_requests.TryDequeue(out var request)) Handle(request);
+        _filter.Open = FilterOpen;
 
         for (var i = 0; i + channels <= buffer.Length; i += channels)
         {
@@ -185,9 +183,6 @@ public sealed class Groovebox
                 break;
             case Kind.Chord:
                 HitChord(request.Note, request.Amount);
-                break;
-            case Kind.Filter:
-                _filter.Open = request.Amount;
                 break;
         }
     }
