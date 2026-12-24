@@ -101,6 +101,14 @@ async Task<int> Play()
                 case ConsoleKey.L:
                     box.ToggleLoop();
                     break;
+                // A terminal can't tell when a key is let go, so these switch on and off.
+                case ConsoleKey.T:
+                    box.HoldStutter(Hand.Keys, !box.Stuttering);
+                    break;
+                case ConsoleKey.Y:
+                    box.HoldBuild(Hand.Keys, true);
+                    box.HoldBuild(Hand.Keys, false);
+                    break;
                 case ConsoleKey.O:
                     box.Pump -= 5;
                     break;

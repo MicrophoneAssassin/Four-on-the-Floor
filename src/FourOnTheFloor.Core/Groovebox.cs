@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 
 namespace FourOnTheFloor.Core;
 
+/// <summary>Who is holding a party effect, so one player letting go doesn't end another's.</summary>
+public enum Hand { Window, Keys, Midi, Phone }
+
 /// <summary>
 /// Makes all the sound. Anything can ask for a sound from any thread; one audio thread calls <see cref="Read"/>,
 /// which never allocates or waits, since either could cause a click.
@@ -15,7 +18,7 @@ public sealed class Groovebox
 
     public const int DefaultPump = 50;
 
-    private enum Kind { Kick, Loop, Chord }
+    private enum Kind { Kick, Loop, Chord, Build, Stutter }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount);
 
@@ -28,6 +31,10 @@ public sealed class Groovebox
     private readonly Echo _echoing;
     private readonly Reverb _reverbing;
     private readonly LowPass _filter;
+    private readonly BuildUp _build;
+    private readonly Stutter _stutter;
+    private int _stutterHands;
+    private bool _stuttering;
     private readonly double _samplesPerMinute;
     private int _nextChord;
     private bool _looping;
@@ -49,6 +56,8 @@ public sealed class Groovebox
         _echoing = new(sampleRate, SlowestBpm);
         _reverbing = new(sampleRate);
         _filter = new(sampleRate);
+        _build = new(sampleRate);
+        _stutter = new(sampleRate, SlowestBpm);
         _samplesPerMinute = sampleRate * 60.0;
     }
 
@@ -107,6 +116,27 @@ public sealed class Groovebox
         set => Pattern.FilterOpen = value;
     }
 
+    /// <summary>
+    /// Press or let go of the build-up: the sound thins out, and noise and reverb rise. Hold it for a beat or more and
+    /// letting go drops on the next beat. A quick tap leaves it building until it's pressed again. When the loop is
+    /// stopped, the drop is straight away. It never changes the <see cref="Pattern"/>.
+    /// </summary>
+    public void HoldBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.Build, (int)hand, down ? 1 : 0));
+
+    /// <summary>
+    /// Press or let go of the stutter: repeats a sixteenth note of the whole sound while held, starting on the next
+    /// eighth note of the loop. A tap repeats it once. The loop carries on underneath, so it comes back in time.
+    /// </summary>
+    public void HoldStutter(Hand hand, bool down) => _requests.Enqueue(new(Kind.Stutter, (int)hand, down ? 1 : 0));
+
+    public BuildState Build => _build.State;
+
+    /// <summary>How far the build-up has risen, from 0 to 1.</summary>
+    public float BuildLevel => _build.Level;
+
+    /// <summary>Whether a stutter is playing or about to.</summary>
+    public bool Stuttering => Volatile.Read(ref _stuttering);
+
     /// <param name="velocity">How hard, from 0 to 1.</param>
     public void HitKick(float velocity) => _requests.Enqueue(new(Kind.Kick, 0, velocity));
 
@@ -155,18 +185,23 @@ public sealed class Groovebox
             var chords = 0f;
             foreach (var chord in _chords) chords += 0.5f * chord.Next();
             var echo = _echoing.Next(chords, Echo / 100f, Bpm);
-            var reverb = _reverbing.Next(chords + echo + 0.5f * clap, Reverb / 100f);
+            var riser = _build.Riser(Bpm);
+            var reverb = _reverbing.Next(chords + echo + 0.5f * clap + riser, MathF.Max(Reverb / 100f, 0.9f * _build.Level));
+            var pumped = _pumping.Next(Pump / 100f);
             // The kick ducks the echo and reverb too, so they fill the gaps between beats without burying it.
             var sound = 0.8f * _kick.Next() + clap + 0.25f * _hat.Next()
-                + (chords + echo + reverb) * _pumping.Next(Pump / 100f);
+                + (chords + echo + reverb) * pumped;
+            // The riser and crash skip the pattern's filter, so they're heard even when it's nearly shut.
+            sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash();
             // Rounds off peaks instead of clipping them.
-            sound = MathF.Tanh(_filter.Next(sound));
+            sound = _stutter.Next(MathF.Tanh(sound), _stutterHands != 0);
 
             var frame = buffer.Slice(i, channels);
             frame.Clear();
             frame[0] = sound;
             if (channels > 1) frame[1] = sound;
         }
+        Volatile.Write(ref _stuttering, _stutter.Busy);
     }
 
     private void Handle(Request request)
@@ -180,17 +215,52 @@ public sealed class Groovebox
                 _looping = !_looping;
                 (_nextStep, _untilStep) = (0, 0);
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
+                _stutter.Stop();
+                if (!_looping) _build.Cancel();
                 break;
             case Kind.Chord:
                 HitChord(request.Note, request.Amount);
                 break;
+            case Kind.Build:
+                if (request.Amount > 0) _build.Press((Hand)request.Note);
+                else _build.Release((Hand)request.Note);
+                // With no beat to wait for, it drops now.
+                if (!_looping && _build.State == BuildState.Dropping) Drop();
+                break;
+            case Kind.Stutter:
+                HoldStutter(1 << request.Note, request.Amount > 0);
+                break;
         }
+    }
+
+    private void HoldStutter(int hand, bool down)
+    {
+        if (!down)
+        {
+            _stutterHands &= ~hand;
+            return;
+        }
+        _stutterHands |= hand;
+        _stutter.Arm();
+        if (!_looping) StartStutter();
+    }
+
+    private void StartStutter() => _stutter.Start((int)(_samplesPerMinute / Bpm / 4));
+
+    private void Drop()
+    {
+        _build.Drop();
+        _stutter.Stop(); // Or it would hide the drop.
+        KickAndPump(1);
     }
 
     private void PlayStep(int step)
     {
         var pattern = Pattern; // It could be swapped halfway through.
         Volatile.Write(ref _playingStep, step);
+        if (step % 4 == 0 && _build.State == BuildState.Dropping) Drop();
+        // Eighth notes, where a house beat has a kick or a hat worth repeating.
+        if (step % 2 == 0 && _stutter.Armed) StartStutter();
         if (Has(Track.Kick)) KickAndPump(1);
         if (Has(Track.Clap)) _clap.Hit(1);
         if (Has(Track.OpenHat)) _hat.Hit(open: true, 1);

@@ -153,6 +153,167 @@ internal sealed class Reverb
     }
 }
 
+public enum BuildState { Off, Building, Dropping }
+
+/// <summary>
+/// The build-up and its drop: over two bars a high-pass filter sweeps up, taking the bass away, while hiss rises.
+/// The drop takes all of it off at once with a crash. The groovebox decides when, so it lands on the beat.
+/// </summary>
+internal sealed class BuildUp(int sampleRate)
+{
+    private const float Beats = 8;
+    private const float CrashLength = 1.5f;
+
+    private readonly Noise _noise = new();
+    private readonly Noise _splash = new();
+    private readonly StateVariableFilter _highPass = new(sampleRate);
+    private readonly StateVariableFilter _rising = new(sampleRate);
+    private readonly StateVariableFilter _cymbal = new(sampleRate);
+    // Fast enough that the drop is sudden, slow enough that it doesn't click.
+    private readonly Glide _sweeping = new(sampleRate, 0.003f);
+    private readonly Glide _rise = new(sampleRate, 0.003f);
+    private volatile BuildState _state;
+    private float _level;
+    private float _beatsBuilt;
+    private Hand _holder;
+    private bool _held;
+    private float _crashTime = CrashLength;
+
+    public BuildState State => _state;
+
+    public float Level => Volatile.Read(ref _level);
+
+    public void Press(Hand hand)
+    {
+        if (_state == BuildState.Off)
+        {
+            (_holder, _held, _beatsBuilt) = (hand, true, 0);
+            _state = BuildState.Building;
+        }
+        else if (_state == BuildState.Building)
+        {
+            _state = BuildState.Dropping;
+        }
+    }
+
+    public void Release(Hand hand)
+    {
+        if (!_held || hand != _holder) return;
+        _held = false;
+        // Held for a beat or more, letting go drops it. Any shorter was a tap, which leaves it building.
+        if (_state == BuildState.Building && _beatsBuilt >= 1) _state = BuildState.Dropping;
+    }
+
+    public void Drop()
+    {
+        Cancel();
+        _crashTime = 0;
+    }
+
+    /// <summary>Ends it without a drop.</summary>
+    public void Cancel()
+    {
+        _held = false;
+        _state = BuildState.Off;
+        Volatile.Write(ref _level, 0);
+    }
+
+    /// <summary>Moves the build on by one sample and returns the rising hiss.</summary>
+    public float Riser(int bpm)
+    {
+        if (_state != BuildState.Off)
+        {
+            _beatsBuilt += bpm / 60f / sampleRate;
+            Volatile.Write(ref _level, MathF.Min(1, _beatsBuilt / Beats));
+        }
+        var loud = _rise.Next(0.25f * _level * _level);
+        if (loud == 0) return 0;
+        _rising.Next(_noise.Next(), 300 * MathF.Pow(25, _level), 2);
+        return _rising.Band * loud;
+    }
+
+    /// <summary>The high-pass. Leaves the sound exactly as it was when there's no build.</summary>
+    public float Sweep(float sample)
+    {
+        var wet = _sweeping.Next(MathF.Min(1, _level * 4));
+        if (wet == 0)
+        {
+            _highPass.Reset();
+            return sample;
+        }
+        _highPass.Next(sample, 30 * MathF.Pow(40, _level), 1.1f);
+        return sample + (_highPass.High - sample) * wet;
+    }
+
+    /// <summary>The cymbal that marks the drop.</summary>
+    public float Crash()
+    {
+        if (_crashTime >= CrashLength) return 0;
+        var level = MathF.Exp(-_crashTime / 0.4f) * MathF.Min(1, _crashTime / 0.002f) * MathF.Min(1, (CrashLength - _crashTime) / 0.1f);
+        _cymbal.Next(_splash.Next(), 4000, 0.7f);
+        _crashTime += 1f / sampleRate;
+        return _cymbal.High * level * 0.25f;
+    }
+}
+
+/// <summary>Records a short slice of the sound as it plays, then repeats it for as long as it's held.</summary>
+internal sealed class Stutter(int sampleRate, int slowestBpm)
+{
+    private readonly float[] _slice = new float[sampleRate * 60 / slowestBpm / 4 + 1];
+    // Each end of the slice fades this long, so the joins don't click.
+    private readonly float _fade = 0.0015f * sampleRate;
+    private int _length;
+    private int _at;
+    private bool _running;
+    private bool _repeating;
+    private float _back = 1;
+
+    /// <summary>Waiting to start. Stays so after a quick tap, which still gets its one repeat.</summary>
+    public bool Armed { get; private set; }
+
+    public bool Busy => Armed || _running;
+
+    public void Arm() => Armed = !_running;
+
+    /// <summary>Starts, if <see cref="Armed"/>.</summary>
+    /// <param name="length">How many samples to repeat.</param>
+    public void Start(int length)
+    {
+        if (!Armed) return;
+        Armed = false;
+        (_length, _at, _running, _repeating) = (Math.Min(length, _slice.Length), 0, true, false);
+    }
+
+    public void Stop()
+    {
+        if (_running) _back = 0;
+        (_running, Armed) = (false, false);
+    }
+
+    /// <param name="held">Once let go, it ends with the repeat it's on.</param>
+    public float Next(float sample, bool held)
+    {
+        if (!_running)
+        {
+            if (_back >= 1) return sample;
+            _back = MathF.Min(1, _back + 1 / _fade);
+            return sample * _back;
+        }
+
+        var ending = MathF.Min(1, (_length - _at) / _fade);
+        float heard;
+        if (_repeating) heard = _slice[_at] * MathF.Min(ending, _at / _fade);
+        else heard = (_slice[_at] = sample) * ending;
+        if (++_at == _length)
+        {
+            _at = 0;
+            if (_repeating && !held) (_running, _back) = (false, 0);
+            _repeating = true;
+        }
+        return heard;
+    }
+}
+
 internal static class Tail
 {
     /// <summary>Ends a fading sound once it's far too quiet to hear. Processors slow down badly on numbers next to zero.</summary>

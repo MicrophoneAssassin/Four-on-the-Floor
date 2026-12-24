@@ -70,8 +70,15 @@ public sealed class Speakers : IDisposable
         box.ToggleLoop();
         box.PlayChord(60, 1);
         box.FilterOpen = 0.5f;
+        box.HoldStutter(Hand.Keys, true);
+        box.HoldStutter(Hand.Keys, false);
+        box.HoldBuild(Hand.Keys, true);
         var buffer = new float[sampleRate / 100 * channels];
-        for (var i = 0; i < 50; i++) box.Read(buffer, channels);
+        for (var i = 0; i < 100; i++)
+        {
+            if (i == 60) box.HoldBuild(Hand.Keys, false); // Over a beat in, so it drops.
+            box.Read(buffer, channels);
+        }
     }
 
     private static bool Bluetooth(MMDevice device)

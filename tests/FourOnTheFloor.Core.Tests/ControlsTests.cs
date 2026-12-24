@@ -28,6 +28,8 @@ public class ControlsTests
         Note(37, 10);
         for (var pad = 38; pad <= 41; pad++) Note(pad, 10);
         Knob(5, 127);
+        Note(42, 10); // Build-up.
+        Note(43, 10); // Stutter.
         Note(37, 10); // The loop pad started the loop, so stop it.
         Peak(1);
     }
@@ -58,6 +60,14 @@ public class ControlsTests
         Note(60);
         Assert.Equal(SetupStep.Filter, _controls.Step);
         Knob(5, 1);
+        Assert.Equal(SetupStep.Build, _controls.Step);
+        Knob(5, 127); // The filter's knob is taken.
+        Note(36);
+        Knob(1, 20); // Not pushed up.
+        Assert.Equal(SetupStep.Build, _controls.Step);
+        Knob(1, 80);
+        Assert.Equal(SetupStep.Stutter, _controls.Step);
+        Note(42);
         Assert.Equal(SetupStep.Done, _controls.Step);
     }
 
@@ -103,10 +113,68 @@ public class ControlsTests
     [Fact]
     public void ASkippedRowPadPlaysAChord()
     {
-        for (var i = 0; i < 7; i++) _controls.Skip();
+        for (var i = 0; i < 7 + 2; i++) _controls.Skip();
         Note(38, 10);
         Assert.Equal(38, _box.LastChord);
         Assert.False(_box.Pattern.IsMuted(Track.Kick));
+    }
+
+    private void Release(int number) => _controls.Handle(new(MidiKind.NoteOff, 10, number, 0));
+
+    [Fact]
+    public void EffectPadsHoldWhilePressed()
+    {
+        SetUp();
+        Release(42);
+        Release(43);
+        Peak(0.1);
+        Assert.Equal((BuildState.Off, false), (_box.Build, _box.Stuttering)); // Setup doesn't use them.
+
+        Note(43, 10);
+        Peak(1);
+        Assert.True(_box.Stuttering);
+        Release(43);
+        Peak(1);
+        Assert.False(_box.Stuttering);
+
+        Note(42, 10);
+        Peak(1);
+        Assert.Equal(BuildState.Building, _box.Build);
+        var chord = _box.LastChord;
+        Release(42);
+        Release(36); // Letting go of other pads does nothing.
+        Peak(0.1);
+        Assert.Equal(BuildState.Off, _box.Build); // Stopped, so it drops at once.
+        Assert.Equal(chord, _box.LastChord);
+    }
+
+    [Fact]
+    public void AStickChosenForTheBuildUpCountsOnceEachPush()
+    {
+        for (var i = 0; i < 7; i++) _controls.Skip();
+        Knob(1, 70); // Chosen on the way up.
+        Knob(1, 127);
+        Knob(1, 0);
+        Peak(0.1);
+        Assert.Equal(BuildState.Off, _box.Build);
+
+        foreach (var value in new[] { 30, 66, 100, 127, 90, 50 }) Knob(1, value);
+        Peak(1);
+        Assert.Equal(BuildState.Building, _box.Build);
+        Knob(1, 0);
+        Peak(0.1);
+        Assert.Equal(BuildState.Off, _box.Build);
+    }
+
+    [Fact]
+    public void SettingUpAgainLetsGoOfTheEffects()
+    {
+        SetUp();
+        Note(43, 10);
+        Peak(0.5);
+        _controls.StartAgain();
+        Peak(1);
+        Assert.False(_box.Stuttering);
     }
 
     [Fact]
@@ -159,7 +227,7 @@ public class ControlsTests
     [Fact]
     public void StepsCanBeSkippedAndStartedAgain()
     {
-        for (var i = 0; i < 8; i++) _controls.Skip();
+        for (var i = 0; i < 10; i++) _controls.Skip();
         Assert.Equal(SetupStep.Done, _controls.Step);
         _controls.StartAgain();
         Assert.Equal(SetupStep.Kick, _controls.Step);

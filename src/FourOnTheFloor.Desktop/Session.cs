@@ -59,13 +59,15 @@ public sealed class Session
     /// <summary>What to do next with the MIDI keyboard.</summary>
     public string Prompt => !HasMidi ? "No MIDI keyboard is open. To use one, plug it in and start again." : Step switch
     {
-        SetupStep.Kick => "Setup 1 of 7: hit the pad you want for the KICK.",
-        SetupStep.Loop => "Setup 2 of 7: hit a different pad to PLAY and STOP the pattern.",
-        SetupStep.KickRow => "Setup 3 of 7: hit a new pad to turn the KICK ROW on and off.",
-        SetupStep.ClapRow => "Setup 4 of 7: hit a new pad to turn the CLAP ROW on and off.",
-        SetupStep.OpenHatRow => "Setup 5 of 7: hit a new pad to turn the OPEN HAT ROW on and off.",
-        SetupStep.ClosedHatRow => "Setup 6 of 7: hit a new pad to turn the HAT ROW on and off.",
-        SetupStep.Filter => "Setup 7 of 7: turn the knob you want for the FILTER.",
+        SetupStep.Kick => "Setup 1 of 9: hit the pad you want for the KICK.",
+        SetupStep.Loop => "Setup 2 of 9: hit a different pad to PLAY and STOP the pattern.",
+        SetupStep.KickRow => "Setup 3 of 9: hit a new pad to turn the KICK ROW on and off.",
+        SetupStep.ClapRow => "Setup 4 of 9: hit a new pad to turn the CLAP ROW on and off.",
+        SetupStep.OpenHatRow => "Setup 5 of 9: hit a new pad to turn the OPEN HAT ROW on and off.",
+        SetupStep.ClosedHatRow => "Setup 6 of 9: hit a new pad to turn the HAT ROW on and off.",
+        SetupStep.Filter => "Setup 7 of 9: turn the knob you want for the FILTER.",
+        SetupStep.Build => "Setup 8 of 9: hit a new pad, or push the stick up, for the BUILD-UP.",
+        SetupStep.Stutter => "Setup 9 of 9: hit a new pad for the STUTTER.",
         _ => "MIDI ready: every other key and pad plays a chord.",
     };
 

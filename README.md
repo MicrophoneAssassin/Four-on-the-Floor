@@ -25,6 +25,8 @@ It opens with a different beat ready to go in each of the 8 patterns, from 118 t
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
+- **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
+- **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. Or click once to start it and again to drop.
 - **Bottom row:** plays minor 9th chords.
 
 Everything has a key too:
@@ -39,6 +41,8 @@ Everything has a key too:
 | Shift+Backspace | Clear the whole pattern |
 | A to K | Play a minor 9th chord. Enter on the chord row adds the last one played |
 | Space | Kick |
+| T | Stutter, while held |
+| Y | Build up. Hold and let go to drop, or tap to start and tap again to drop |
 | + and - | Open or close the filter |
 | , and . | Go to the previous or next of 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
@@ -49,7 +53,9 @@ Everything has a key too:
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. There is no undo, so copy a pattern to a slot you don't need before trying something wild. To use a different file, add `-- --patterns <file>` to the end of the command.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. There is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter and build up never change a pattern or its knobs. Stopping the loop ends both, without a drop. In the terminal version, T and Y each switch on with one press and off with the next.
+
+To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
 The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.
@@ -62,7 +68,7 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 ## With the MPK Mini
 1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
-2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, then turn a knob for the filter. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
+2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, turn a knob for the filter, then hit a pad for the build-up and another for the stutter. For the build-up you can try pushing the stick up instead: that works if the stick sends a control (CC) message, not pitch bend. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
 3. Judge the feel: does the sound happen as you hit the pad?
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
@@ -74,7 +80,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, open the address the window shows in any browser. Two phones use the same address. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy, paste and clear them, and clear a single row. Tempo and swing are only on the computer.
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter and build up are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 
@@ -85,7 +91,7 @@ If the page won't open, check that the phone is on your Wi-Fi and not a guest ne
 ### On the MPK Mini
 
 1. Finish the MPK Mini setup above first, then press L to start the beat.
-2. **On the MPK Mini:** play chords on the keys, add kicks, turn the drum rows on and off with the pads, and sweep the filter with the knob.
+2. **On the MPK Mini:** play chords on the keys, add kicks, turn the drum rows on and off with the pads, sweep the filter with the knob, and work the build-up and stutter.
 3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and work the pump, echo and reverb.
 4. **Together:** when the MPK Mini player finds a good chord, the other clicks a step in the chord row to keep it. The row's name shows which chord that will be. It's always the last one either of you played.
 

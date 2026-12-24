@@ -1,6 +1,6 @@
 namespace FourOnTheFloor.Core;
 
-public enum SetupStep { Kick, Loop, KickRow, ClapRow, OpenHatRow, ClosedHatRow, Filter, Done }
+public enum SetupStep { Kick, Loop, KickRow, ClapRow, OpenHatRow, ClosedHatRow, Filter, Build, Stutter, Done }
 
 /// <summary>
 /// Learns which pads and knob to use by asking for each in turn, then plays the groovebox from them.
@@ -10,6 +10,9 @@ public sealed class Controls(Groovebox box)
 {
     /// <summary>The pad or knob chosen in each step, or null if it was skipped.</summary>
     private readonly MidiMessage?[] _chosen = new MidiMessage?[(int)SetupStep.Done];
+
+    // Which knobs or sticks chosen for an effect are pushed far enough to count as held.
+    private readonly bool[] _pushed = new bool[(int)SetupStep.Done];
 
     /// <summary>What is being asked for now.</summary>
     public SetupStep Step { get; private set; }
@@ -23,14 +26,44 @@ public sealed class Controls(Groovebox box)
     public void StartAgain()
     {
         Array.Clear(_chosen);
+        Array.Clear(_pushed);
+        // Whatever was holding an effect may not be heard from again.
+        box.HoldBuild(Hand.Midi, false);
+        box.HoldStutter(Hand.Midi, false);
         Step = SetupStep.Kick;
     }
 
     public void Handle(MidiMessage message)
     {
+        // Letting go of a pad counts for the effects, which are held. Nothing else cares.
+        if (message.Kind == MidiKind.NoteOff)
+        {
+            var let = JobOf(message with { Kind = MidiKind.NoteOn });
+            if (let is SetupStep.Build or SetupStep.Stutter) Hold(let.Value, false);
+            return;
+        }
+
         var job = JobOf(message);
         var isNew = job is null && Learn(message);
         if (isNew) job = JobOf(message);
+
+        if (job is SetupStep.Build or SetupStep.Stutter)
+        {
+            var effect = job.Value;
+            if (message.Kind == MidiKind.Control)
+            {
+                // A stick or knob sends many values on the way, so only crossing the line counts.
+                var pushed = message.Value >= (_pushed[(int)effect] ? 32 : 64);
+                if (pushed == _pushed[(int)effect]) return;
+                _pushed[(int)effect] = pushed;
+                if (!isNew) Hold(effect, pushed);
+            }
+            else if (!isNew)
+            {
+                Hold(effect, true);
+            }
+            return;
+        }
 
         var amount = message.Value / 127f;
         switch (job)
@@ -49,11 +82,24 @@ public sealed class Controls(Groovebox box)
         }
     }
 
+    private void Hold(SetupStep effect, bool down)
+    {
+        if (effect == SetupStep.Build) box.HoldBuild(Hand.Midi, down);
+        else box.HoldStutter(Hand.Midi, down);
+    }
+
     /// <summary>Takes the control for the current step, if it's the kind being asked for.</summary>
     private bool Learn(MidiMessage message)
     {
         if (Step == SetupStep.Done) return false;
-        if (message.Kind != (Step == SetupStep.Filter ? MidiKind.Control : MidiKind.NoteOn)) return false;
+        var fits = Step switch
+        {
+            SetupStep.Filter => message.Kind == MidiKind.Control,
+            // A pad, or a stick or knob pushed up.
+            SetupStep.Build or SetupStep.Stutter => message.Kind == MidiKind.NoteOn || message is { Kind: MidiKind.Control, Value: >= 64 },
+            _ => message.Kind == MidiKind.NoteOn,
+        };
+        if (!fits) return false;
         _chosen[(int)Step++] = message;
         return true;
     }

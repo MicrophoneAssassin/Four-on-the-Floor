@@ -19,6 +19,7 @@ internal sealed class Screen : IDisposable
         [ and ] tempo          { and }    swing
         O and P pump           U and I    echo
         N and M reverb         Q          quit
+        T       stutter        Y          build up, then drop
         """;
 
     private static readonly string[] RowNames = ["Kick", "Clap", "Hat", "Open hat", "Chord"];
@@ -143,6 +144,12 @@ internal sealed class Screen : IDisposable
 
             text.AppendLine()
                 .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_box.LastChord % 12]}m9")
+                .AppendLine(_box.Build switch
+                {
+                    BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",
+                    BuildState.Dropping => "Here comes the drop...",
+                    _ => _box.Stuttering ? "STUTTER: T ends it" : "",
+                })
                 .AppendLine()
                 .AppendLine(Help)
                 .AppendLine()

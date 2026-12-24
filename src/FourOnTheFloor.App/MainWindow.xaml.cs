@@ -47,6 +47,8 @@ public partial class MainWindow : Window
     private readonly Button[] _slots = new Button[PatternBook.Slots];
     private readonly Button[] _keys = new Button[ChordKeys.Length];
     private readonly List<Knob> _knobs = [];
+    private Button _stutter = null!;
+    private Button _build = null!;
     private int _row;
     private int _step;
 
@@ -59,10 +61,17 @@ public partial class MainWindow : Window
         AddSteps();
         AddPads();
         AddKnobs();
+        AddParty();
         AddKeys();
         session.Said += message => Dispatcher.BeginInvoke(() => Message.Text = message);
         CompositionTarget.Rendering += Refresh;
         Loaded += (_, _) => Focus();
+        // Windows won't say a key was let go once another window is in front.
+        Deactivated += (_, _) =>
+        {
+            _box.HoldStutter(Hand.Keys, false);
+            _box.HoldBuild(Hand.Keys, false);
+        };
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -186,6 +195,23 @@ public partial class MainWindow : Window
         Knobs.Children.Add(knob);
     }
 
+    private void AddParty()
+    {
+        _stutter = Held("Stutter", down => _box.HoldStutter(Hand.Window, down));
+        _stutter.ToolTip = "Hold to repeat a slice of the sound (T)";
+        _build = Held("Build up", down => _box.HoldBuild(Hand.Window, down));
+        _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
+
+        Button Held(string spoken, Action<bool> hold)
+        {
+            // The press is the click, and the mouse being let go, or taken away, is the end of it.
+            var button = Add(Party, "", spoken, () => hold(true));
+            button.LostMouseCapture += (_, _) => hold(false);
+            (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
+            return button;
+        }
+    }
+
     private void AddKeys()
     {
         for (var i = 0; i < ChordKeys.Length; i++)
@@ -239,6 +265,17 @@ public partial class MainWindow : Window
             var on = !pattern.IsMuted(track);
             Shine(_pads[i], on, on && playing >= 0 && pattern[track, playing] != 0 ? Light : Rows[(int)track].Color);
         }
+
+        Shine(_stutter, _box.Stuttering, Accent);
+        ((TextBlock)_stutter.Content).Text = "Stutter  (T)";
+        var build = _box.Build;
+        ((TextBlock)_build.Content).Text = build switch
+        {
+            BuildState.Building => $"Building {_box.BuildLevel * 100:0}%: let go or press again to DROP  (Y)",
+            BuildState.Dropping => "Here comes the drop...",
+            _ => "Build up  (Y)",
+        };
+        Shine(_build, build != BuildState.Off, build == BuildState.Dropping ? Light : Accent);
 
         // Also shows a chord from the MIDI keyboard that has no button here.
         var chord = _box.LastChord;
@@ -294,6 +331,14 @@ public partial class MainWindow : Window
         e.Handled = Hold(e.Key) || Press(e.Key, e.IsRepeat);
     }
 
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        base.OnPreviewKeyUp(e);
+        // Even with Ctrl or Alt down by now, or the effect would stay on.
+        if (e.Key == Key.T) _box.HoldStutter(Hand.Keys, false);
+        if (e.Key == Key.Y) _box.HoldBuild(Hand.Keys, false);
+    }
+
     /// <summary>Keys that keep going while held.</summary>
     private bool Hold(Key key)
     {
@@ -320,6 +365,8 @@ public partial class MainWindow : Window
         {
             Key.Space => () => _box.HitKick(1),
             Key.L => _box.ToggleLoop,
+            Key.T => () => _box.HoldStutter(Hand.Keys, true),
+            Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.Enter => ToggleStep,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,
             Key.Back => () => _box.Pattern.Clear(Rows[_row].Track),
