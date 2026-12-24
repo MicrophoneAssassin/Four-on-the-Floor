@@ -152,6 +152,21 @@ public sealed class Session
 
     public void EndChain() => _deck.EndChain();
 
+    /// <summary>Gives the playing pattern new drum and chord steps. <see cref="Back"/> returns to the old ones.</summary>
+    public void Surprise()
+    {
+        var slot = Slot;
+        SurpriseHistory.For(_deck).Surprise(slot, _deck[slot], Box.LastChord);
+        Say($"Surprised pattern {slot + 1}. Back returns to what it was.");
+    }
+
+    public void Back() => SurpriseHistory.For(_deck).Back(Slot, Box.Pattern);
+
+    public void Forward() => SurpriseHistory.For(_deck).Forward(Slot, Box.Pattern);
+
+    /// <summary>Whether <see cref="Back"/> and <see cref="Forward"/> would do anything.</summary>
+    public (bool Back, bool Forward) Ways => SurpriseHistory.For(_deck).Ways(Slot, Box.Pattern);
+
     public void Copy()
     {
         _copied = Box.Pattern.Copy();

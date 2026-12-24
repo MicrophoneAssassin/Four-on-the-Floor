@@ -49,6 +49,8 @@ public partial class MainWindow : Window
     private readonly List<Knob> _knobs = [];
     private Button _stutter = null!;
     private Button _build = null!;
+    private Button _back = null!;
+    private Button _forward = null!;
     private const int LongestChain = 8;
 
     /// <summary>The patterns picked so far for a new chain, or null when not picking.</summary>
@@ -205,6 +207,13 @@ public partial class MainWindow : Window
         _stutter.ToolTip = "Hold to repeat a slice of the sound (T)";
         _build = Held("Build up", down => _box.HoldBuild(Hand.Window, down));
         _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
+        var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
+        surprise.ToolTip = "New drum and chord steps for this pattern. Back returns to the old ones. (E)";
+        _back = Add(Party, "◀ Back", "Back", _session.Back);
+        _back.ToolTip = "The steps as they were before (Z)";
+        _forward = Add(Party, "Forward ▶", "Forward", _session.Forward);
+        _forward.ToolTip = "The steps Back left (X)";
+        foreach (var button in new[] { surprise, _back, _forward }) (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
 
         Button Held(string spoken, Action<bool> hold)
         {
@@ -244,6 +253,8 @@ public partial class MainWindow : Window
         PlayButton.Content = playing < 0 ? "▶  Play" : "■  Stop";
         PlayButton.Background = playing < 0 ? Raised : Accent;
         PlayButton.Foreground = playing < 0 ? Light : Dark;
+        (_back.IsEnabled, _forward.IsEnabled) = _session.Ways;
+        (_back.Opacity, _forward.Opacity) = (_back.IsEnabled ? 1 : 0.35, _forward.IsEnabled ? 1 : 0.35);
 
         for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == _session.Slot, Accent);
         var chain = _session.Chain;
@@ -400,6 +411,9 @@ public partial class MainWindow : Window
             Key.Space => () => _box.HitKick(1),
             Key.L => _box.ToggleLoop,
             Key.B => ToggleChain,
+            Key.E => _session.Surprise,
+            Key.Z => _session.Back,
+            Key.X => _session.Forward,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.Enter => ToggleStep,

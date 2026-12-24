@@ -27,6 +27,7 @@ It opens with a different beat ready to go in each of the 8 patterns, from 118 t
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. Or click once to start it and again to drop.
+- **Surprise me:** new drum and chord steps for the pattern, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
 - **Bottom row:** plays minor 9th chords.
 
 Everything has a key too:
@@ -43,6 +44,8 @@ Everything has a key too:
 | Space | Kick |
 | T | Stutter, while held |
 | Y | Build up. Hold and let go to drop, or tap to start and tap again to drop |
+| E | In the window: Surprise me |
+| Z and X | In the window: Back and Forward through a pattern's earlier steps |
 | + and - | Open or close the filter |
 | , and . | Go to the previous or next of 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
@@ -56,7 +59,7 @@ Everything has a key too:
 
 To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". Each plays for one bar, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. There is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter and build up never change a pattern or its knobs. Stopping the loop ends both, without a drop. In the terminal version, T and Y each switch on with one press and off with the next.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back after Surprise me, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter and build up never change a pattern or its knobs. Stopping the loop ends both, without a drop. In the terminal version, T and Y each switch on with one press and off with the next.
 
 To use a different file, add `-- --patterns <file>` to the end of the command.
 
