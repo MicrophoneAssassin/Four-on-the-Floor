@@ -42,6 +42,7 @@ public sealed class Groovebox
     private double _untilStep;
     private int _playingStep = -1;
     private Pattern _pattern;
+    private Chain? _chain;
     private int _lastChord = 57;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
@@ -67,6 +68,29 @@ public sealed class Groovebox
         get => Volatile.Read(ref _pattern);
         set => Volatile.Write(ref _pattern, value);
     }
+
+    /// <summary>Patterns to play one bar each. Only the audio thread moves <see cref="At"/>.</summary>
+    private sealed class Chain(Pattern[] patterns)
+    {
+        public readonly Pattern[] Patterns = patterns;
+        public int At = -1;
+    }
+
+    /// <summary>Whether the loop is moving through a chain of patterns.</summary>
+    public bool IsChained => Volatile.Read(ref _chain) is not null;
+
+    /// <summary>
+    /// Plays these patterns one bar each, over and over. While playing, the first one starts on the next bar.
+    /// </summary>
+    public void PlayChain(Pattern[] patterns)
+    {
+        if (patterns.Length == 0) return;
+        if (PlayingStep < 0) Pattern = patterns[0];
+        Volatile.Write(ref _chain, new(patterns));
+    }
+
+    /// <summary>Stays on whatever <see cref="Pattern"/> is playing.</summary>
+    public void EndChain() => Volatile.Write(ref _chain, null);
 
     /// <summary>The <see cref="Pattern"/>'s beats per minute. A change is heard from the next step.</summary>
     public int Bpm
@@ -174,6 +198,7 @@ public sealed class Groovebox
         {
             if (_looping && --_untilStep <= 0)
             {
+                if (_nextStep == 0) NextInChain();
                 PlayStep(_nextStep);
                 // There are two pairs of steps in a beat, and swing divides each pair unevenly.
                 var share = _nextStep % 2 == 0 ? Swing : 100 - Swing;
@@ -214,6 +239,8 @@ public sealed class Groovebox
             case Kind.Loop:
                 _looping = !_looping;
                 (_nextStep, _untilStep) = (0, 0);
+                // A chain starts again from its first pattern.
+                if (_looping && Volatile.Read(ref _chain) is { } chain) chain.At = -1;
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
                 _stutter.Stop();
                 if (!_looping) _build.Cancel();
@@ -252,6 +279,15 @@ public sealed class Groovebox
         _build.Drop();
         _stutter.Stop(); // Or it would hide the drop.
         KickAndPump(1);
+    }
+
+    private void NextInChain()
+    {
+        // Read before the chain, so a pattern chosen by hand in between is left alone.
+        var before = Pattern;
+        if (Volatile.Read(ref _chain) is not { } chain) return;
+        chain.At = (chain.At + 1) % chain.Patterns.Length;
+        Interlocked.CompareExchange(ref _pattern, chain.Patterns[chain.At], before);
     }
 
     private void PlayStep(int step)

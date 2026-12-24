@@ -5,8 +5,7 @@ public sealed class PatternDeck
 {
     private readonly Groovebox _box;
     private readonly PatternBook _book;
-    private readonly Lock _turn = new();
-    private int _slot;
+    private int[] _chain = [];
 
     public PatternDeck(Groovebox box, PatternBook book)
     {
@@ -15,18 +14,37 @@ public sealed class PatternDeck
     }
 
     /// <summary>Which pattern is playing, from 0.</summary>
-    public int Slot => Volatile.Read(ref _slot);
+    public int Slot
+    {
+        get
+        {
+            // Looked up each time, because a chain moves on by itself on the audio thread.
+            var playing = _box.Pattern;
+            for (var slot = 0; slot < PatternBook.Slots; slot++)
+                if (_book[slot] == playing) return slot;
+            return 0;
+        }
+    }
 
     public Pattern this[int slot] => _book[slot];
 
-    /// <summary>Switches pattern, even while playing. Goes round at either end.</summary>
+    /// <summary>The patterns being played in turn, from 0, or none.</summary>
+    public IReadOnlyList<int> Chain => _box.IsChained ? Volatile.Read(ref _chain) : [];
+
+    /// <summary>Switches pattern, even while playing, and ends any chain. Goes round at either end.</summary>
     public void GoTo(int slot)
     {
-        // Two people switching at once mustn't leave one pattern's number showing while another plays.
-        lock (_turn)
-        {
-            Volatile.Write(ref _slot, (slot + PatternBook.Slots) % PatternBook.Slots);
-            _box.Pattern = _book[_slot];
-        }
+        _box.EndChain();
+        _box.Pattern = _book[(slot + PatternBook.Slots) % PatternBook.Slots];
     }
+
+    /// <summary>Plays these patterns one bar each, over and over. A number can be there more than once.</summary>
+    public void PlayChain(IReadOnlyList<int> slots)
+    {
+        int[] order = [.. slots];
+        Volatile.Write(ref _chain, order);
+        _box.PlayChain([.. order.Select(slot => _book[slot])]);
+    }
+
+    public void EndChain() => _box.EndChain();
 }

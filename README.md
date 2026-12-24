@@ -46,12 +46,15 @@ Everything has a key too:
 | + and - | Open or close the filter |
 | , and . | Go to the previous or next of 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
+| B | In the window: start picking a chain, press pattern numbers, then B again to play it. B once more stops it |
 | [ and ] | Slower or faster, from 100 to 140 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 0% is straight |
 | O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
 | U and I | Less or more echo on the chords, in time with the beat. A new chord fades out the old repeats |
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
+
+To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". Each plays for one bar, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
 
 Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. There is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter and build up never change a pattern or its knobs. Stopping the loop ends both, without a drop. In the terminal version, T and Y each switch on with one press and off with the next.
 

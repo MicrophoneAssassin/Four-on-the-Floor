@@ -145,6 +145,13 @@ public sealed class Session
     /// <summary>Switches pattern, even while playing. Goes round at either end.</summary>
     public void GoTo(int slot) => _deck.GoTo(slot);
 
+    /// <summary>The patterns being played in turn, from 0, or none.</summary>
+    public IReadOnlyList<int> Chain => _deck.Chain;
+
+    public void PlayChain(IReadOnlyList<int> slots) => _deck.PlayChain(slots);
+
+    public void EndChain() => _deck.EndChain();
+
     public void Copy()
     {
         _copied = Box.Pattern.Copy();

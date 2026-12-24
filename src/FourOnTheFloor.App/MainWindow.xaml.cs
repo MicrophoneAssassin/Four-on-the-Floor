@@ -49,6 +49,10 @@ public partial class MainWindow : Window
     private readonly List<Knob> _knobs = [];
     private Button _stutter = null!;
     private Button _build = null!;
+    private const int LongestChain = 8;
+
+    /// <summary>The patterns picked so far for a new chain, or null when not picking.</summary>
+    private List<int>? _picking;
     private int _row;
     private int _step;
 
@@ -101,7 +105,7 @@ public partial class MainWindow : Window
         for (var i = 0; i < _slots.Length; i++)
         {
             var slot = i;
-            _slots[i] = Add(Slots, $"{i + 1}", $"Pattern {i + 1}", () => _session.GoTo(slot));
+            _slots[i] = Add(Slots, $"{i + 1}", $"Pattern {i + 1}", () => ChooseSlot(slot));
             _slots[i].ToolTip = ", and . go to the previous and next pattern";
             _slots[i].Width = 44;
             _slots[i].Height = 42;
@@ -242,6 +246,11 @@ public partial class MainWindow : Window
         PlayButton.Foreground = playing < 0 ? Light : Dark;
 
         for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == _session.Slot, Accent);
+        var chain = _session.Chain;
+        ChainButton.Content = _picking is not null ? $"Done {Numbers(_picking)}" : chain.Count > 0 ? $"Stop chain {Numbers(chain)}" : "Chain";
+        Shine(ChainButton, _picking is not null || chain.Count > 0, Accent);
+
+        static string Numbers(IEnumerable<int> slots) => string.Join(" ", slots.Select(slot => slot + 1));
 
         for (var row = 0; row < Rows.Length; row++)
         {
@@ -294,6 +303,31 @@ public partial class MainWindow : Window
 
     private static void Shine(Button button, bool on, Brush color) =>
         (button.Background, button.Foreground) = on ? (color, Dark) : (Raised, Light);
+
+    private void ChooseSlot(int slot)
+    {
+        if (_picking is null) _session.GoTo(slot);
+        else if (_picking.Count < LongestChain) _picking.Add(slot);
+    }
+
+    /// <summary>Starts picking a chain, plays the one picked, or stops the one playing.</summary>
+    private void ToggleChain()
+    {
+        if (_picking is not null)
+        {
+            if (_picking.Count > 0) _session.PlayChain(_picking);
+            _picking = null;
+            Message.Text = "";
+        }
+        else if (_session.Chain.Count > 0) _session.EndChain();
+        else
+        {
+            _picking = [];
+            Message.Text = $"Click up to {LongestChain} pattern numbers in the order to play them, then Done. A number can repeat.";
+        }
+    }
+
+    private void ChainClicked(object sender, RoutedEventArgs e) => ToggleChain();
 
     private void ToggleStep() => _box.ToggleStep(Rows[_row].Track, _step);
 
@@ -365,6 +399,7 @@ public partial class MainWindow : Window
         {
             Key.Space => () => _box.HitKick(1),
             Key.L => _box.ToggleLoop,
+            Key.B => ToggleChain,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.Enter => ToggleStep,
@@ -400,6 +435,8 @@ public partial class MainWindow : Window
                 case '{': _box.Swing--; break;
                 case ',' or '<': _session.GoTo(_session.Slot - 1); break;
                 case '.' or '>': _session.GoTo(_session.Slot + 1); break;
+                // While picking a chain, numbers choose patterns instead of muting rows.
+                case >= '1' and <= '8' when _picking is not null: ChooseSlot(typed - '1'); break;
                 case >= '1' and <= '5': _box.Pattern.ToggleMute((Track)(typed - '1')); break;
             }
         }

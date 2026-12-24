@@ -22,6 +22,7 @@
                 <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
                     <TextBlock Text="Pattern" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Quiet}" />
                     <StackPanel x:Name="Slots" Orientation="Horizontal" />
+                    <Button x:Name="ChainButton" Margin="10,0,0,0" Click="ChainClicked" ToolTip="Play patterns one after another, a bar each: click this, click the pattern numbers in order, then click it again (B)" />
                 </StackPanel>
             </DockPanel>
 
