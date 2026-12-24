@@ -60,6 +60,23 @@ public class RemoteTests
     }
 
     [Fact]
+    public void SetsTempoAndSwing()
+    {
+        Assert.True(_remote.Handle("tempo 0 128"));
+        Assert.True(_remote.Handle("swing 0 35"));
+        Assert.Equal((128, 57, 35), (_box.Bpm, _box.Swing, _box.SwingPercent));
+        _remote.Handle("tempo 0 999");
+        _remote.Handle("swing 0 2147483647");
+        Assert.Equal((Groovebox.FastestBpm, Groovebox.MostSwing), (_box.Bpm, _box.Swing));
+        _remote.Handle("tempo 3 101"); // Not the one playing.
+        Assert.Equal(101, _deck[3].Bpm);
+        Assert.Equal(Groovebox.FastestBpm, _box.Bpm);
+        var state = JsonDocument.Parse(_remote.Describe()).RootElement;
+        Assert.Equal(Groovebox.FastestBpm, state.GetProperty("tempo").GetInt32());
+        Assert.Equal(100, state.GetProperty("swing").GetInt32());
+    }
+
+    [Fact]
     public void SwitchesCopiesPastesAndClears()
     {
         _remote.Handle("copy 0");
@@ -141,6 +158,13 @@ public class RemoteTests
     [InlineData("filter 0 99999999999")]
     [InlineData("echo 20")]
     [InlineData("echo 8 20")]
+    [InlineData("tempo 8 120")]
+    [InlineData("swing 0")]
+    [InlineData("surprise")]
+    [InlineData("surprise 8")]
+    [InlineData("back 0")] // Nothing to go back to.
+    [InlineData("forward 0")]
+    [InlineData("back -1")]
     public void RefusesNonsense(string message)
     {
         var before = _remote.Describe();

@@ -11,6 +11,9 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
     // Kept apart from the window's copy and other phones', so players don't replace each other's.
     private Pattern? _copied;
 
+    // Shared with the other players, unlike the copy.
+    private readonly SurpriseHistory _surprises = SurpriseHistory.For(deck);
+
     /// <summary>Does what a message such as "kick", "chord 57" or "step 0 1 4" asks. Returns false if it makes no sense.</summary>
     public bool Handle(string message)
     {
@@ -33,6 +36,14 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("step", [var slot, var track, >= 0 and < Pattern.Steps and var step]) when IsSlot(slot) && IsTrack(track):
                 box.ToggleStep(deck[slot], (Track)track, step);
                 break;
+            case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(slot, deck[slot], box.LastChord); break;
+            case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(slot, deck[slot]);
+            case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(slot, deck[slot]);
+            case ("tempo", [var slot, var bpm]) when IsSlot(slot): deck[slot].Bpm = bpm; break;
+            case ("swing", [var slot, var percent]) when IsSlot(slot):
+                // The page counts swing as the window shows it: from 0, straight, to 100, the most.
+                deck[slot].Swing = Groovebox.Straight + (Math.Clamp(percent, 0, 100) * (Groovebox.MostSwing - Groovebox.Straight) + 50) / 100;
+                break;
             case ("filter", [var slot, var percent]) when IsSlot(slot): deck[slot].FilterOpen = percent / 100f; break;
             case ("pump", [var slot, var percent]) when IsSlot(slot): deck[slot].Pump = percent; break;
             case ("echo", [var slot, var percent]) when IsSlot(slot): deck[slot].Echo = percent; break;
@@ -48,12 +59,17 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
         var slot = deck.Slot;
         var pattern = deck[slot];
         var tracks = Enum.GetValues<Track>();
+        var ways = _surprises.Ways(slot, pattern);
         return JsonSerializer.Serialize(new
         {
             slot,
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,
             chord = box.LastChord,
+            back = ways.Back,
+            forward = ways.Forward,
+            tempo = box.Bpm,
+            swing = box.SwingPercent,
             filter = (int)MathF.Round(box.FilterOpen * 100),
             pump = box.Pump,
             echo = box.Echo,
