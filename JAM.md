@@ -19,8 +19,8 @@ dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game
 
 **MPK Mini** (not yet tried with the real thing, so allow time)
 - [ ] Plug it in before starting the app, and close other music apps.
-- [ ] Follow the 7 prompts: a pad for the kick, a pad for play and stop, pads for the kick, clap, open hat and hat rows, then a knob for the filter. Hit pads, not keys, for the pad steps.
-- [ ] If a pad does nothing in setup, look at the message line. A note moves setup on; a "Control" or "Other" message means the pad is in a different mode.
+- [ ] Follow the 9 prompts: a pad for the kick, a pad for play and stop, pads for the kick, clap, open hat and hat rows, a knob for the filter, then a pad (or the stick pushed up) for the build-up and a pad for the stutter. Hit pads, not keys, for the pad steps.
+- [ ] If a pad does nothing in setup, look at the message line. A note moves setup on; a "Control" or "Other" message on a pad step means the pad is in a different mode.
 - [ ] After setup, every other key or pad plays a chord. Tab skips a step, Shift+R starts again. Setup is forgotten when you close the app.
 
 **Phone**
@@ -30,14 +30,16 @@ dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game
 
 ## Games for two
 
-Keys: L play, `,` and `.` change pattern, C copy, V paste, A to K chords, Space kick. Both players always hear the same pattern.
+Keys: L play, `,` and `.` change pattern, C copy, V paste, A to K chords, Space kick, T stutter (hold), Y build-up (hold, let go to drop), B chain patterns. Both players always hear the same pattern.
 
 1. **Spot the change.** With a beat playing, one closes their eyes and the other adds or removes one step. Name the row and beat. One point each, swap, first to 5.
 2. **Copycat.** Go to pattern 7, Clear it, Copy, go to 8 and Paste, so both are empty with the same settings. One builds a drum beat on 7. The other rebuilds it on 8 by ear, switching between them, with eyes closed while 7 is showing. Three minutes on the clock.
 3. **One step each.** Clear a slot, press L and take turns adding exactly one step. No removing. Whoever adds the step you both agree ruins it loses. For a chord step, play the chord first.
 4. **Riff echo.** One plays three chords (A to K, or the phone's chord buttons), the other plays them back with eyes closed. Add a chord each time you get it right.
-5. **Which knob?** On a starter beat, one closes their eyes while the other moves one of filter, pump, echo or reverb. Name it and say up or down. Tempo and swing make it harder (computer only).
-6. **Make a drop.** One runs the filter and the other the row pads. Close the filter, take the kick out, count 8 bars, then bring both back on the one. Swap roles and try to beat it.
+5. **Which knob?** On a starter beat, one closes their eyes while the other moves one of filter, pump, echo or reverb. Name it and say up or down. Tempo and swing make it harder.
+6. **Make a drop.** One runs the filter and the other the row pads. One builds with Y or the Build up button while the other turns rows off and on. Count the bars, let go to drop, and bring the rows back on the one. Swap roles and try to beat it.
+7. **Surprise battle.** On the phone, tap "Surprise me", then each of you has one minute to make it better. "Back" returns to earlier versions.
+8. **Build a song.** Make two or three different patterns each, then chain them (B, the numbers, B) and take turns on stutter and build-up over it.
 
 ## Further ideas (not built)
 
