@@ -55,6 +55,8 @@ public partial class MainWindow : Window
 
     /// <summary>The patterns picked so far for a new chain, or null when not picking.</summary>
     private List<int>? _picking;
+    /// <summary>The address in the QR code now, or null when nobody is invited.</summary>
+    private string? _shownAddress;
     private int _row;
     private int _step;
 
@@ -306,8 +308,14 @@ public partial class MainWindow : Window
         Prompt.Text = _session.Prompt;
         var address = _session.InviteAddress;
         InviteButton.Content = address is null ? "Invite a player" : "Stop inviting";
-        Invitation.Visibility = address is null ? Visibility.Collapsed : Visibility.Visible;
-        Invitation.Text = $"On the same Wi-Fi, open  {address}   ({_session.Guests} connected)";
+        if (address != _shownAddress)
+        {
+            _shownAddress = address;
+            InviteCode.Source = address is null ? null : QrCode.Draw(address);
+            InviteCode.Visibility = Invitation.Visibility = address is null ? Visibility.Collapsed : Visibility.Visible;
+            InviteLink.Text = $"On a laptop, open {address}";
+        }
+        InviteText.Text = $"Scan to play, on the same Wi-Fi  ({_session.Guests} connected)";
         AgainButton.Visibility = _session.HasMidi ? Visibility.Visible : Visibility.Collapsed;
         SkipButton.Visibility = _session.HasMidi && _session.Step != SetupStep.Done ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -327,6 +335,12 @@ public partial class MainWindow : Window
         if (_picking is not null)
         {
             Message.Text = "";
+            if (_picking.Count > 0)
+            {
+                _session.PlayChain(_picking);
+                Message.Text = "During the chain, knob changes affect every pattern in it and aren't saved. Stopping the chain ends them. Clear and Paste are off.";
+            }
+            _picking = null;
         }
         else if (_session.Chain.Count > 0) _session.EndChain();
         else
@@ -335,12 +349,6 @@ public partial class MainWindow : Window
             Message.Text = $"Click up to {LongestChain} pattern numbers in the order to play them, then Done. A number can repeat.";
         }
     }
-            if (_picking.Count > 0)
-            {
-                _session.PlayChain(_picking);
-                Message.Text = "During the chain, knob changes affect every pattern in it and aren't saved. Stopping the chain ends them. Clear and Paste are off.";
-            }
-            _picking = null;
 
     private void ChainClicked(object sender, RoutedEventArgs e) => ToggleChain();
 

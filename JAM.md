@@ -24,7 +24,7 @@ dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game
 - [ ] After setup, every other key or pad plays a chord. Tab skips a step, Shift+R starts again. Setup is forgotten when you close the app.
 
 **Phone**
-- [ ] Click "Invite a player" and open the address shown on the phone, on the same Wi-Fi. The address changes every time you invite.
+- [ ] Click "Invite a player" and scan the QR code with the phone's camera, on the same Wi-Fi. The code changes every time you invite.
 - [ ] On 24 December this PC's network was Private and Windows Firewall already allowed the Release app on it. If the page won't open, check that the network is still Private and the phone isn't on guest Wi-Fi, mobile data or a VPN.
 - [ ] Try it once tonight with your own phone.
 

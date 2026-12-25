@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="..\FourOnTheFloor.Desktop\FourOnTheFloor.Desktop.csproj" />
   </ItemGroup>
 

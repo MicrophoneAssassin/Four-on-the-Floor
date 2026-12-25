@@ -86,13 +86,13 @@ One computer and one pair of speakers is enough. Other players can use phones or
 
 ### On phones or laptops
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
-2. On each phone, on the same Wi-Fi, open the address the window shows in any browser. Two phones use the same address. There's nothing to install.
+2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
 The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter and build up are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 
-Anyone on your network with the address can play until you click "Stop inviting" or close the app. The address is new each time. Only the window can invite, not the terminal version.
+Anyone on your network with the code or address can play until you click "Stop inviting" or close the app. Both are new each time. Only the window can invite, not the terminal version.
 
 If the page won't open, check that the phone is on your Wi-Fi and not a guest network, mobile data or a VPN, and that Windows Firewall allows the app on private networks.
 

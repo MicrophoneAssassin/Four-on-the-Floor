@@ -53,8 +53,12 @@
                     <Button x:Name="SkipButton" Content="Skip" Click="SkipClicked" ToolTip="Tab" />
                     <Button x:Name="AgainButton" Content="Set up again" Click="AgainClicked" ToolTip="Shift+R" />
                 </StackPanel>
-                <StackPanel>
-                    <TextBlock x:Name="Invitation" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Visibility="Collapsed" Margin="0,0,0,4" />
+                <Image x:Name="InviteCode" Width="170" Height="170" Margin="0,0,16,0" Visibility="Collapsed" RenderOptions.EdgeMode="Aliased" AutomationProperties.Name="QR code to join" />
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel x:Name="Invitation" Visibility="Collapsed" Margin="0,0,0,8">
+                        <TextBlock x:Name="InviteText" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                        <TextBlock x:Name="InviteLink" Foreground="{StaticResource Quiet}" />
+                    </StackPanel>
                     <TextBlock x:Name="Prompt" />
                     <TextBlock x:Name="Message" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="19" Margin="0,3,0,0" />
                 </StackPanel>
