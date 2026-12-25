@@ -56,6 +56,49 @@ public sealed class ChainTests
     }
 
     [Fact]
+    public void KnobsTurnedDuringItLeaveThePatternsAlone()
+    {
+        _first.FilterOpen = 0.8f;
+        _second.FilterOpen = 0.6f;
+        _second.Echo = 25;
+        _box.PlayChain([_first, _second]);
+        _box.ToggleLoop();
+        for (var bar = 0; bar < 4; bar++)
+        {
+            PlayBar();
+            _box.FilterOpen = 0.5f - bar * 0.1f;
+            Assert.Equal(0.5f - bar * 0.1f, _box.FilterOpen);
+        }
+        (_box.Bpm, _box.Swing, _box.Pump, _box.Reverb) = (135, 60, 5, 500);
+        Assert.Equal((135, 60, 5, 100), (_box.Bpm, _box.Swing, _box.Pump, _box.Reverb));
+        Assert.Equal((0.8f, 0.6f), (_first.FilterOpen, _second.FilterOpen));
+        foreach (var pattern in new[] { _first, _second })
+            Assert.Equal((Groovebox.DefaultBpm, Groovebox.Straight, Groovebox.DefaultPump, 0), (pattern.Bpm, pattern.Swing, pattern.Pump, pattern.Reverb));
+        // One nobody touched still follows the patterns.
+        Assert.Equal(_box.Pattern.Echo, _box.Echo);
+
+        _box.EndChain();
+        Assert.Equal(_box.Pattern.FilterOpen, _box.FilterOpen);
+        Assert.Equal(Groovebox.DefaultBpm, _box.Bpm);
+        _box.FilterOpen = 0.3f;
+        Assert.Equal(0.3f, _box.Pattern.FilterOpen);
+    }
+
+    [Fact]
+    public void AKnobTurnedDuringItHoldsForEveryPatternAndNotTheNextChain()
+    {
+        _box.PlayChain([_first, _second]);
+        _box.ToggleLoop();
+        PlayBar();
+        _box.FilterOpen = 0.2f;
+        PlayBar();
+        Assert.Same(_second, _box.Pattern);
+        Assert.Equal(0.2f, _box.FilterOpen);
+        _box.PlayChain([_first, _second]);
+        Assert.Equal(1, _box.FilterOpen);
+    }
+
+    [Fact]
     public void ChoosingAPatternByHandEndsIt()
     {
         var folder = Directory.CreateTempSubdirectory("fotf-").FullName;

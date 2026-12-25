@@ -72,7 +72,7 @@ internal sealed class Screen : IDisposable
 
     public void ClearRow()
     {
-        lock (_turn) _box.Pattern.Clear((Track)_row);
+        lock (_turn) _session.Clear((Track)_row);
     }
 
     public void Dispose()

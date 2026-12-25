@@ -45,7 +45,7 @@
 </head>
 <body class="away">
 <header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
-<section><h2>Pattern: switches for everyone</h2>
+<section><h2 id="about"></h2>
   <div id="slots" class="grid" style="grid-template-columns:repeat(8,1fr)"></div>
   <div id="edit" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section><h2>New groove for this pattern. Back returns the old one</h2>
@@ -135,7 +135,8 @@ const sliders = [["Tempo", 100, 140, 1, " BPM"], ["Swing", 0, 100, 5, "%"], ["Fi
   label.append(name, input, output);
   $("sliders").append(label);
   let held = 0;
-  input.addEventListener("input", () => { held = Date.now(); output.textContent = input.value + unit; send(`${key} ${state.slot} ${input.value}`); });
+  input.addEventListener("input", () => { held = Date.now(); output.textContent = input.value + unit; send(`${key} ${state.chained ? -1 : state.slot} ${input.value}`); });
+  // During a chain, -1 means all of it, and nothing is saved.
   // Leaves a slider alone while it's being moved, so old news doesn't pull it back.
   return () => {
     if (Date.now() - held < 300) return setTimeout(draw, 300);
@@ -150,7 +151,11 @@ function draw() {
   $("play").textContent = playing ? "■ Stop" : "▶ Play";
   $("play").classList.toggle("on", playing);
   slots.forEach((button, slot) => press(button, slot === state.slot));
-  paste.button.disabled = !state.copied;
+  $("about").textContent = state.chained
+    ? "Chain playing: a number stops it. Paste and Clear are off, and sliders go back when it stops"
+    : "Pattern: switches for everyone";
+  paste.button.disabled = !state.copied || state.chained;
+  clearAll.button.disabled = clear.button.disabled = state.chained;
   paste.show();
   clearAll.show();
   clear.show();

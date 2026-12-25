@@ -5,6 +5,9 @@ namespace FourOnTheFloor.Core;
 /// <summary>Who is holding a party effect, so one player letting go doesn't end another's.</summary>
 public enum Hand { Window, Keys, Midi, Phone }
 
+/// <summary>The settings a knob can change.</summary>
+public enum Setting { Bpm, Swing, FilterOpen, Pump, Echo, Reverb }
+
 /// <summary>
 /// Makes all the sound. Anything can ask for a sound from any thread; one audio thread calls <see cref="Read"/>,
 /// which never allocates or waits, since either could cause a click.
@@ -17,6 +20,12 @@ public sealed class Groovebox
     public const int Straight = 50, MostSwing = 70;
 
     public const int DefaultPump = 50;
+
+    /// <summary>
+    /// How long after a beat, in seconds, letting go of the build-up still counts as on it. Shorter than a sixteenth
+    /// note at the fastest tempo.
+    /// </summary>
+    public const double LateDrop = 0.09;
 
     private enum Kind { Kick, Loop, Chord, Build, Stutter }
 
@@ -41,6 +50,7 @@ public sealed class Groovebox
     private int _nextStep;
     private double _untilStep;
     private int _playingStep = -1;
+    private int _lateLeft; // Samples left in which a drop still counts as on the last beat.
     private Pattern _pattern;
     private Chain? _chain;
     private int _lastChord = 57;
@@ -69,10 +79,15 @@ public sealed class Groovebox
         set => Volatile.Write(ref _pattern, value);
     }
 
-    /// <summary>Patterns to play one bar each. Only the audio thread moves <see cref="At"/>.</summary>
+    /// <summary>
+    /// Patterns to play one bar each. Only the audio thread moves <see cref="At"/>. Settings changed while it plays are
+    /// kept here instead of in whichever pattern is playing, so they go when the chain does.
+    /// </summary>
     private sealed class Chain(Pattern[] patterns)
     {
         public readonly Pattern[] Patterns = patterns;
+        public readonly Pattern Settings = new();
+        public readonly bool[] Changed = new bool[Enum.GetValues<Setting>().Length];
         public int At = -1;
     }
 
@@ -89,21 +104,46 @@ public sealed class Groovebox
         Volatile.Write(ref _chain, new(patterns));
     }
 
-    /// <summary>Stays on whatever <see cref="Pattern"/> is playing.</summary>
+    /// <summary>
+    /// Stays on whatever <see cref="Pattern"/> is playing, with its own settings: any changed during the chain are dropped.
+    /// </summary>
     public void EndChain() => Volatile.Write(ref _chain, null);
+
+    /// <summary>
+    /// Changes a setting for every pattern in the chain until it ends, leaving the patterns themselves alone.
+    /// Returns false, and changes nothing, if there's no chain.
+    /// </summary>
+    public bool ChangeForChain(Setting setting, Action<Pattern> change)
+    {
+        if (Volatile.Read(ref _chain) is not { } chain) return false;
+        change(chain.Settings);
+        Volatile.Write(ref chain.Changed[(int)setting], true);
+        return true;
+    }
+
+    private void Change(Setting setting, Action<Pattern> change)
+    {
+        if (!ChangeForChain(setting, change)) change(Pattern);
+    }
+
+    /// <summary>What holds the setting being heard: the chain if it was changed there, or else the pattern.</summary>
+    private Pattern Holding(Setting setting) =>
+        Volatile.Read(ref _chain) is { } chain && Volatile.Read(ref chain.Changed[(int)setting]) ? chain.Settings : Pattern;
+
+    // Each setting below is the pattern's own, unless it has been changed during a chain.
 
     /// <summary>The <see cref="Pattern"/>'s beats per minute. A change is heard from the next step.</summary>
     public int Bpm
     {
-        get => Pattern.Bpm;
-        set => Pattern.Bpm = value;
+        get => Holding(Setting.Bpm).Bpm;
+        set => Change(Setting.Bpm, pattern => pattern.Bpm = value);
     }
 
     /// <summary>The <see cref="Pattern"/>'s swing.</summary>
     public int Swing
     {
-        get => Pattern.Swing;
-        set => Pattern.Swing = value;
+        get => Holding(Setting.Swing).Swing;
+        set => Change(Setting.Swing, pattern => pattern.Swing = value);
     }
 
     /// <summary>The swing as it's shown to players: 0 is straight, 100 is the most.</summary>
@@ -112,22 +152,22 @@ public sealed class Groovebox
     /// <summary>The <see cref="Pattern"/>'s pump: how far each kick turns the chords down.</summary>
     public int Pump
     {
-        get => Pattern.Pump;
-        set => Pattern.Pump = value;
+        get => Holding(Setting.Pump).Pump;
+        set => Change(Setting.Pump, pattern => pattern.Pump = value);
     }
 
     /// <summary>The <see cref="Pattern"/>'s echo.</summary>
     public int Echo
     {
-        get => Pattern.Echo;
-        set => Pattern.Echo = value;
+        get => Holding(Setting.Echo).Echo;
+        set => Change(Setting.Echo, pattern => pattern.Echo = value);
     }
 
     /// <summary>The <see cref="Pattern"/>'s reverb.</summary>
     public int Reverb
     {
-        get => Pattern.Reverb;
-        set => Pattern.Reverb = value;
+        get => Holding(Setting.Reverb).Reverb;
+        set => Change(Setting.Reverb, pattern => pattern.Reverb = value);
     }
 
     /// <summary>The step playing now, or -1 when the loop is stopped.</summary>
@@ -136,13 +176,13 @@ public sealed class Groovebox
     /// <summary>Where the <see cref="Pattern"/>'s filter is set: 0 is nearly shut, 1 is fully open.</summary>
     public float FilterOpen
     {
-        get => Pattern.FilterOpen;
-        set => Pattern.FilterOpen = value;
+        get => Holding(Setting.FilterOpen).FilterOpen;
+        set => Change(Setting.FilterOpen, pattern => pattern.FilterOpen = value);
     }
 
     /// <summary>
     /// Press or let go of the build-up: the sound thins out, and noise and reverb rise. Hold it for a beat or more and
-    /// letting go drops on the next beat. A quick tap leaves it building until it's pressed again. When the loop is
+    /// letting go drops on the next beat, or straight away if a beat has only just gone. A quick tap leaves it building until it's pressed again. When the loop is
     /// stopped, the drop is straight away. It never changes the <see cref="Pattern"/>.
     /// </summary>
     public void HoldBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.Build, (int)hand, down ? 1 : 0));
@@ -206,6 +246,8 @@ public sealed class Groovebox
                 _nextStep = (_nextStep + 1) % Pattern.Steps;
             }
 
+            if (_lateLeft > 0) _lateLeft--;
+
             var clap = 0.45f * _clap.Next();
             var chords = 0f;
             foreach (var chord in _chords) chords += 0.5f * chord.Next();
@@ -238,7 +280,7 @@ public sealed class Groovebox
                 break;
             case Kind.Loop:
                 _looping = !_looping;
-                (_nextStep, _untilStep) = (0, 0);
+                (_nextStep, _untilStep, _lateLeft) = (0, 0, 0);
                 // A chain starts again from its first pattern.
                 if (_looping && Volatile.Read(ref _chain) is { } chain) chain.At = -1;
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
@@ -251,8 +293,8 @@ public sealed class Groovebox
             case Kind.Build:
                 if (request.Amount > 0) _build.Press((Hand)request.Note);
                 else _build.Release((Hand)request.Note);
-                // With no beat to wait for, it drops now.
-                if (!_looping && _build.State == BuildState.Dropping) Drop();
+                // With no beat to wait for, or one only just missed, it drops now.
+                if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
@@ -294,7 +336,11 @@ public sealed class Groovebox
     {
         var pattern = Pattern; // It could be swapped halfway through.
         Volatile.Write(ref _playingStep, step);
-        if (step % 4 == 0 && _build.State == BuildState.Dropping) Drop();
+        if (step % 4 == 0)
+        {
+            _lateLeft = (int)(_samplesPerMinute / 60 * LateDrop);
+            if (_build.State == BuildState.Dropping) Drop();
+        }
         // Eighth notes, where a house beat has a kick or a hat worth repeating.
         if (step % 2 == 0 && _stutter.Armed) StartStutter();
         if (Has(Track.Kick)) KickAndPump(1);

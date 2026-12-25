@@ -48,6 +48,43 @@ public class RemoteTests
     }
 
     [Fact]
+    public void DuringAChainNothingIsClearedOrPastedAndSettingsAreTemporary()
+    {
+        _remote.Handle("copy 7");
+        var before = Enumerable.Range(0, PatternBook.Slots).Select(slot => _deck[slot].Copy()).ToArray();
+        _deck.PlayChain([0, 1]);
+        Assert.True(Chained());
+        foreach (var message in new[] { "clear 0", "clear 0 1", "clear 5", "paste 0" }) Assert.False(_remote.Handle(message));
+        foreach (var message in new[] { "filter -1 26", "tempo -1 101", "swing -1 100", "pump -1 1", "echo -1 77", "reverb -1 78" }) Assert.True(_remote.Handle(message));
+        Assert.Equal(0.26f, _box.FilterOpen, 0.001f);
+        Assert.Equal((101, Groovebox.MostSwing, 1, 77, 78), (_box.Bpm, _box.Swing, _box.Pump, _box.Echo, _box.Reverb));
+        Same();
+
+        _deck.EndChain();
+        Assert.False(Chained());
+        // Sent just before the page heard that the chain had ended.
+        Assert.False(_remote.Handle("filter -1 10"));
+        Same();
+        Assert.True(_remote.Handle("paste 0"));
+        Assert.True(_deck[0].Matches(before[7]));
+        Assert.True(_remote.Handle("clear 1"));
+        Assert.False(_deck[1].Matches(before[1]));
+
+        bool Chained() => JsonDocument.Parse(_remote.Describe()).RootElement.GetProperty("chained").GetBoolean();
+
+        void Same()
+        {
+            for (var slot = 0; slot < before.Length; slot++)
+            {
+                Assert.True(_deck[slot].Matches(before[slot]));
+                Assert.Equal(Settings(before[slot]), Settings(_deck[slot]));
+            }
+        }
+
+        static object Settings(Pattern p) => (p.Bpm, p.Swing, p.FilterOpen, p.Pump, p.Echo, p.Reverb);
+    }
+
+    [Fact]
     public void TurnsRowsAndKnobs()
     {
         foreach (var message in new[] { "mute 0 2", "filter 0 40", "pump 0 10", "echo 0 20", "reverb 0 999", "echo 1 30" }) Assert.True(_remote.Handle(message));

@@ -45,12 +45,51 @@ public class PartyTests
         Assert.Equal(0, box.BuildLevel);
     }
 
+    [Theory]
+    [InlineData(0.01, true)]
+    [InlineData(0.08, true)]
+    [InlineData(0.1, false)]
+    [InlineData(-0.01, false)] // Just before a beat still waits for it.
+    public void LettingGoJustAfterABeatDropsStraightAway(double late, bool now)
+    {
+        var box = Looping();
+        box.HoldBuild(Hand.Keys, true);
+        Play(box, Beat * 4 + late);
+        box.HoldBuild(Hand.Keys, false);
+        Play(box, 0.001);
+        Assert.Equal(now ? BuildState.Off : BuildState.Dropping, box.Build);
+    }
+
+    [Fact]
+    public void ASecondTapJustAfterABeatDropsStraightAway()
+    {
+        var box = Looping();
+        Tap(box);
+        Play(box, Beat * 4 + 0.03);
+        Tap(box);
+        Play(box, 0.001);
+        Assert.Equal(BuildState.Off, box.Build);
+    }
+
+    [Fact]
+    public void ALateDropLeavesTheLoopInTime()
+    {
+        var box = Looping();
+        box.HoldBuild(Hand.Keys, true);
+        Play(box, Beat * 4 + 0.03);
+        box.HoldBuild(Hand.Keys, false);
+        Play(box, Beat - 0.04);
+        Assert.Equal(3, box.PlayingStep);
+        Play(box, 0.02);
+        Assert.Equal(4, box.PlayingStep);
+    }
+
     [Fact]
     public void ATapKeepsBuildingUntilTappedAgain()
     {
         var box = Looping();
         Tap(box);
-        Play(box, Beat * 12);
+        Play(box, Beat * 12.5); // Between beats, so the drop has to wait.
         Assert.Equal(BuildState.Building, box.Build);
         Assert.Equal(1, box.BuildLevel);
         Tap(box);
@@ -65,7 +104,7 @@ public class PartyTests
     {
         var box = Looping();
         box.HoldBuild(Hand.Midi, true);
-        Play(box, Beat * 2);
+        Play(box, Beat * 2.5);
         box.HoldBuild(Hand.Keys, false); // Such as the window losing the keyboard.
         Play(box, 0.01);
         Assert.Equal(BuildState.Building, box.Build);

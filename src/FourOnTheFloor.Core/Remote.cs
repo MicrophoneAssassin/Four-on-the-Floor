@@ -5,9 +5,12 @@ namespace FourOnTheFloor.Core;
 /// <summary>
 /// What one player's web page says to the groovebox, and what it's told back. Both are plain text. Each player has their own.
 /// Changes to a pattern say which one, from 0, so they land on the one the player saw even if someone has just switched.
+/// While a chain plays, a setting is sent for pattern -1 instead: it's for the whole chain, and is ignored once that ends.
 /// </summary>
 public sealed class Remote(Groovebox box, PatternDeck deck)
 {
+    private const int WholeChain = -1;
+
     // Kept apart from the window's copy and other phones', so players don't replace each other's.
     private Pattern? _copied;
 
@@ -29,9 +32,9 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("chord", [> 0 and <= 127 and var root]): box.PlayChord(root, 0.8f); break;
             case ("go", [var slot]) when IsSlot(slot): deck.GoTo(slot); break;
             case ("copy", [var slot]) when IsSlot(slot): Volatile.Write(ref _copied, deck[slot].Copy()); break;
-            case ("paste", [var slot]) when IsSlot(slot) && Volatile.Read(ref _copied) is { } copied: deck[slot].Become(copied); break;
-            case ("clear", [var slot]) when IsSlot(slot): deck[slot].Clear(); break;
-            case ("clear", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].Clear((Track)track); break;
+            case ("paste", [var slot]) when IsSlot(slot) && Volatile.Read(ref _copied) is { } copied: return deck.Paste(slot, copied);
+            case ("clear", [var slot]) when IsSlot(slot): return deck.Clear(slot);
+            case ("clear", [var slot, var track]) when IsSlot(slot) && IsTrack(track): return deck.Clear(slot, (Track)track);
             case ("mute", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].ToggleMute((Track)track); break;
             case ("step", [var slot, var track, >= 0 and < Pattern.Steps and var step]) when IsSlot(slot) && IsTrack(track):
                 box.ToggleStep(deck[slot], (Track)track, step);
@@ -39,15 +42,15 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(slot, deck[slot], box.LastChord); break;
             case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(slot, deck[slot]);
             case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(slot, deck[slot]);
-            case ("tempo", [var slot, var bpm]) when IsSlot(slot): deck[slot].Bpm = bpm; break;
-            case ("swing", [var slot, var percent]) when IsSlot(slot):
+            case ("tempo", [var slot, var bpm]) when IsSlotOrChain(slot): return Change(slot, Setting.Bpm, pattern => pattern.Bpm = bpm);
+            case ("swing", [var slot, var percent]) when IsSlotOrChain(slot):
                 // The page counts swing as the window shows it: from 0, straight, to 100, the most.
-                deck[slot].Swing = Groovebox.Straight + (Math.Clamp(percent, 0, 100) * (Groovebox.MostSwing - Groovebox.Straight) + 50) / 100;
-                break;
-            case ("filter", [var slot, var percent]) when IsSlot(slot): deck[slot].FilterOpen = percent / 100f; break;
-            case ("pump", [var slot, var percent]) when IsSlot(slot): deck[slot].Pump = percent; break;
-            case ("echo", [var slot, var percent]) when IsSlot(slot): deck[slot].Echo = percent; break;
-            case ("reverb", [var slot, var percent]) when IsSlot(slot): deck[slot].Reverb = percent; break;
+                var swing = Groovebox.Straight + (Math.Clamp(percent, 0, 100) * (Groovebox.MostSwing - Groovebox.Straight) + 50) / 100;
+                return Change(slot, Setting.Swing, pattern => pattern.Swing = swing);
+            case ("filter", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.FilterOpen, pattern => pattern.FilterOpen = percent / 100f);
+            case ("pump", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Pump, pattern => pattern.Pump = percent);
+            case ("echo", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Echo, pattern => pattern.Echo = percent);
+            case ("reverb", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Reverb, pattern => pattern.Reverb = percent);
             default: return false;
         }
         return true;
@@ -63,6 +66,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
         return JsonSerializer.Serialize(new
         {
             slot,
+            chained = box.IsChained,
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,
             chord = box.LastChord,
@@ -78,6 +82,15 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             steps = tracks.Select(track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step])),
         });
     }
+
+    private bool Change(int slot, Setting setting, Action<Pattern> change)
+    {
+        if (slot == WholeChain) return box.ChangeForChain(setting, change);
+        change(deck[slot]);
+        return true;
+    }
+
+    private static bool IsSlotOrChain(int slot) => slot == WholeChain || IsSlot(slot);
 
     private static bool IsSlot(int slot) => slot is >= 0 and < PatternBook.Slots;
 

@@ -160,12 +160,28 @@ public sealed class Session
         Say($"Surprised pattern {slot + 1}. Back returns to what it was.");
     }
 
-    public void Back() => SurpriseHistory.For(_deck).Back(Slot, Box.Pattern);
+    // Each finds the pattern from the slot, because a chain could move on between asking for one and then the other.
+    public void Back()
+    {
+        var slot = Slot;
+        SurpriseHistory.For(_deck).Back(slot, _deck[slot]);
+    }
 
-    public void Forward() => SurpriseHistory.For(_deck).Forward(Slot, Box.Pattern);
+    public void Forward()
+    {
+        var slot = Slot;
+        SurpriseHistory.For(_deck).Forward(slot, _deck[slot]);
+    }
 
     /// <summary>Whether <see cref="Back"/> and <see cref="Forward"/> would do anything.</summary>
-    public (bool Back, bool Forward) Ways => SurpriseHistory.For(_deck).Ways(Slot, Box.Pattern);
+    public (bool Back, bool Forward) Ways
+    {
+        get
+        {
+            var slot = Slot;
+            return SurpriseHistory.For(_deck).Ways(slot, _deck[slot]);
+        }
+    }
 
     public void Copy()
     {
@@ -180,16 +196,25 @@ public sealed class Session
             Say("Nothing to paste yet: copy a pattern first.");
             return;
         }
-        Box.Pattern.Become(_copied);
-        Say($"Pasted over pattern {Slot + 1}.");
+        var slot = Slot;
+        Say(_deck.Paste(slot, _copied) ? $"Pasted over pattern {slot + 1}." : NotWhileChained("Paste"));
     }
 
     /// <summary>Empties every row of the pattern that's playing.</summary>
     public void Clear()
     {
-        Box.Pattern.Clear();
-        Say($"Cleared pattern {Slot + 1}.");
+        var slot = Slot;
+        Say(_deck.Clear(slot) ? $"Cleared pattern {slot + 1}." : NotWhileChained("Clear"));
     }
+
+    /// <summary>Empties one row of the pattern that's playing.</summary>
+    public void Clear(Track track)
+    {
+        if (!_deck.Clear(Slot, track)) Say(NotWhileChained("Clear"));
+    }
+
+    private static string NotWhileChained(string what) =>
+        $"{what} is off during a chain, because the pattern changes every bar. Stop the chain first (B).";
 
     private void Say(string message) => Said?.Invoke(message);
 

@@ -47,4 +47,31 @@ public sealed class PatternDeck
     }
 
     public void EndChain() => _box.EndChain();
+
+    // A chain changes which pattern is showing every bar, so clearing or pasting then could easily hit the wrong one,
+    // and neither can be undone. They do nothing and return false until it ends.
+
+    /// <summary>Empties a pattern, unless a chain is playing.</summary>
+    public bool Clear(int slot)
+    {
+        if (_box.IsChained) return false;
+        _book[slot].Clear();
+        return true;
+    }
+
+    /// <summary>Empties one row of a pattern, unless a chain is playing.</summary>
+    public bool Clear(int slot, Track track)
+    {
+        if (_box.IsChained) return false;
+        _book[slot].Clear(track);
+        return true;
+    }
+
+    /// <summary>Puts a copied pattern over another, unless a chain is playing.</summary>
+    public bool Paste(int slot, Pattern copied)
+    {
+        if (_box.IsChained) return false;
+        _book[slot].Become(copied);
+        return true;
+    }
 }

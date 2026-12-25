@@ -146,7 +146,7 @@ public partial class MainWindow : Window
                 Grid.SetColumn(cell, j + 1);
             }
 
-            var clear = Add(Steps, "Clear", $"Clear {name}", () => _box.Pattern.Clear(track));
+            var clear = Add(Steps, "Clear", $"Clear {name}", () => _session.Clear(track));
             clear.ToolTip = "Clear this row. There's no undo.";
             clear.Padding = new(4, 2, 4, 2);
             clear.Margin = new(10, 8, 0, 8);
@@ -326,8 +326,6 @@ public partial class MainWindow : Window
     {
         if (_picking is not null)
         {
-            if (_picking.Count > 0) _session.PlayChain(_picking);
-            _picking = null;
             Message.Text = "";
         }
         else if (_session.Chain.Count > 0) _session.EndChain();
@@ -337,6 +335,12 @@ public partial class MainWindow : Window
             Message.Text = $"Click up to {LongestChain} pattern numbers in the order to play them, then Done. A number can repeat.";
         }
     }
+            if (_picking.Count > 0)
+            {
+                _session.PlayChain(_picking);
+                Message.Text = "During the chain, knob changes affect every pattern in it and aren't saved. Stopping the chain ends them. Clear and Paste are off.";
+            }
+            _picking = null;
 
     private void ChainClicked(object sender, RoutedEventArgs e) => ToggleChain();
 
@@ -418,7 +422,7 @@ public partial class MainWindow : Window
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.Enter => ToggleStep,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,
-            Key.Back => () => _box.Pattern.Clear(Rows[_row].Track),
+            Key.Back => () => _session.Clear(Rows[_row].Track),
             Key.C => _session.Copy,
             Key.V => _session.Paste,
             Key.Tab => _session.SkipSetupStep,

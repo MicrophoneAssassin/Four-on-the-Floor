@@ -30,7 +30,7 @@ dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game
 
 ## Games for two
 
-Keys: L play, `,` and `.` change pattern, C copy, V paste, A to K chords, Space kick, T stutter (hold), Y build-up (hold, let go to drop), B chain patterns, E surprise me, Z back. Both players always hear the same pattern.
+Keys: L play, `,` and `.` change pattern, C copy, V paste, A to K chords, Space kick, T stutter (hold), Y build-up (hold, let go on the beat or just after to drop), B chain patterns, E surprise me, Z back. Both players always hear the same pattern.
 
 1. **Spot the change.** With a beat playing, one closes their eyes and the other adds or removes one step. Name the row and beat. One point each, swap, first to 5.
 2. **Copycat.** Go to pattern 7, Clear it, Copy, go to 8 and Paste, so both are empty with the same settings. One builds a drum beat on 7. The other rebuilds it on 8 by ear, switching between them, with eyes closed while 7 is showing. Three minutes on the clock.
@@ -39,7 +39,7 @@ Keys: L play, `,` and `.` change pattern, C copy, V paste, A to K chords, Space 
 5. **Which knob?** On a starter beat, one closes their eyes while the other moves one of filter, pump, echo or reverb. Name it and say up or down. Tempo and swing make it harder.
 6. **Make a drop.** One runs the filter and the other the row pads. One builds with Y or the Build up button while the other turns rows off and on. Count the bars, let go to drop, and bring the rows back on the one. Swap roles and try to beat it.
 7. **Surprise battle.** Press E, or tap "Surprise me" on the phone, then each of you has one minute to make it better. "Back" returns to earlier versions.
-8. **Build a song.** Make two or three different patterns each, then chain them (B, the numbers, B) and take turns on stutter and build-up over it.
+8. **Build a song.** Make two or three different patterns each, then chain them (B, the numbers, B) and take turns on stutter, build-up and the knobs over it. Knob changes last until the chain stops and aren't saved, and Clear and Paste are off, so nobody's pattern gets wiped. Steps and row on/off still change the pattern showing.
 
 ## Further ideas (not built)
 
