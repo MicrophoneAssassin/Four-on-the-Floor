@@ -30,9 +30,22 @@ The buttons at the top switch genre. Each has its own 8 patterns, ready to go wi
 
 The first three are made for playing live: press Play, sweep the filter, then build up and drop. Their filter knob moves only the bottom row of the grid, so the drums keep going. In 90s house and House it moves everything.
 
-Acid and tech house play single notes instead of chords. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
+Acid and tech house play single bass notes instead of chords. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
 
-Switching never changes a pattern, and works while playing. A copied pattern takes its sound with it, so you can paste an acid line among your 90s patterns. Clearing a pattern gives it back its own genre's sound.
+Every row has a choice of sounds. Click its name to pick one; the ones that suit the genre are at the top of the list.
+
+| Row | Sounds |
+|---|---|
+| Kick | 909, 808 boom, Hard, Deep |
+| Clap | Clap, Snare, Rim, Big clap |
+| Hat | 909, Metal, Shaker, Tick |
+| Open hat | 909, Metal, Ride, Splash |
+| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass |
+| Bottom row, chords | Loop chord, Piano, Organ, Rave stab, Saw chord |
+
+Each pattern keeps its own choice. A row where you haven't chosen has the genre's own sound. Any sound works in any genre, and in acid, French and tech house the filter sweeps whichever one is in the bottom row. The basses and Loop chord have the filter built in, so in 90s house and House they leave the drums alone too.
+
+Switching never changes a pattern, and works while playing. A copied pattern takes its sounds with it, so you can paste an acid line among your 90s patterns. Clearing a pattern you pasted from another genre gives it back its own genre's sounds.
 
 Click Play, and change the patterns while they play:
 
@@ -42,7 +55,7 @@ Click Play, and change the patterns while they play:
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
 - **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
-- **Bottom row:** plays minor 9th chords, or single bass notes in acid and tech house.
+- **Bottom row:** plays minor 9th chords, minor chords for the Rave stab, or single notes for a bass.
 
 Everything has a key too:
 
@@ -52,6 +65,7 @@ Everything has a key too:
 | Arrows | Move around the grid |
 | Enter | Add or remove a step |
 | W | On a bass note: accent, slide, both or neither |
+| 9 and 0 | Previous or next sound for the row you're on |
 | / | Change genre |
 | 1 to 5 | Mute or unmute a row |
 | Backspace | Clear the row you're on |
@@ -104,7 +118,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter, build up, and changing accents and slides are not on the page.
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter, build up, and changing accents and slides are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 

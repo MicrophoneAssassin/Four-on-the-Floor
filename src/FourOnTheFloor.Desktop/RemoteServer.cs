@@ -195,8 +195,8 @@ public sealed class RemoteServer : IDisposable
     private static byte[] ReadPage()
     {
         using var page = typeof(RemoteServer).Assembly.GetManifestResourceStream("Remote.html")!;
-        using var bytes = new MemoryStream();
-        page.CopyTo(bytes);
-        return bytes.ToArray();
+        using var text = new StreamReader(page);
+        var sounds = Enum.GetValues<Track>().SelectMany(track => Sounds.For(track).Select(sound => $"[{(int)sound},{(int)track},\"{sound.Name()}\"]"));
+        return Encoding.UTF8.GetBytes(text.ReadToEnd().Replace("/*SOUNDS*/", string.Join(",", sounds)));
     }
 }

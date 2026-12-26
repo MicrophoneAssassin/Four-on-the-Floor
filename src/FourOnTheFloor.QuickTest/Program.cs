@@ -174,6 +174,10 @@ async Task<int> Play()
                     {
                         box.Pattern.ToggleMute((Track)(pressed.KeyChar - '1'));
                     }
+                    else if (pressed.KeyChar is '9' or '0')
+                    {
+                        screen.ChangeSound(pressed.KeyChar == '9' ? -1 : 1);
+                    }
                     else if (pressed.KeyChar is '[' or ']')
                     {
                         box.Bpm += pressed.KeyChar == ']' ? 1 : -1;

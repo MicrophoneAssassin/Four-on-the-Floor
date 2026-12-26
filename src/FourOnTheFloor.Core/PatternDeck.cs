@@ -67,8 +67,12 @@ public sealed class PatternDeck
     {
         if (_box.IsChained) return false;
         _book[slot].Clear();
-        // One pasted from another genre leaves its sound behind.
-        _book[slot].Genre = PatternBook.GenreOf(slot);
+        // One pasted from another genre leaves its sounds behind.
+        if (_book[slot].Genre != PatternBook.GenreOf(slot))
+        {
+            _book[slot].Genre = PatternBook.GenreOf(slot);
+            foreach (var track in Enum.GetValues<Track>()) _book[slot].Choose(track, Sound.Own);
+        }
         return true;
     }
 

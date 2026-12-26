@@ -1,7 +1,7 @@
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// A style of house, with its own eight patterns. It also decides what a <see cref="Pattern"/>'s chord row sounds like,
+/// A style of house, with its own eight patterns. It also decides which <see cref="Sound"/>s a <see cref="Pattern"/> starts with,
 /// and what "Surprise me" makes up for it.
 /// </summary>
 /// <remarks>The order is also the order of the patterns in a <see cref="PatternBook"/>, and the names are in saved files.</remarks>
@@ -35,17 +35,6 @@ public static class Genres
         _ => "House",
     };
 
-    /// <summary>What the chord row is called.</summary>
-    public static string RowName(this Genre genre) => genre switch
-    {
-        Genre.Acid => "Acid",
-        Genre.Tech => "Bass",
-        _ => "Chord",
-    };
-
-    /// <summary>Whether the chord row plays single bass notes, which can have accents and slides, instead of chords.</summary>
-    public static bool IsBass(this Genre genre) => genre is Genre.Acid or Genre.Tech;
-
-    /// <summary>Whether the filter knob moves only the chord row, leaving the drums alone, or everything.</summary>
+    /// <summary>Whether the filter knob moves only the chord row, whatever its sound, so the drums keep going.</summary>
     public static bool FiltersOnlyChords(this Genre genre) => genre is Genre.Acid or Genre.Tech or Genre.French;
 }

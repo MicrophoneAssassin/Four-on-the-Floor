@@ -300,6 +300,26 @@ public static class StarterBeats
              bpm: 129, swing: 50, filter: 60, pump: 50, echo: 0, reverb: 10),
     ];
 
+    // Beats that don't use their genre's own sounds throughout.
+    private static readonly Dictionary<(Genre, int), (Track, Sound)[]> Dressed = new()
+    {
+        [(Genre.Nineties, 1)] = [(Track.Chord, Sound.Piano)],
+        [(Genre.Nineties, 2)] = [(Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 3)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.Nineties, 4)] = [(Track.Chord, Sound.Piano)],
+        [(Genre.Nineties, 7)] = [(Track.Chord, Sound.Rave), (Track.OpenHat, Sound.Ride)],
+        [(Genre.French, 3)] = [(Track.Kick, Sound.DeepKick)],
+        [(Genre.French, 4)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.French, 5)] = [(Track.Chord, Sound.Piano), (Track.ClosedHat, Sound.Shaker)],
+        [(Genre.French, 7)] = [(Track.Kick, Sound.HardKick), (Track.OpenHat, Sound.Ride)],
+        [(Genre.Tech, 1)] = [(Track.Chord, Sound.FmBass), (Track.ClosedHat, Sound.Shaker)],
+        [(Genre.Tech, 2)] = [(Track.Clap, Sound.Rim)],
+        [(Genre.Tech, 4)] = [(Track.ClosedHat, Sound.MetalHat)],
+        [(Genre.Tech, 5)] = [(Track.Chord, Sound.SubBass), (Track.Clap, Sound.Rim)],
+        [(Genre.Tech, 6)] = [(Track.Chord, Sound.FmBass)],
+        [(Genre.Tech, 7)] = [(Track.Kick, Sound.HardKick), (Track.OpenHat, Sound.Ride)],
+    };
+
     private static readonly Beat[][] Beats = [House, Nineties, AcidHouse, FrenchHouse, TechHouse];
 
     // What slots 2 to 8 held at first. They sounded bad, so saved books that still have them get the new ones.
@@ -343,8 +363,13 @@ public static class StarterBeats
     ];
 
     /// <summary>A fresh copy of the beat for a slot, counting from 0 through every genre.</summary>
-    public static Pattern For(int slot) =>
-        Make(Beats[slot / PatternBook.Slots][slot % PatternBook.Slots], PatternBook.GenreOf(slot));
+    public static Pattern For(int slot)
+    {
+        var (genre, at) = (PatternBook.GenreOf(slot), slot % PatternBook.Slots);
+        var pattern = Make(Beats[(int)genre][at], genre);
+        foreach (var (track, sound) in Dressed.GetValueOrDefault((genre, at), [])) pattern.Choose(track, sound);
+        return pattern;
+    }
 
     /// <summary>Whether a House pattern is still the beat its slot used to start with, before that was replaced.</summary>
     public static bool IsRetired(int slot, Pattern pattern) => slot > 0 && pattern.Matches(Make(Retired[slot - 1], Genre.House));

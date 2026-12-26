@@ -1,7 +1,7 @@
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// A bass line in the style of the TB-303: one saw through a steep, whistling filter that snaps shut on each note.
+/// A bass line in the style of the TB-303: one saw, or a hollower square, through a steep, whistling filter that snaps shut on each note.
 /// It plays one note at a time. A note that starts before the last has ended slides up or down to it instead of starting afresh.
 /// </summary>
 internal sealed class AcidLine(int sampleRate)
@@ -26,12 +26,13 @@ internal sealed class AcidLine(int sampleRate)
     private float _level;
     private int _left; // Samples until the note is let go.
     private bool _accented;
+    private bool _square;
 
     /// <summary>The filter knob: 0 is dull, 1 is screaming.</summary>
     public float Open { get; set; } = 1;
 
     /// <param name="samples">How long the note is held.</param>
-    public void Hit(int note, bool accented, int samples)
+    public void Hit(Sound sound, int note, bool accented, int samples)
     {
         _wantedStep = 440 * MathF.Pow(2, (note - Down - 69) / 12f) / sampleRate;
         if (_left <= 0)
@@ -39,7 +40,7 @@ internal sealed class AcidLine(int sampleRate)
             _step = _wantedStep;
             (_envelope, _accented) = (1, accented);
         }
-        _left = samples;
+        (_left, _square) = (samples, sound == Sound.SquareAcid);
     }
 
     public float Next()
@@ -64,6 +65,8 @@ internal sealed class AcidLine(int sampleRate)
 
         _step += (_wantedStep - _step) * _sliding;
         var saw = ChordStab.Saw(_phase, _step);
+        // Two saws half a turn apart make a square.
+        if (_square) saw = 0.7f * (saw - ChordStab.Saw(_phase < 0.5f ? _phase + 0.5f : _phase - 0.5f, _step));
         _phase += _step;
         if (_phase >= 1) _phase -= 1;
 

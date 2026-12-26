@@ -1,7 +1,7 @@
 namespace FourOnTheFloor.Core;
 
-/// <summary>The DJ filter over everything. Glides to where the knob is, so its 128 steps can't be heard.</summary>
-internal sealed class LowPass(int sampleRate)
+/// <summary>The filter the knob moves, over everything or just the chords. Glides to where the knob is, so its 128 steps can't be heard.</summary>
+internal sealed class LowPass(int sampleRate, float resonance = 1.1f)
 {
     private const float Lowest = 80;
     private const float Highest = 18000;
@@ -17,7 +17,7 @@ internal sealed class LowPass(int sampleRate)
     {
         _open += (Open - _open) * _glide;
         // Even steps in pitch, which is how a sweep is heard.
-        return _filter.Next(sample, Lowest * MathF.Pow(Highest / Lowest, _open), 1.1f);
+        return _filter.Next(sample, Lowest * MathF.Pow(Highest / Lowest, _open), resonance);
     }
 }
 
@@ -43,8 +43,8 @@ internal sealed class StateVariableFilter(int sampleRate)
         var k = 1 / q;
         var band = (_a + g * (sample - _b)) / (1 + g * (g + k));
         var low = _b + g * band;
-        _a = 2 * band - _a;
-        _b = 2 * low - _b;
+        _a = Tail.End(2 * band - _a);
+        _b = Tail.End(2 * low - _b);
         Band = band;
         High = sample - k * band - low;
         return low;

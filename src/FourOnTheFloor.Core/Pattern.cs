@@ -14,7 +14,7 @@ public sealed class Pattern
     public const int On = 1;
 
     /// <summary>
-    /// Added to a note on the chord row. They're only heard in genres where <see cref="Genres.IsBass"/>: an accent is louder and brighter, and
+    /// Added to a note on the chord row. They're only heard if its sound <see cref="Sounds.IsBass"/>: an accent is louder and brighter, and
     /// a slide holds the note until the next step, which it runs into if there's a note there.
     /// </summary>
     public const int Accent = 128, Slide = 256;
@@ -30,6 +30,7 @@ public sealed class Pattern
     private int _echo;
     private int _reverb;
     private int _genre;
+    private readonly int[] _sounds = new int[TrackCount];
 
     /// <summary>Starts with a kick on every beat.</summary>
     public Pattern()
@@ -86,11 +87,32 @@ public sealed class Pattern
         set => Volatile.Write(ref _reverb, Math.Clamp(value, 0, 100));
     }
 
-    /// <summary>Whose sound the chord row has. Kept by the pattern, so a copy sounds the same wherever it's pasted.</summary>
+    /// <summary>Whose sounds it starts with. Kept by the pattern, so a copy sounds the same wherever it's pasted.</summary>
     public Genre Genre
     {
         get => (Genre)Volatile.Read(ref _genre);
         set => Volatile.Write(ref _genre, (int)value);
+    }
+
+    /// <summary>What a row sounds like: the one chosen, or else the genre's own.</summary>
+    public Sound SoundOf(Track track) =>
+        Volatile.Read(ref _sounds[(int)track]) is var chosen and not 0 ? (Sound)chosen : Sounds.First(Genre, track);
+
+    /// <summary>The sound chosen for a row, or <see cref="Sound.Own"/> if nobody has.</summary>
+    internal Sound ChosenSound(Track track) => (Sound)Volatile.Read(ref _sounds[(int)track]);
+
+    /// <summary>Changes what a row sounds like. <see cref="Sound.Own"/> goes back to the genre's own.</summary>
+    public void Choose(Track track, Sound sound)
+    {
+        if (sound != Sound.Own && !sound.Fits(track)) throw new ArgumentException($"{sound} isn't for the {track} row.");
+        Volatile.Write(ref _sounds[(int)track], (int)sound);
+    }
+
+    /// <summary>Goes to the next sound for a row, or the one before: those that fit the genre, then the rest, and round again.</summary>
+    public void ChangeSound(Track track, int by)
+    {
+        var all = Sounds.Fitting(Genre, track).Union(Sounds.For(track)).ToList();
+        Choose(track, all[(all.IndexOf(SoundOf(track)) + by + all.Count) % all.Count]);
     }
 
     /// <summary>The note in a chord step, without any accent or slide.</summary>
@@ -114,7 +136,7 @@ public sealed class Pattern
         return copy;
     }
 
-    /// <summary>Changes every step, mute and setting to match another pattern.</summary>
+    /// <summary>Changes every step, mute, sound and setting to match another pattern.</summary>
     public void Become(Pattern other)
     {
         (Genre, Bpm, Swing) = (other.Genre, other.Bpm, other.Swing);
@@ -122,6 +144,7 @@ public sealed class Pattern
         foreach (var track in Enum.GetValues<Track>())
         {
             for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];
+            Choose(track, other.ChosenSound(track));
             if (IsMuted(track) != other.IsMuted(track)) ToggleMute(track);
         }
     }

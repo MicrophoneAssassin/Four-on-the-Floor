@@ -243,7 +243,7 @@ public sealed class GenreTests : IDisposable
         var buffer = new float[256];
         box.ToggleLoop();
         box.PlayChord(60, 1);
-        box.Read(buffer, 2);
+        for (var i = 0; i < 1000; i++) box.Read(buffer, 2); // The first hit of each sound sets it up.
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++) box.Read(buffer, 2);
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -285,7 +285,7 @@ public sealed class GenreTests : IDisposable
             var steps = Enumerable.Range(0, Pattern.Steps).Select(step => pattern[Track.Chord, step]).Where(value => value != 0).ToArray();
             Assert.Equal(57, Pattern.NoteOf(steps[0]));
             Assert.All(steps, value => Assert.InRange(Pattern.NoteOf(value), 48, 73));
-            if (!genre.IsBass()) Assert.All(steps, value => Assert.InRange(value, 50, 61));
+            if (!pattern.SoundOf(Track.Chord).IsBass()) Assert.All(steps, value => Assert.InRange(value, 50, 61));
         }
     }
 

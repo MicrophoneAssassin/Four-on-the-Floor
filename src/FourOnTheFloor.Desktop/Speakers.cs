@@ -67,9 +67,12 @@ public sealed class Speakers : IDisposable
     {
         var box = new Groovebox(sampleRate, StarterBeats.For(0));
         box.HitKick(1);
-        foreach (var genre in Genres.All)
+        foreach (var track in Enum.GetValues<Track>())
+        foreach (var sound in Sounds.For(track))
         {
-            box.Pattern = StarterBeats.For((int)genre * PatternBook.Slots);
+            box.Pattern = StarterBeats.For(0);
+            box.Pattern.Choose(track, sound);
+            box.HitKick(1);
             box.PlayChord(60, 1);
             box.Read(new float[sampleRate / 100 * channels], channels);
         }

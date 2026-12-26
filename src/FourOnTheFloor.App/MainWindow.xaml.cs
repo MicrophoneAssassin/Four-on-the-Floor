@@ -42,7 +42,9 @@ public partial class MainWindow : Window
     private readonly Session _session;
     private readonly Groovebox _box;
     private readonly Button[,] _cells = new Button[Pattern.TrackCount, Pattern.Steps];
-    private readonly TextBlock[] _names = new TextBlock[Pattern.TrackCount];
+    private readonly Button[] _names = new Button[Pattern.TrackCount];
+    private readonly System.Windows.Documents.Run[] _nameTexts = new System.Windows.Documents.Run[Pattern.TrackCount];
+    private readonly System.Windows.Documents.Run[] _soundTexts = new System.Windows.Documents.Run[Pattern.TrackCount];
     private readonly Button[] _pads = new Button[PadOrder.Length];
     private readonly Button[] _genres = new Button[Genres.Shown.Length];
     private readonly Button[] _slots = new Button[PatternBook.Slots];
@@ -141,8 +143,18 @@ public partial class MainWindow : Window
             var (track, name, color) = Rows[i];
             Steps.RowDefinitions.Add(new() { Height = new(50) });
 
-            _names[i] = new() { Text = name, Foreground = color, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            Put(_names[i], 0);
+            _names[i] = Add(Steps, "", $"{name} sound", () => ChooseSound(row));
+            _names[i].ToolTip = "Choose this row's sound. On the row you're on, 9 and 0 go through them.";
+            _names[i].Padding = new(6, 1, 2, 1);
+            _names[i].Margin = new(0, 2, 2, 2);
+            _names[i].HorizontalContentAlignment = HorizontalAlignment.Left;
+            var words = (TextBlock)_names[i].Content;
+            words.TextAlignment = TextAlignment.Left;
+            words.Inlines.Clear();
+            words.Inlines.Add(_nameTexts[i] = new(name) { Foreground = color, FontSize = 14, FontWeight = FontWeights.SemiBold });
+            words.Inlines.Add(new System.Windows.Documents.LineBreak());
+            words.Inlines.Add(_soundTexts[i] = new() { Foreground = Quiet, FontSize = 11 });
+            Grid.SetRow(_names[i], i);
 
             for (var j = 0; j < Pattern.Steps; j++)
             {
@@ -176,13 +188,6 @@ public partial class MainWindow : Window
             clear.Foreground = Quiet;
             Grid.SetRow(clear, i);
             Grid.SetColumn(clear, Pattern.Steps + 1);
-
-            void Put(UIElement element, int column)
-            {
-                Grid.SetRow(element, row);
-                Grid.SetColumn(element, column);
-                Steps.Children.Add(element);
-            }
         }
     }
 
@@ -279,7 +284,8 @@ public partial class MainWindow : Window
         (_back.Opacity, _forward.Opacity) = (_back.IsEnabled ? 1 : 0.35, _forward.IsEnabled ? 1 : 0.35);
 
         var slot = _session.Slot;
-        var isBass = pattern.Genre.IsBass();
+        var lead = pattern.SoundOf(Track.Chord);
+        var isBass = lead.IsBass();
         for (var i = 0; i < _genres.Length; i++) Shine(_genres[i], Genres.Shown[i] == PatternBook.GenreOf(slot), Accent);
         for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == slot % PatternBook.Slots, Accent);
         var chain = _session.Chain;
@@ -298,6 +304,7 @@ public partial class MainWindow : Window
             var (track, _, color) = Rows[row];
             var faded = pattern.IsMuted(track) ? 0.35 : 1;
             _names[row].Opacity = faded;
+            _soundTexts[row].Text = pattern.SoundOf(track).Name();
             for (var step = 0; step < Pattern.Steps; step++)
             {
                 var (cell, value) = (_cells[row, step], pattern[track, step]);
@@ -332,11 +339,11 @@ public partial class MainWindow : Window
 
         // Also shows a chord from the MIDI keyboard that has no button here.
         var chord = _box.LastChord;
-        _names[(int)Track.Chord].Text = $"{pattern.Genre.RowName()} {NoteNames[chord % 12]}";
-        ((TextBlock)_pads[Array.IndexOf(PadOrder, Track.Chord)].Content).Text = pattern.Genre.RowName();
+        _nameTexts[(int)Track.Chord].Text = $"{lead.RowName()} {NoteNames[chord % 12]}";
+        ((TextBlock)_pads[Array.IndexOf(PadOrder, Track.Chord)].Content).Text = lead.RowName();
         for (var i = 0; i < _keys.Length; i++)
         {
-            ((TextBlock)_keys[i].Content).Text = $"{NoteNames[ChordKeys[i].Note % 12]}{(isBass ? "" : "m9")}\n{ChordKeys[i].Key}";
+            ((TextBlock)_keys[i].Content).Text = $"{NoteNames[ChordKeys[i].Note % 12]}{lead.ChordName()}\n{ChordKeys[i].Key}";
             _keys[i].BorderBrush = ChordKeys[i].Note == chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
         }
         foreach (var knob in _knobs) knob.Refresh();
@@ -392,10 +399,31 @@ public partial class MainWindow : Window
 
     private void ToggleStep() => _box.ToggleStep(Rows[_row].Track, _step);
 
+    /// <summary>Opens a list of what a row can sound like, with the ones that suit the genre first.</summary>
+    private void ChooseSound(int row)
+    {
+        _row = row;
+        var (pattern, track) = (_box.Pattern, Rows[row].Track);
+        var fitting = Sounds.Fitting(pattern.Genre, track);
+        var menu = new ContextMenu { PlacementTarget = _names[row], Placement = System.Windows.Controls.Primitives.PlacementMode.Right, FontSize = 15 };
+        foreach (var sound in fitting) AddSound(sound);
+        var others = Sounds.For(track).Except(fitting).ToList();
+        if (others.Count > 0) menu.Items.Add(new Separator());
+        foreach (var sound in others) AddSound(sound);
+        menu.IsOpen = true;
+
+        void AddSound(Sound sound)
+        {
+            var item = new MenuItem { Header = sound.Name(), IsChecked = pattern.SoundOf(track) == sound };
+            item.Click += (_, _) => pattern.Choose(track, sound);
+            menu.Items.Add(item);
+        }
+    }
+
     /// <summary>Gives a bass note an accent, a slide or both, in turn.</summary>
     private void ChangeFeel()
     {
-        if (_box.Pattern.Genre.IsBass() && Rows[_row].Track == Track.Chord) _box.Pattern.ChangeFeel(_step);
+        if (_box.Pattern.SoundOf(Track.Chord).IsBass() && Rows[_row].Track == Track.Chord) _box.Pattern.ChangeFeel(_step);
     }
 
     private void PlayChord(int note) => _box.PlayChord(note, 0.8f);
@@ -506,6 +534,8 @@ public partial class MainWindow : Window
                 case '{': _box.Swing--; break;
                 case ',' or '<': _session.Move(-1); break;
                 case '.' or '>': _session.Move(1); break;
+                case '9': _box.Pattern.ChangeSound(Rows[_row].Track, -1); break;
+                case '0': _box.Pattern.ChangeSound(Rows[_row].Track, 1); break;
                 case '/' or '?': _session.NextGenre(); break;
                 // While picking a chain, numbers choose patterns instead of muting rows.
                 case >= '1' and <= '8' when _picking is not null: ChooseNumber(typed - '1'); break;

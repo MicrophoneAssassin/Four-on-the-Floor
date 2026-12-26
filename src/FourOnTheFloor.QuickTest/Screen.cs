@@ -20,6 +20,7 @@ internal sealed class Screen : IDisposable
         O and P pump           U and I    echo
         N and M reverb         Q          quit
         T       stutter        Y          build up, then drop
+        9 and 0 change a row's sound
         /       change genre   W          accent (!) or slide (~) a bass note
         """;
 
@@ -76,8 +77,13 @@ internal sealed class Screen : IDisposable
     {
         lock (_turn)
         {
-            if (_box.Pattern.Genre.IsBass() && (Track)_row == Track.Chord) _box.Pattern.ChangeFeel(_step);
+            if (_box.Pattern.SoundOf(Track.Chord).IsBass() && (Track)_row == Track.Chord) _box.Pattern.ChangeFeel(_step);
         }
+    }
+
+    public void ChangeSound(int by)
+    {
+        lock (_turn) _box.Pattern.ChangeSound((Track)_row, by);
     }
 
     public void ClearRow()
@@ -131,7 +137,7 @@ internal sealed class Screen : IDisposable
         lock (_turn)
         {
             var playing = _box.PlayingStep;
-            var isBass = _box.Pattern.Genre.IsBass();
+            var isBass = _box.Pattern.SoundOf(Track.Chord).IsBass();
             var text = new StringBuilder(_heading).AppendLine().AppendLine();
 
             text.Append(' ', 14);
@@ -142,7 +148,7 @@ internal sealed class Screen : IDisposable
             for (var row = 0; row < Pattern.TrackCount; row++)
             {
                 var track = (Track)row;
-                text.Append($"{row + 1} {(track == Track.Chord ? _box.Pattern.Genre.RowName() : RowNames[row]),-9}{(_box.Pattern.IsMuted(track) ? "M" : " ")}  ");
+                text.Append($"{row + 1} {(track == Track.Chord ? _box.Pattern.SoundOf(Track.Chord).RowName() : RowNames[row]),-9}{(_box.Pattern.IsMuted(track) ? "M" : " ")}  ");
                 for (var step = 0; step < Pattern.Steps; step++)
                 {
                     var here = row == _row && step == _step;
@@ -156,7 +162,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{(isBass ? "" : "m9")}")
+                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{_box.Pattern.SoundOf(Track.Chord).ChordName()}   {RowNames[_row]} sound: {_box.Pattern.SoundOf((Track)_row).Name()}")
                 .AppendLine(_box.Build switch
                 {
                     BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",

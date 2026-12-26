@@ -104,7 +104,7 @@ public static class Variation
             Fill(Track.ClosedHat, Pick(ClosedHats));
             Fill(Track.OpenHat, Pick(OpenHats));
 
-            if (current.Genre.IsBass())
+            if (current.SoundOf(Track.Chord).IsBass())
             {
                 if (current.Genre == Genre.Acid) AcidLine();
                 else BassLine();

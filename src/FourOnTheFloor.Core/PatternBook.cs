@@ -20,7 +20,7 @@ public sealed class PatternBook
     private string _saved = "";
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
-        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null);
+        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null, Dictionary<string, string>? Sounds = null);
 
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
@@ -68,6 +68,14 @@ public sealed class PatternBook
                 Fill(Genre.Acid, saved.Acid);
                 Fill(Genre.French, saved.French);
                 Fill(Genre.Tech, saved.Tech);
+                // From before rows had a choice of sounds. Beats nobody has changed get the ones they start with now.
+                foreach (var (slot, from) in new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech }
+                    .SelectMany((list, genre) => (list ?? []).Take(Slots).Select((from, at) => (genre * Slots + at, from))))
+                {
+                    var starter = StarterBeats.For(slot);
+                    if (from.Sounds is null && patterns[slot].Genre == starter.Genre && patterns[slot].Matches(starter))
+                        foreach (var track in Enum.GetValues<Track>()) patterns[slot].Choose(track, starter.ChosenSound(track));
+                }
                 return new(path, patterns) { _saved = text };
 
                 void Fill(Genre genre, SavedPattern[]? from)
@@ -108,7 +116,8 @@ public sealed class PatternBook
         return new(
             tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
             [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
-            pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb, pattern.Genre.ToString());
+            pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb, pattern.Genre.ToString(),
+            tracks.Where(track => pattern.ChosenSound(track) != Sound.Own).ToDictionary(track => track.ToString(), track => pattern.ChosenSound(track).ToString()));
     }
 
     private static Genre ReadGenre(string? name) =>
@@ -130,6 +139,11 @@ public sealed class PatternBook
         foreach (var track in Enum.GetValues<Track>())
         {
             pattern.Clear(track);
+            if (saved.Sounds?.GetValueOrDefault(track.ToString()) is { } name)
+            {
+                if (Sounds.For(track).FirstOrDefault(sound => sound.ToString() == name) is var sound and not Sound.Own) pattern.Choose(track, sound);
+                else throw new JsonException();
+            }
             if (saved.Muted.Contains(track.ToString())) pattern.ToggleMute(track);
             if (!saved.Steps.TryGetValue(track.ToString(), out var steps)) continue; // Saved before this track existed.
             if (steps is not { Length: Pattern.Steps } || !steps.All(value => IsStep(track, value))) throw new JsonException();

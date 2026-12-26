@@ -1,95 +1,5 @@
 namespace FourOnTheFloor.Core;
 
-/// <summary>A 909-style kick: a sine that drops quickly in pitch, with a short click at the front.</summary>
-internal sealed class Kick(int sampleRate)
-{
-    private const float Length = 0.6f;
-
-    private float _time = Length;
-    private float _phase;
-    private float _velocity;
-
-    public void Hit(float velocity) => (_time, _phase, _velocity) = (0, 0, velocity);
-
-    public float Next()
-    {
-        if (_time >= Length) return 0;
-        var pitch = 48 + 190 * MathF.Exp(-_time / 0.028f);
-        _phase += pitch / sampleRate;
-        _phase -= MathF.Floor(_phase);
-
-        var body = MathF.Sin(MathF.Tau * _phase) * MathF.Exp(-_time / 0.17f);
-        var click = MathF.Sin(MathF.Tau * 1800 * _time) * MathF.Exp(-_time / 0.003f) * 0.35f;
-        // Fades the last stretch to nothing so the end doesn't click.
-        var end = MathF.Min(1, (Length - _time) / 0.05f);
-        _time += 1f / sampleRate;
-        return (body + click) * end * _velocity;
-    }
-}
-
-/// <summary>Hiss. The same every run, so tests can rely on it.</summary>
-internal sealed class Noise
-{
-    private uint _state = 0x9E3779B9;
-
-    /// <summary>From -1 to 1.</summary>
-    public float Next()
-    {
-        _state ^= _state << 13;
-        _state ^= _state >> 17;
-        _state ^= _state << 5;
-        return _state / (float)uint.MaxValue * 2 - 1;
-    }
-}
-
-/// <summary>A clap: three quick bursts of hiss and a longer tail, like several hands not quite together.</summary>
-internal sealed class Clap(int sampleRate)
-{
-    private const float Length = 0.4f;
-    private const float Gap = 0.011f;
-
-    private readonly Noise _noise = new();
-    private readonly StateVariableFilter _filter = new(sampleRate);
-    private float _time = Length;
-    private float _velocity;
-
-    public void Hit(float velocity) => (_time, _velocity) = (0, velocity);
-
-    public float Next()
-    {
-        if (_time >= Length) return 0;
-        var burst = MathF.Min(3, MathF.Floor(_time / Gap));
-        var level = MathF.Exp(-(_time - burst * Gap) / (burst < 3 ? 0.005f : 0.07f));
-        var end = MathF.Min(1, (Length - _time) / 0.05f);
-        _filter.Next(_noise.Next(), 1300, 1.6f);
-        _time += 1f / sampleRate;
-        return _filter.Band * level * end * _velocity * 2;
-    }
-}
-
-/// <summary>Closed and open hats. They share one voice, so a closed hat cuts an open one short, like a real pair.</summary>
-internal sealed class Hat(int sampleRate)
-{
-    private const float Length = 0.5f;
-
-    private readonly Noise _noise = new();
-    private readonly StateVariableFilter _filter = new(sampleRate);
-    private float _time = Length;
-    private float _decay;
-    private float _velocity;
-
-    public void Hit(bool open, float velocity) => (_time, _decay, _velocity) = (0, open ? 0.13f : 0.025f, velocity);
-
-    public float Next()
-    {
-        if (_time >= Length) return 0;
-        var level = MathF.Exp(-_time / _decay) * MathF.Min(1, (Length - _time) / 0.05f);
-        _filter.Next(_noise.Next(), 7500, 1);
-        _time += 1f / sampleRate;
-        return _filter.High * level * _velocity;
-    }
-}
-
 /// <summary>Sidechain pump: turns the chords down when a kick hits, then lets them swell back before the next beat.</summary>
 internal sealed class Pump(int sampleRate)
 {
@@ -225,5 +135,88 @@ internal sealed class OrganStab(int sampleRate)
         var level = MathF.Min(1, _time / Attack) * MathF.Exp(-_time / 0.3f) * MathF.Min(1, (Length - _time) / 0.2f);
         _time += 1f / sampleRate;
         return sum / _phases.Length * level * _velocity;
+    }
+}
+
+/// <summary>A bright 90s piano chord: each string is a sine bent by another, so it starts hard and mellows as it rings.</summary>
+internal sealed class PianoStab(int sampleRate)
+{
+    private const float Length = 1.1f;
+    private const float Attack = 0.0015f;
+
+    private readonly float[] _phases = new float[ChordStab.Notes.Length];
+    private readonly float[] _steps = new float[ChordStab.Notes.Length];
+    private float _time = Length;
+    private float _velocity;
+
+    public void Hit(int root, float velocity)
+    {
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            _steps[i] = 440 * MathF.Pow(2, (root + ChordStab.Notes[i] - 69) / 12f) / sampleRate;
+            _phases[i] = i * 0.37f % 1;
+        }
+        (_time, _velocity) = (0, velocity);
+    }
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var bright = 0.5f + 2.2f * _velocity * MathF.Exp(-_time / 0.12f);
+        var hammer = 0.5f * MathF.Exp(-_time / 0.02f);
+        var sum = 0f;
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            var angle = MathF.Tau * _phases[i];
+            // The second one is slightly off, like a piano's double strings.
+            sum += MathF.Sin(angle + bright * MathF.Sin(angle)) + 0.4f * MathF.Sin(2 * angle + 3 * _time) + hammer * MathF.Sin(7 * angle);
+            _phases[i] += _steps[i];
+            if (_phases[i] >= 1) _phases[i] -= 1;
+        }
+        var level = MathF.Min(1, _time / Attack) * MathF.Exp(-_time / 0.32f) * MathF.Min(1, (Length - _time) / 0.1f);
+        _time += 1f / sampleRate;
+        return sum / _phases.Length * level * _velocity;
+    }
+}
+
+/// <summary>A rave stab: a minor chord of wide, sour saws that swoops into tune.</summary>
+internal sealed class RaveStab(int sampleRate)
+{
+    private const float Length = 0.55f;
+
+    /// <summary>A minor chord with the note an octave down underneath.</summary>
+    private static readonly int[] Notes = [-12, 0, 3, 7, 12];
+
+    private readonly float[] _phases = new float[Notes.Length * 2];
+    private readonly float[] _steps = new float[Notes.Length * 2];
+    private readonly StateVariableFilter _filter = new(sampleRate);
+    private float _time = Length;
+    private float _velocity;
+
+    public void Hit(int root, float velocity)
+    {
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            _steps[i] = 440 * MathF.Pow(2, (root + Notes[i / 2] - 69) / 12f) * (i % 2 == 0 ? 0.991f : 1.009f) / sampleRate;
+            _phases[i] = i * 0.37f % 1;
+        }
+        _filter.Reset();
+        (_time, _velocity) = (0, velocity);
+    }
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var bend = 1 - 0.12f * MathF.Exp(-_time / 0.018f);
+        var sum = 0f;
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            var step = _steps[i] * bend;
+            sum += ChordStab.Saw(_phases[i], step);
+            if ((_phases[i] += step) >= 1) _phases[i] -= 1;
+        }
+        var level = MathF.Min(1, _time / 0.002f) * MathF.Exp(-_time / 0.28f) * MathF.Min(1, (Length - _time) / 0.15f);
+        _time += 1f / sampleRate;
+        return MathF.Tanh(_filter.Next(sum / _phases.Length, 6500, 0.8f) * 2.2f) * level * _velocity * 1.1f;
     }
 }
