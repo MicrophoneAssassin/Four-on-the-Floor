@@ -216,9 +216,10 @@ internal sealed class BuildUp(int sampleRate)
     }
 
     /// <summary>Returns how big the drop is: 0 for the usual one, or up to 1 for a big one, by how long it built.</summary>
-    public float Drop()
+    /// <param name="biggest">Makes it as big as it gets, whatever was built.</param>
+    public float Drop(bool biggest = false)
     {
-        var size = _big ? Math.Clamp(_beatsBuilt / BigBeats, 0.25f, 1) : 0;
+        var size = biggest ? 1 : _big ? Math.Clamp(_beatsBuilt / BigBeats, 0.25f, 1) : 0;
         Cancel();
         (_crashTime, _crashLoudness) = (0, 0.25f * (1 + 0.6f * size));
         return size;

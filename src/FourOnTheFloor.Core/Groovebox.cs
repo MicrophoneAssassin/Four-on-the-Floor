@@ -47,7 +47,7 @@ public sealed class Groovebox
     /// <summary>The ways a big drop can change the bass line for a while.</summary>
     private enum Twist { OctaveJumps, Threes, Rolling }
 
-    private enum Kind { Kick, Loop, Chord, Build, BigBuild, Stutter, Effect, Reset }
+    private enum Kind { Kick, Loop, Chord, Build, BigBuild, Aftershock, Stutter, Effect, Reset }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default);
 
@@ -106,6 +106,8 @@ public sealed class Groovebox
     private Twist _twist;
     private int _twistLeft; // Steps left of it.
     private int _twistNote; // The last bass note, for filling gaps.
+    private bool _shockWaiting; // An aftershock is on its way, on the next beat.
+    private bool _shocking;
     private float _burst; // How far a big drop has thrown the filter open. It settles back to the knob.
     private float _burstStep;
     private int _drops;
@@ -286,6 +288,14 @@ public sealed class Groovebox
     public void HoldBigBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.BigBuild, (int)hand, down ? 1 : 0));
 
     /// <summary>
+    /// What follows the biggest <see cref="HoldBigBuild">big drop</see>, with no build-up first: the boom and crash, then
+    /// two bars of a changed bass line while the filter settles back from wide open. It lands on the next beat, or
+    /// straight away if a beat has only just gone or the loop is stopped. Another one starts it over with a different
+    /// change. It ends any build-up going on, and never changes the <see cref="Pattern"/>.
+    /// </summary>
+    public void Aftershock() => _requests.Enqueue(new(Kind.Aftershock, 0, 0));
+
+    /// <summary>
     /// Press or let go of the stutter: repeats a sixteenth note of the whole sound while held, starting on the next
     /// eighth note of the loop. A tap repeats it once. The loop carries on underneath, so it comes back in time.
     /// </summary>
@@ -330,6 +340,9 @@ public sealed class Groovebox
 
     /// <summary>Whether a stutter is playing or about to.</summary>
     public bool Stuttering => Volatile.Read(ref _stuttering);
+
+    /// <summary>Whether an aftershock is about to land, or the bass line is still changed by one or by a big drop.</summary>
+    public bool IsShocking => Volatile.Read(ref _shocking);
 
     /// <param name="velocity">How hard, from 0 to 1.</param>
     public void HitKick(float velocity) => _requests.Enqueue(new(Kind.Kick, 0, velocity));
@@ -438,6 +451,7 @@ public sealed class Groovebox
             if (channels > 1) frame[1] = sound;
         }
         Volatile.Write(ref _stuttering, _stutter.Busy);
+        Volatile.Write(ref _shocking, _shockWaiting || _looping && _twistLeft > 0);
         var on = 0;
         for (var i = 0; i < _effects.Length; i++) if (_effects[i].IsOn) on |= 1 << i;
         Volatile.Write(ref _effectsOn, on);
@@ -458,7 +472,7 @@ public sealed class Groovebox
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
                 BringTheBeatBack();
                 if (!_looping) _build.Cancel();
-                (_untilRoll, _twistLeft, _twistNote, _burst) = (0, 0, 0, 0);
+                (_untilRoll, _twistLeft, _twistNote, _burst, _shockWaiting) = (0, 0, 0, 0, false);
                 break;
             case Kind.Chord:
                 Play(Pattern.SoundOf(Track.Chord), request.Note, request.Amount, request.Amount > 0.9f, _samplesPerMinute / 60 * KeyHeld);
@@ -469,11 +483,15 @@ public sealed class Groovebox
                 // With no beat to wait for, or one only just missed, it drops now.
                 if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
                 break;
+            case Kind.Aftershock:
+                _shockWaiting = true;
+                if (!_looping || _lateLeft > 0) Drop();
+                break;
             case Kind.Reset:
                 BringTheBeatBack();
                 foreach (var held in _effects) held.End();
                 _build.Cancel();
-                (_untilRoll, _twistLeft, _twistNote, _burst) = (0, 0, 0, 0);
+                (_untilRoll, _twistLeft, _twistNote, _burst, _shockWaiting) = (0, 0, 0, 0, false);
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
@@ -502,7 +520,8 @@ public sealed class Groovebox
 
     private void Drop()
     {
-        var size = _build.Drop();
+        var size = _build.Drop(_shockWaiting);
+        _shockWaiting = false;
         if (size > 0)
         {
             _boom.Hit(size);
@@ -547,7 +566,7 @@ public sealed class Groovebox
         if (step % 4 == 0)
         {
             _lateLeft = (int)Math.Min(_samplesPerMinute / 60 * LateDrop, _samplesPerMinute / Bpm / 4 * 0.9);
-            if (_build.State == BuildState.Dropping) Drop();
+            if (_shockWaiting || _build.State == BuildState.Dropping) Drop();
             foreach (var effect in _effects) effect.Beat();
         }
         var rolls = _build.RollsPerBeat;

@@ -66,6 +66,7 @@ public partial class MainWindow : Window
     private Button _stutter = null!;
     private Button _build = null!;
     private Button _bigBuild = null!;
+    private Button _aftershock = null!;
     private readonly SquelchPad _squelch;
     private Button _back = null!;
     private Button _forward = null!;
@@ -279,6 +280,11 @@ public partial class MainWindow : Window
         _forward.ToolTip = "The steps Back left (X)";
         foreach (var button in new[] { surprise, _back, _forward }) (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
 
+        // Beside the effects because the row above is full.
+        _aftershock = Add(HeldEffects, "Aftershock  (Q)", "Aftershock", _box.Aftershock);
+        _aftershock.ToolTip = "What comes after a big drop, without the build-up. Press once: it lands on the next beat and lasts two bars. (Q)";
+        (_aftershock.FontSize, _aftershock.FontWeight) = (18, FontWeights.SemiBold);
+
         for (var i = 0; i < EffectKeys.Length; i++)
         {
             var (key, effect, tip) = EffectKeys[i];
@@ -383,6 +389,7 @@ public partial class MainWindow : Window
             Shine(_pads[i], on, on && playing >= 0 && pattern[track, playing] != 0 ? Light : Rows[(int)track].Color);
         }
 
+        Shine(_aftershock, _box.IsShocking, Accent);
         Shine(_stutter, _box.Stuttering, Accent);
         ((TextBlock)_stutter.Content).Text = "Stutter  (T)";
         for (var i = 0; i < _effects.Length; i++) Shine(_effects[i], _box.IsOn(EffectKeys[i].Effect), Accent);
@@ -608,6 +615,7 @@ public partial class MainWindow : Window
             Key.X => _session.Forward,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
+            Key.Q => _box.Aftershock,
             Key.F6 => _session.SaveJam,
             Key.F7 => _session.ToggleBars,
             Key.F9 => ChooseDefaults,

@@ -271,6 +271,15 @@ public class RemoteTests
     }
 
     [Fact]
+    public void SetsOffAnAftershock()
+    {
+        Assert.False(State().GetProperty("shocking").GetBoolean());
+        Assert.True(_remote.Handle("aftershock"));
+        Peak();
+        Assert.Equal((1, 1f), (_box.Drops, _box.DropSize));
+    }
+
+    [Fact]
     public void OnePhoneLettingGoLeavesAnothersHold()
     {
         var other = new Remote(_box, _deck);

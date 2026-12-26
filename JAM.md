@@ -30,7 +30,7 @@ dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game
 
 ## Games for two
 
-Keys: L play, `,` and `.` change pattern, `/` changes genre, 9 and 0 change the row's sound, C copy, V paste, A to K chords, Space kick, T stutter (hold), Y build-up (hold, let go on the beat or just after to drop), R big drop (hold up to 4 bars), F6 save the last 5 minutes, U, I, O and P tape stop, echo out, jet sweep and crush (hold), F1 and F2 echo, F3 and F4 pump, B chain patterns, E surprise me, Shift+E whole new groove, Z back, F7 one bar or two, F9 defaults. Both players always hear the same pattern.
+Keys: L play, `,` and `.` change pattern, `/` changes genre, 9 and 0 change the row's sound, C copy, V paste, A to K chords, Space kick, T stutter (hold), Y build-up (hold, let go on the beat or just after to drop), R big drop (hold up to 4 bars), Q aftershock (the big drop without the build-up), F6 save the last 5 minutes, U, I, O and P tape stop, echo out, jet sweep and crush (hold), F1 and F2 echo, F3 and F4 pump, B chain patterns, E surprise me, Shift+E whole new groove, Z back, F7 one bar or two, F9 defaults. Both players always hear the same pattern.
 
 1. **Spot the change.** With a beat playing, one closes their eyes and the other adds or removes one step. Name the row and beat. One point each, swap, first to 5.
 2. **Copycat.** Go to pattern 7, Clear it, Copy, go to 8 and Paste, so both are empty with the same settings. One builds a drum beat on 7. The other rebuilds it on 8 by ear, switching between them, with eyes closed while 7 is showing. Three minutes on the clock.
