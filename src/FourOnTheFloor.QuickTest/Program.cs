@@ -109,6 +109,10 @@ async Task<int> Play()
                     box.HoldBuild(Hand.Keys, true);
                     box.HoldBuild(Hand.Keys, false);
                     break;
+                case >= ConsoleKey.F1 and <= ConsoleKey.F4:
+                    var effect = Effects.All[key - ConsoleKey.F1];
+                    box.HoldEffect(effect, Hand.Keys, !box.IsOn(effect));
+                    break;
                 case ConsoleKey.O:
                     box.Pump -= 5;
                     break;

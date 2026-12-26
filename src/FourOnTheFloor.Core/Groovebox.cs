@@ -30,9 +30,9 @@ public sealed class Groovebox
     /// <summary>How long a bass note from the keys is held, in seconds. Nothing says when a key is let go.</summary>
     private const double KeyHeld = 0.2;
 
-    private enum Kind { Kick, Loop, Chord, Build, Stutter }
+    private enum Kind { Kick, Loop, Chord, Build, Stutter, Effect }
 
-    private readonly record struct Request(Kind Kind, int Note, float Amount);
+    private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default);
 
     private readonly ConcurrentQueue<Request> _requests = new();
     private readonly Kick _kick;
@@ -59,6 +59,12 @@ public sealed class Groovebox
     private readonly LowPass _filter;
     private readonly BuildUp _build;
     private readonly Stutter _stutter;
+    private readonly Holding[] _effects = [.. Effects.All.Select(_ => new Holding())];
+    private readonly TapeStop _tapeStop;
+    private readonly EchoOut _echoOut;
+    private readonly Jet _jet;
+    private readonly Crush _crush;
+    private int _effectsOn; // One bit for each effect, for the screen.
     private int _stutterHands;
     private bool _stuttering;
     private readonly double _samplesPerMinute;
@@ -100,6 +106,10 @@ public sealed class Groovebox
         _filter = new(sampleRate);
         _build = new(sampleRate);
         _stutter = new(sampleRate, SlowestBpm);
+        _tapeStop = new(sampleRate, SlowestBpm);
+        _echoOut = new(sampleRate, SlowestBpm);
+        _jet = new(sampleRate);
+        _crush = new(sampleRate);
         _samplesPerMinute = sampleRate * 60.0;
     }
 
@@ -225,6 +235,16 @@ public sealed class Groovebox
     /// </summary>
     public void HoldStutter(Hand hand, bool down) => _requests.Enqueue(new(Kind.Stutter, (int)hand, down ? 1 : 0));
 
+    /// <summary>
+    /// Press or let go of an effect. Any that take the beat away bring it back on the next beat after letting go, or
+    /// straight away if a beat has only just gone. The others end at once. The loop carries on underneath, so it comes
+    /// back in time, and the <see cref="Pattern"/> never changes.
+    /// </summary>
+    public void HoldEffect(Effect effect, Hand hand, bool down) => _requests.Enqueue(new(Kind.Effect, (int)hand, down ? 1 : 0, effect));
+
+    /// <summary>Whether an effect can be heard, which can be until the beat after it's let go.</summary>
+    public bool IsOn(Effect effect) => (Volatile.Read(ref _effectsOn) & 1 << (int)effect) != 0;
+
     public BuildState Build => _build.State;
 
     /// <summary>How far the build-up has risen, from 0 to 1.</summary>
@@ -311,8 +331,13 @@ public sealed class Groovebox
                 + (chords + echo + reverb) * pumped;
             // The riser and crash skip the pattern's filter, so they're heard even when it's nearly shut.
             sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash();
+            var beat = (float)(_samplesPerMinute / Bpm);
+            sound = _crush.Next(sound, _effects[(int)Effect.Crush].IsOn, beat);
+            sound = _jet.Next(sound, _effects[(int)Effect.Jet].IsOn, beat);
+            sound = _echoOut.Next(sound, _effects[(int)Effect.EchoOut].IsOn, beat);
             // Rounds off peaks instead of clipping them.
             sound = _stutter.Next(MathF.Tanh(sound), _stutterHands != 0);
+            sound = _tapeStop.Next(sound, _effects[(int)Effect.TapeStop].IsOn, beat);
 
             var frame = buffer.Slice(i, channels);
             frame.Clear();
@@ -320,6 +345,9 @@ public sealed class Groovebox
             if (channels > 1) frame[1] = sound;
         }
         Volatile.Write(ref _stuttering, _stutter.Busy);
+        var on = 0;
+        for (var i = 0; i < _effects.Length; i++) if (_effects[i].IsOn) on |= 1 << i;
+        Volatile.Write(ref _effectsOn, on);
     }
 
     private void Handle(Request request)
@@ -335,7 +363,7 @@ public sealed class Groovebox
                 // A chain starts again from its first pattern.
                 if (_looping && Volatile.Read(ref _chain) is { } chain) chain.At = -1;
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
-                _stutter.Stop();
+                BringTheBeatBack();
                 if (!_looping) _build.Cancel();
                 break;
             case Kind.Chord:
@@ -349,6 +377,11 @@ public sealed class Groovebox
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
+                break;
+            case Kind.Effect:
+                var effect = _effects[(int)request.Effect];
+                if (request.Amount > 0) effect.Press((Hand)request.Note);
+                else effect.Release((Hand)request.Note, _looping && request.Effect.TakesTheBeatAway(), _lateLeft > 0);
                 break;
         }
     }
@@ -370,8 +403,16 @@ public sealed class Groovebox
     private void Drop()
     {
         _build.Drop();
-        _stutter.Stop(); // Or it would hide the drop.
+        BringTheBeatBack(); // Or the drop would be hidden.
         KickAndPump(1);
+    }
+
+    /// <summary>Ends everything that hides the beat, even if it's still held.</summary>
+    private void BringTheBeatBack()
+    {
+        _stutter.Stop();
+        for (var i = 0; i < _effects.Length; i++)
+            if (((Effect)i).TakesTheBeatAway()) _effects[i].End();
     }
 
     private void NextInChain()
@@ -392,6 +433,7 @@ public sealed class Groovebox
         {
             _lateLeft = (int)(_samplesPerMinute / 60 * LateDrop);
             if (_build.State == BuildState.Dropping) Drop();
+            foreach (var effect in _effects) effect.Beat();
         }
         // Eighth notes, where a house beat has a kick or a hat worth repeating.
         if (step % 2 == 0 && _stutter.Armed) StartStutter();

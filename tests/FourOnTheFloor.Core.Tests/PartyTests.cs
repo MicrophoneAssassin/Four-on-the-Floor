@@ -299,6 +299,7 @@ public class PartyTests
         {
             box.PlayChord(60, 1);
             box.HoldStutter(Hand.Keys, round % 2 == 0);
+            foreach (var effect in Effects.All) box.HoldEffect(effect, Hand.Keys, (round >> (int)effect) % 2 == 0);
             Tap(box);
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 700; i++)

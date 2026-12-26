@@ -20,6 +20,8 @@ internal sealed class Screen : IDisposable
         O and P pump           U and I    echo
         N and M reverb         Q          quit
         T       stutter        Y          build up, then drop
+        F1      tape stop      F2         echo out
+        F3      jet sweep      F4         crush
         9 and 0 change a row's sound
         /       change genre   W          accent (!) or slide (~) a bass note
         """;
@@ -167,7 +169,8 @@ internal sealed class Screen : IDisposable
                 {
                     BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",
                     BuildState.Dropping => "Here comes the drop...",
-                    _ => _box.Stuttering ? "STUTTER: T ends it" : "",
+                    _ => _box.Stuttering ? "STUTTER: T ends it"
+                        : string.Join("   ", Effects.All.Where(_box.IsOn).Select(effect => $"{effect.Name().ToUpperInvariant()}: F{(int)effect + 1} ends it")),
                 })
                 .AppendLine()
                 .AppendLine(Help)

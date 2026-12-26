@@ -82,6 +82,7 @@ public sealed class Speakers : IDisposable
         box.FilterOpen = 0.5f;
         box.HoldStutter(Hand.Keys, true);
         box.HoldStutter(Hand.Keys, false);
+        foreach (var effect in Effects.All) box.HoldEffect(effect, Hand.Keys, true);
         box.HoldBuild(Hand.Keys, true);
         var buffer = new float[sampleRate / 100 * channels];
         for (var i = 0; i < 100; i++)

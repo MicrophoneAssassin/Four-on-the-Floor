@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using FourOnTheFloor.Core;
 using FourOnTheFloor.Desktop;
+using HeldEffect = FourOnTheFloor.Core.Effect; // WPF windows have an Effect of their own.
 
 namespace FourOnTheFloor.App;
 
@@ -18,6 +19,14 @@ namespace FourOnTheFloor.App;
 public partial class MainWindow : Window
 {
     private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    private static readonly (Key Key, HeldEffect Effect, string Tip)[] EffectKeys =
+    [
+        (Key.F1, HeldEffect.TapeStop, "Hold to slow everything to a stop. Let go and the beat is back on the next beat."),
+        (Key.F2, HeldEffect.EchoOut, "Hold to cut the beat and let it echo away. Let go and it's back on the next beat."),
+        (Key.F3, HeldEffect.Jet, "Hold for a whoosh that sweeps down and up each bar and takes the bass out"),
+        (Key.F4, HeldEffect.Crush, "Hold to break the sound up, more and more over a bar"),
+    ];
 
     // The white notes from A below middle C.
     private static readonly (Key Key, int Note)[] ChordKeys =
@@ -50,6 +59,7 @@ public partial class MainWindow : Window
     private readonly Button[] _slots = new Button[PatternBook.Slots];
     private readonly Button[] _keys = new Button[ChordKeys.Length];
     private readonly List<Knob> _knobs = [];
+    private readonly Button[] _effects = new Button[EffectKeys.Length];
     private Button _stutter = null!;
     private Button _build = null!;
     private Button _back = null!;
@@ -83,6 +93,7 @@ public partial class MainWindow : Window
         {
             _box.HoldStutter(Hand.Keys, false);
             _box.HoldBuild(Hand.Keys, false);
+            foreach (var (_, effect, _) in EffectKeys) _box.HoldEffect(effect, Hand.Keys, false);
         };
     }
 
@@ -231,9 +242,9 @@ public partial class MainWindow : Window
 
     private void AddParty()
     {
-        _stutter = Held("Stutter", down => _box.HoldStutter(Hand.Window, down));
+        _stutter = Held(Party, "Stutter", down => _box.HoldStutter(Hand.Window, down));
         _stutter.ToolTip = "Hold to repeat a slice of the sound (T)";
-        _build = Held("Build up", down => _box.HoldBuild(Hand.Window, down));
+        _build = Held(Party, "Build up", down => _box.HoldBuild(Hand.Window, down));
         _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
         var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
         surprise.ToolTip = "New drum and chord steps for this pattern. Back returns to the old ones. (E)";
@@ -243,10 +254,18 @@ public partial class MainWindow : Window
         _forward.ToolTip = "The steps Back left (X)";
         foreach (var button in new[] { surprise, _back, _forward }) (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
 
-        Button Held(string spoken, Action<bool> hold)
+        for (var i = 0; i < EffectKeys.Length; i++)
+        {
+            var (key, effect, tip) = EffectKeys[i];
+            _effects[i] = Held(HeldEffects, effect.Name(), down => _box.HoldEffect(effect, Hand.Window, down));
+            _effects[i].ToolTip = $"{tip} ({key})";
+            ((TextBlock)_effects[i].Content).Text = $"{effect.Name()}  ({key})";
+        }
+
+        Button Held(Panel panel, string spoken, Action<bool> hold)
         {
             // The press is the click, and the mouse being let go, or taken away, is the end of it.
-            var button = Add(Party, "", spoken, () => hold(true));
+            var button = Add(panel, "", spoken, () => hold(true));
             button.LostMouseCapture += (_, _) => hold(false);
             (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
             return button;
@@ -328,6 +347,7 @@ public partial class MainWindow : Window
 
         Shine(_stutter, _box.Stuttering, Accent);
         ((TextBlock)_stutter.Content).Text = "Stutter  (T)";
+        for (var i = 0; i < _effects.Length; i++) Shine(_effects[i], _box.IsOn(EffectKeys[i].Effect), Accent);
         var build = _box.Build;
         ((TextBlock)_build.Content).Text = build switch
         {
@@ -466,6 +486,8 @@ public partial class MainWindow : Window
         // Even with Ctrl or Alt down by now, or the effect would stay on.
         if (e.Key == Key.T) _box.HoldStutter(Hand.Keys, false);
         if (e.Key == Key.Y) _box.HoldBuild(Hand.Keys, false);
+        foreach (var (key, effect, _) in EffectKeys)
+            if (e.Key == key) _box.HoldEffect(effect, Hand.Keys, false);
     }
 
     /// <summary>Keys that keep going while held.</summary>
@@ -513,6 +535,8 @@ public partial class MainWindow : Window
         };
         foreach (var chord in ChordKeys)
             if (chord.Key == key) act = () => PlayChord(chord.Note);
+        foreach (var (held, effect, _) in EffectKeys)
+            if (held == key) act = () => _box.HoldEffect(effect, Hand.Keys, true);
         if (act is null) return false;
         if (!again) act();
         return true;
