@@ -317,6 +317,12 @@ public sealed class SurpriseHistory
         }
     }
 
+    /// <summary>Drops every version of every pattern, so there's nothing to go back or forward to.</summary>
+    public void Forget()
+    {
+        lock (_turn) _lines.Clear();
+    }
+
     /// <summary>Goes to the version before. Returns false if there isn't one.</summary>
     public bool Back(Pattern pattern)
     {

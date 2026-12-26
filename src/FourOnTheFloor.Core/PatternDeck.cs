@@ -6,6 +6,7 @@ public sealed class PatternDeck
     private readonly Groovebox _box;
     private readonly PatternBook _book;
     private int[] _chain = [];
+    private int _resets;
     private (int Slot, Pattern Was, Pattern? Original)[] _beforeDefaults = [];
 
     public PatternDeck(Groovebox box, PatternBook book)
@@ -26,6 +27,9 @@ public sealed class PatternDeck
             return 0;
         }
     }
+
+    /// <summary>How many times everything has been set to default. Whatever a player copied before the latest is forgotten.</summary>
+    internal int Resets => Volatile.Read(ref _resets);
 
     public Pattern this[int slot] => _book[slot];
 
@@ -93,12 +97,16 @@ public sealed class PatternDeck
         return true;
     }
 
-    /// <summary>Makes every pattern of every genre that's shown the ready-made one again, ends any chain or build-up, and forgets the last chord played.</summary>
+    /// <summary>Makes every pattern of every genre that's shown the ready-made one again and forgets whatever players have done:
+    /// it ends any chain or build-up, goes to the first pattern, and drops the last chord, copied patterns and the steps to go back to.</summary>
     public void SetAllToDefault()
     {
         _box.EndChain();
         _box.Reset();
         SetToDefault([.. Genres.Shown.SelectMany(genre => Enumerable.Range((int)genre * PatternBook.Slots, PatternBook.Slots))]);
+        SurpriseHistory.For(this).Forget();
+        Interlocked.Increment(ref _resets);
+        GoTo((int)Genres.Shown[0] * PatternBook.Slots);
     }
 
     private void SetToDefault(int[] slots)

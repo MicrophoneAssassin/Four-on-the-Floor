@@ -250,14 +250,16 @@ public sealed class Session
         Say(_deck.SetToDefault(slot) ? $"Pattern {PatternBook.NumberOf(slot)} is back to its default. To undo it, open Defaults again." : NotWhileChained("Defaults for one pattern"));
     }
 
-    /// <summary>Makes every pattern the ready-made one again, once the file is backed up.</summary>
+    /// <summary>Makes every pattern the ready-made one again and forgets everything else players have done, once the file is backed up.</summary>
     public void SetAllToDefault()
     {
         try
         {
             var copy = _book.BackUp();
             _deck.SetAllToDefault();
-            Say($"Everything is back to its default. To undo it, open Defaults again. Your old patterns are also kept in {Path.GetFileName(copy)}.");
+            _copied = null;
+            SetUpAgain();
+            Say($"Everything is back to its default. To get your patterns back, open Defaults again. Your old patterns are also kept in {Path.GetFileName(copy)}.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -24,7 +24,12 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
     private int _visit;
 
     // Kept apart from the window's copy and other phones', so players don't replace each other's.
-    private Pattern? _copied;
+    private Copy? _copied;
+
+    private sealed record Copy(Pattern Pattern, int Resets);
+
+    /// <summary>What this player copied, unless everything has been set to default since.</summary>
+    private Pattern? Copied => Volatile.Read(ref _copied) is { } copy && copy.Resets == deck.Resets ? copy.Pattern : null;
 
     // Shared with the other players, unlike the copy.
     private readonly SurpriseHistory _surprises = SurpriseHistory.For(deck);
@@ -43,8 +48,8 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("play", []): box.ToggleLoop(); break;
             case ("chord", [> 0 and <= 127 and var root]): box.PlayChord(root, 0.8f); break;
             case ("go", [var slot]) when IsSlot(slot): deck.GoTo(slot); break;
-            case ("copy", [var slot]) when IsSlot(slot): Volatile.Write(ref _copied, deck[slot].Copy()); break;
-            case ("paste", [var slot]) when IsSlot(slot) && Volatile.Read(ref _copied) is { } copied: return deck.Paste(slot, copied);
+            case ("copy", [var slot]) when IsSlot(slot): Volatile.Write(ref _copied, new(deck[slot].Copy(), deck.Resets)); break;
+            case ("paste", [var slot]) when IsSlot(slot) && Copied is { } copied: return deck.Paste(slot, copied);
             case ("clear", [var slot]) when IsSlot(slot): return deck.Clear(slot);
             case ("clear", [var slot, var track]) when IsSlot(slot) && IsTrack(track): return deck.Clear(slot, (Track)track);
             case ("mute", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].ToggleMute((Track)track); break;
@@ -150,7 +155,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             chordName = lead.ChordName(),
             sounds = tracks.Select(pattern.SoundOf),
             chained = box.IsChained,
-            copied = Volatile.Read(ref _copied) is not null,
+            copied = Copied is not null,
             playing = box.PlayingStep,
             chord = box.LastChord,
             back = ways.Back,

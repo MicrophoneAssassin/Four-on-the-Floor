@@ -114,6 +114,21 @@ public sealed class DefaultsTests : IDisposable
     }
 
     [Fact]
+    public void EverythingForgetsCopiesAndEarlierStepsAndGoesToTheFirstPattern()
+    {
+        var remote = new Remote(_box, _deck);
+        Assert.True(remote.Handle("surprise 20"));
+        Assert.True(remote.Handle("copy 20"));
+        _deck.GoTo(20);
+        _deck.SetAllToDefault();
+        Assert.Equal(16, _deck.Slot);
+        Assert.False(remote.Handle("back 20"));
+        Assert.False(remote.Handle("paste 17"));
+        Assert.True(remote.Handle("copy 20"));
+        Assert.True(remote.Handle("paste 17"));
+    }
+
+    [Fact]
     public void BackUpsHoldTheLatestChangesAndNeverReplaceEachOther()
     {
         _book[16].Bpm = 111;

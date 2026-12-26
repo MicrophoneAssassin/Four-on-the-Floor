@@ -523,7 +523,7 @@ public partial class MainWindow : Window
     {
         var menu = new ContextMenu { PlacementTarget = DefaultsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FontSize = 15 };
         Add($"This pattern ({_session.Genre.Name()} {PatternBook.NumberOf(_session.Slot)})", _session.SetToDefault);
-        Add("Everything: all patterns, sounds and knobs", () =>
+        Add("Everything: like a new start, with MIDI setup too", () =>
         {
             _picking = null;
             (_row, _step) = (0, 0);
