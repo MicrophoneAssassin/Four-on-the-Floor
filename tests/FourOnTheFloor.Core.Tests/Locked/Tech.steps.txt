@@ -1,0 +1,48 @@
+Pattern 1: 126 BPM, 2 bars, swing 50, filter 0.45, squelch 50, pump 30, echo 0, reverb 5
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, Clap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, Tick: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 1
+OpenHat, Open909: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, RollingBass: 0 0 185 57 0 0 57 57 0 0 185 57 0 0 60 57 0 0 185 57 0 0 57 57 0 0 0 185 0 0 60 57
+Pattern 2: 126 BPM, 2 bars, swing 55, filter 0.52, squelch 50, pump 15, echo 0, reverb 10
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1 1 0 0 0 1 0 0 0 1 0 1 0 1 0 0 1
+Clap, Clap: 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 0
+ClosedHat, Tick: 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1
+OpenHat, Open909: 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0
+Chord, FmBass: 0 185 0 57 0 57 197 0 0 185 0 57 0 64 62 60 0 185 0 57 0 57 197 0 0 185 0 57 64 64 57 185
+Pattern 3: 124 BPM, 2 bars, swing 56, filter 0.50, squelch 50, pump 25, echo 10, reverb 10
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, Rim: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, Tick: 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1
+OpenHat, Open909: 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0
+Chord, RollingBass: 0 57 185 0 0 316 0 57 0 57 185 0 0 311 57 0 0 57 185 0 0 316 0 57 0 57 185 0 0 185 185 0
+Pattern 4: 129 BPM, 2 bars, swing 50, filter 0.60, squelch 50, pump 50, echo 0, reverb 10
+Kick, HardKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 1 0
+Clap, Clap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1
+ClosedHat, Tick: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+OpenHat, Ride: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, RollingBass: 0 57 185 313 0 60 185 57 0 57 185 313 0 197 67 64 0 57 185 313 0 60 185 57 0 57 185 313 0 197 67 64
+Pattern 5: 125 BPM, 2 bars, swing 54, filter 0.40, squelch 50, pump 40, echo 0, reverb 10
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, Clap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, Shaker: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+OpenHat, Open909: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+Chord, FmBass: 0 0 185 0 0 69 57 0 0 0 185 0 0 69 57 0 0 0 185 0 0 69 57 0 0 0 185 0 0 0 185 185
+Pattern 6: 123 BPM, 2 bars, swing 52, filter 0.42, squelch 50, pump 20, echo 20, reverb 20
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, Clap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, MetalHat: 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1
+OpenHat, Open909: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+Chord, RollingBass: 57 0 0 185 0 0 57 0 0 0 186 57 0 0 311 57 57 0 0 185 0 0 57 0 0 0 186 57 57 0 311 186
+Pattern 7: 127 BPM, 2 bars, swing 50, filter 0.35, squelch 50, pump 45, echo 0, reverb 5
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 1 0 1 0 0 0
+Clap, Clap: 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, Tick: 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1
+OpenHat, Open909: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, RollingBass: 0 0 441 57 0 0 57 185 0 0 441 57 0 57 185 57 0 0 441 57 0 0 57 185 0 0 441 57 0 57 185 57
+Pattern 8: 122 BPM, 2 bars, swing 53, filter 0.38, squelch 50, pump 35, echo 45, reverb 25
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, Rim: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1
+ClosedHat, Tick: 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1
+OpenHat, Open909: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, SubBass: 0 0 185 0 0 0 64 0 0 0 185 0 0 67 0 0 0 0 185 0 0 0 64 0 0 0 185 0 0 67 0 0

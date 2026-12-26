@@ -1,0 +1,48 @@
+Pattern 1: 122 BPM, 2 bars, swing 50, filter 0.31, squelch 50, pump 95, echo 0, reverb 15
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 1 0
+ClosedHat, DustyHat: 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 313 313 313 57 316 316 316 60 311 311 311 55 309 309 309 53 313 313 313 57 316 316 316 60 311 311 311 55 311 55 309 0
+Pattern 2: 125 BPM, 2 bars, swing 50, filter 0.52, squelch 50, pump 70, echo 0, reverb 5
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, DustyHat: 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 185 57 0 185 0 57 185 0 188 60 0 188 0 62 188 0 185 57 0 185 0 57 185 0 188 60 0 188 0 62 188 0
+Pattern 3: 118 BPM, 2 bars, swing 50, filter 0.24, squelch 50, pump 80, echo 25, reverb 35
+Kick, DeepKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, DustyHat: 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1
+OpenHat, OpenMetal: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+Chord, FilterLoop: 313 313 57 0 0 0 57 0 309 309 53 0 0 0 55 0 313 313 57 0 0 0 57 0 309 309 309 313 0 0 0 0
+Pattern 4: 112 BPM, 2 bars, swing 53, filter 0.54, squelch 50, pump 65, echo 0, reverb 10
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1
+Clap, Snare: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, DustyHat: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
+OpenHat, OpenMetal: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+Chord, FilterLoop: 185 0 185 0 0 57 0 57 185 0 185 0 447 62 60 0 185 0 185 0 0 57 0 57 185 0 185 0 447 185 447 0
+Pattern 5: 124 BPM, 2 bars, swing 50, filter 0.34, squelch 50, pump 85, echo 0, reverb 10
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, DustyHat: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 1
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 57 0 57 57 0 57 57 0 53 0 53 53 0 55 55 0 57 0 57 57 0 57 57 0 53 0 53 53 0 55 55 0
+Pattern 6: 127 BPM, 2 bars, swing 50, filter 0.50, squelch 50, pump 60, echo 0, reverb 10
+Kick, HardKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 1 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0
+ClosedHat, DustyHat: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 0 0 441 57 0 0 441 57 0 0 444 60 0 0 446 64 0 0 441 57 0 0 441 57 0 0 441 60 0 0 0 64
+Pattern 7: 126 BPM, 2 bars, swing 50, filter 0.27, squelch 50, pump 100, echo 0, reverb 15
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 1 0
+ClosedHat, DustyHat: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 313 313 57 57 313 313 57 57 313 313 57 57 313 313 57 69 313 313 57 57 313 313 57 57 313 313 0 57 57 313 57 69
+Pattern 8: 130 BPM, 2 bars, swing 50, filter 0.55, squelch 50, pump 75, echo 0, reverb 10
+Kick, TightKick: 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+Clap, DustyClap: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1
+ClosedHat, DustyHat: 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1
+OpenHat, OpenMetal: 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0
+Chord, FilterLoop: 185 57 197 57 0 57 197 57 188 60 200 60 0 55 195 55 185 57 197 57 0 57 197 57 188 60 57 60 57 55 195 55

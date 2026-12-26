@@ -1,0 +1,48 @@
+Pattern 1: 165 BPM, 2 bars, swing 52, filter 0.36, squelch 50, pump 10, echo 0, reverb 15
+Kick, BreakKick: 1 0 1 0 0 0 0 0 0 0 1 1 0 0 0 0 1 0 1 0 0 0 0 0 0 0 1 1 0 0 1 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 1
+ClosedHat, BreakHat: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
+OpenHat, Open909: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+Chord, ReeseBass: 313 313 313 313 313 57 0 0 316 316 60 0 311 311 55 0 313 313 313 313 313 57 0 0 316 316 57 0 0 311 55 0
+Pattern 2: 170 BPM, 2 bars, swing 51, filter 0.53, squelch 50, pump 25, echo 0, reverb 10
+Kick, BreakKick: 1 0 1 0 0 0 1 0 0 0 1 0 0 1 0 0 1 0 1 0 0 0 1 0 0 0 1 0 0 1 0 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 0
+ClosedHat, BreakHat: 1 0 1 1 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 1 1 0 1 0
+OpenHat, Ride: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+Chord, ReeseBass: 185 57 0 441 57 0 57 0 188 60 0 441 57 0 451 64 185 57 0 441 57 0 57 0 188 60 0 188 60 0 451 64
+Pattern 3: 162 BPM, 2 bars, swing 53, filter 0.31, squelch 50, pump 35, echo 25, reverb 30
+Kick, BreakKick: 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 1
+Clap, BreakSnare: 0 0 0 0 1 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 1 0 0 0
+ClosedHat, BreakHat: 1 0 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 0 1 0 1 0
+OpenHat, Open909: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+Chord, ReeseBass: 313 313 313 313 313 313 57 0 309 309 309 309 53 0 311 55 313 313 313 313 313 313 57 0 309 309 309 0 311 0 311 53
+Pattern 4: 167 BPM, 2 bars, swing 55, filter 0.52, squelch 50, pump 0, echo 15, reverb 15
+Kick, BreakKick: 1 0 0 1 0 0 0 0 0 0 1 0 0 1 0 0 1 0 0 1 0 0 0 0 0 0 1 0 0 1 0 0
+Clap, BreakSnare: 0 0 0 0 1 0 1 0 0 1 0 0 1 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0 1 0 1 0
+ClosedHat, Shaker: 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 1
+OpenHat, Open909: 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 1 0
+Chord, ReeseBass: 441 57 0 0 57 0 448 57 0 0 441 57 0 316 62 0 441 57 0 0 57 0 448 57 0 0 441 57 0 316 62 0
+Pattern 5: 166 BPM, 2 bars, swing 50, filter 0.30, squelch 50, pump 30, echo 0, reverb 20
+Kick, BreakKick: 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 1
+ClosedHat, BreakHat: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
+OpenHat, Open909: 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+Chord, ReeseBass: 313 313 313 313 313 313 313 57 313 313 313 313 313 57 0 69 313 313 313 313 313 313 313 57 313 313 57 313 313 0 0 313
+Pattern 6: 168 BPM, 2 bars, swing 50, filter 0.55, squelch 50, pump 15, echo 0, reverb 15
+Kick, BreakKick: 1 0 0 1 0 0 1 0 0 0 1 0 0 0 0 0 1 0 0 1 0 0 1 0 0 0 1 0 0 0 1 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 1 0 0 1 0 1 0 1 1 0 0 0 0 1 0 0 1 0 0 1 0 1 0 1 1
+ClosedHat, BreakHat: 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
+OpenHat, Open909: 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+Chord, ReeseBass: 441 313 57 0 0 57 453 69 0 57 441 57 0 0 447 62 441 313 57 0 0 57 453 69 0 57 0 57 0 453 447 57
+Pattern 7: 160 BPM, 2 bars, swing 54, filter 0.33, squelch 50, pump 20, echo 40, reverb 35
+Kick, Kick808: 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 1
+ClosedHat, BreakHat: 1 0 1 0 1 0 1 0 1 0 1 1 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 1 1 0 1 0
+OpenHat, Open909: 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0
+Chord, ReeseBass: 313 313 57 0 0 0 316 57 0 0 0 0 0 0 308 55 313 313 57 0 0 0 316 57 0 0 0 313 313 57 308 55
+Pattern 8: 172 BPM, 2 bars, swing 50, filter 0.57, squelch 50, pump 5, echo 0, reverb 10
+Kick, BreakKick: 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0
+Clap, BreakSnare: 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0 1 0 1 0 0 1 0 0 1
+ClosedHat, BreakHat: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+OpenHat, Open909: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+Chord, ReeseBass: 185 0 313 57 0 453 57 0 185 0 313 60 0 439 57 0 185 0 313 57 0 453 57 0 185 0 57 60 0 439 185 0
