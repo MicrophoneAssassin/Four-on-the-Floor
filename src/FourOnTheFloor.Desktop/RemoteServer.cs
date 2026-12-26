@@ -154,16 +154,19 @@ public sealed class RemoteServer : IDisposable
         });
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         Interlocked.Increment(ref _players);
+        var visit = remote.Arrive();
         try
         {
             var showing = Show(remote, socket, leaving.Token);
-            var hearing = Hear(remote, socket, leaving.Token);
+            var hearing = Hear(remote, visit, socket, leaving.Token);
             await Task.WhenAny(showing, hearing);
             leaving.Cancel();
             await Task.WhenAll(showing, hearing);
         }
         finally
         {
+            // Or a phone that drops off the Wi-Fi in the middle of an effect would leave it on.
+            remote.Leave(visit);
             Interlocked.Decrement(ref _players);
         }
     }
@@ -181,14 +184,14 @@ public sealed class RemoteServer : IDisposable
         }
     }
 
-    private static async Task Hear(Remote remote, WebSocket socket, CancellationToken leaving)
+    private static async Task Hear(Remote remote, int visit, WebSocket socket, CancellationToken leaving)
     {
         var bytes = new byte[64]; // Longer than anything the page sends.
         while (true)
         {
             var message = await socket.ReceiveAsync(bytes.AsMemory(), leaving);
             if (message.MessageType != WebSocketMessageType.Text || !message.EndOfMessage) return;
-            remote.Handle(Encoding.UTF8.GetString(bytes, 0, message.Count));
+            remote.Handle(Encoding.UTF8.GetString(bytes, 0, message.Count), visit);
         }
     }
 

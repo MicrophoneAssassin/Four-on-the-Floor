@@ -39,7 +39,8 @@ internal sealed class TalkBox(int sampleRate)
         (_velocity, _bite, _left) = (velocity, 1, samples);
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         _bite *= _decay;
         // Each chord starts further shut and opens, which is what makes it say "wow".
@@ -73,9 +74,9 @@ internal sealed class TalkBox(int sampleRate)
         var at = mouth * (First.Length - 1);
         var vowel = Math.Min((int)at, First.Length - 2);
         var share = at - vowel;
-        _first.Next(sum, Between(First), Ring);
-        _second.Next(sum, Between(Second), Ring);
-        _third.Next(sum, Between(Third), Ring);
+        _first.Next(sum, Between(First), Ring * squelch);
+        _second.Next(sum, Between(Second), Ring * squelch);
+        _third.Next(sum, Between(Third), Ring * squelch);
         // Higher ones are quieter in a saw, so they're turned up as the mouth opens.
         var voice = _first.Band + (0.5f + 1.6f * mouth) * _second.Band + (0.1f + 1.5f * mouth) * _third.Band;
         return MathF.Tanh(voice * 0.9f + 0.25f * sum) * _level * 0.45f;

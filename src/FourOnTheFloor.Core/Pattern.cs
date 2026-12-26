@@ -3,7 +3,7 @@ namespace FourOnTheFloor.Core;
 public enum Track { Kick, Clap, ClosedHat, OpenHat, Chord }
 
 /// <summary>
-/// One bar of 16 steps for each track, with its own tempo, swing, filter, pump, echo and reverb. It can be changed while it plays: every cell is a single number,
+/// One bar of 16 steps for each track, with its own tempo, swing, filter, squelch, pump, echo and reverb. It can be changed while it plays: every cell is a single number,
 /// so the audio thread reads it without waiting.
 /// </summary>
 public sealed class Pattern
@@ -26,6 +26,7 @@ public sealed class Pattern
     private int _bpm = Groovebox.DefaultBpm;
     private int _swing = Groovebox.Straight;
     private float _filterOpen = 1;
+    private int _squelch = Groovebox.DefaultSquelch;
     private int _pump = Groovebox.DefaultPump;
     private int _echo;
     private int _reverb;
@@ -64,6 +65,13 @@ public sealed class Pattern
     {
         get => Volatile.Read(ref _filterOpen);
         set => Volatile.Write(ref _filterOpen, Math.Clamp(value, 0, 1));
+    }
+
+    /// <summary>How much the filter whistles, in percent. <see cref="Groovebox.DefaultSquelch"/> is how each sound was made to be.</summary>
+    public int Squelch
+    {
+        get => Volatile.Read(ref _squelch);
+        set => Volatile.Write(ref _squelch, Math.Clamp(value, 0, 100));
     }
 
     /// <summary>How far each kick turns the chords down, in percent. 0 is off, 100 is down to silence.</summary>
@@ -140,7 +148,7 @@ public sealed class Pattern
     public void Become(Pattern other)
     {
         (Genre, Bpm, Swing) = (other.Genre, other.Bpm, other.Swing);
-        (FilterOpen, Pump, Echo, Reverb) = (other.FilterOpen, other.Pump, other.Echo, other.Reverb);
+        (FilterOpen, Squelch, Pump, Echo, Reverb) = (other.FilterOpen, other.Squelch, other.Pump, other.Echo, other.Reverb);
         foreach (var track in Enum.GetValues<Track>())
         {
             for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];

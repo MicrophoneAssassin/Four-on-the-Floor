@@ -13,11 +13,12 @@ internal sealed class LowPass(int sampleRate, float resonance = 1.1f)
     /// <summary>0 is nearly shut, 1 is fully open.</summary>
     public float Open { get; set; } = 1;
 
-    public float Next(float sample)
+    /// <param name="squelch">How many times its usual resonance to have.</param>
+    public float Next(float sample, float squelch = 1)
     {
         _open += (Open - _open) * _glide;
         // Even steps in pitch, which is how a sweep is heard.
-        return _filter.Next(sample, Lowest * MathF.Pow(Highest / Lowest, _open), resonance);
+        return _filter.Next(sample, Lowest * MathF.Pow(Highest / Lowest, _open), resonance * squelch);
     }
 }
 

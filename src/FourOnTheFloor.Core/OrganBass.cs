@@ -40,7 +40,8 @@ internal sealed class OrganBass(int sampleRate)
         _left = samples;
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -67,6 +68,6 @@ internal sealed class OrganBass(int sampleRate)
         var sum = 0f;
         foreach (var (times, level, more) in Drawbars) sum += (level + more * knock) * MathF.Sin(MathF.Tau * times * _phase);
         var cutoff = MathF.Min(9000, 100 * MathF.Pow(2, 6 * open + (0.6f + accent) * knock));
-        return MathF.Tanh(_filter.Next(sum, cutoff, 2) * 0.9f) * _level * (0.42f + 0.12f * accent);
+        return MathF.Tanh(_filter.Next(sum, cutoff, 2 * squelch) * 0.9f) * _level * (0.42f + 0.12f * accent);
     }
 }

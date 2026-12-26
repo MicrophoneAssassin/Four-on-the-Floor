@@ -62,6 +62,8 @@ public partial class MainWindow : Window
     private readonly Button[] _effects = new Button[EffectKeys.Length];
     private Button _stutter = null!;
     private Button _build = null!;
+    private Button _bigBuild = null!;
+    private readonly SquelchPad _squelch;
     private Button _back = null!;
     private Button _forward = null!;
     private const int LongestChain = 8;
@@ -78,6 +80,8 @@ public partial class MainWindow : Window
         (_speakers, _session, _box) = (speakers, session, session.Box);
         InitializeComponent();
         Output.Text = speakers.IsBluetooth ? $"{speakers.Name}  (Bluetooth: sound comes late)" : speakers.Name;
+        SquelchPlace.Child = _squelch = new(_box) { ToolTip = "Drag right to open the filter, up for more squelch. The wheel changes squelch. Keys: + and - for the filter, ; and ' for squelch" };
+        AutomationProperties.SetName(_squelch, "Squelch pad");
         AddGenres();
         AddSlots();
         AddSteps();
@@ -93,6 +97,7 @@ public partial class MainWindow : Window
         {
             _box.HoldStutter(Hand.Keys, false);
             _box.HoldBuild(Hand.Keys, false);
+            _box.HoldBigBuild(Hand.Keys, false);
             foreach (var (_, effect, _) in EffectKeys) _box.HoldEffect(effect, Hand.Keys, false);
         };
     }
@@ -246,6 +251,8 @@ public partial class MainWindow : Window
         _stutter.ToolTip = "Hold to repeat a slice of the sound (T)";
         _build = Held(Party, "Build up", down => _box.HoldBuild(Hand.Window, down));
         _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
+        _bigBuild = Held(Party, "Big drop", down => _box.HoldBigBuild(Hand.Window, down));
+        _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go for a beat of silence, then the drop. Or click once to start and again to drop. (F5)";
         var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
         surprise.ToolTip = "New drum and chord steps for this pattern. Back returns to the old ones. (E)";
         _back = Add(Party, "◀ Back", "Back", _session.Back);
@@ -351,11 +358,20 @@ public partial class MainWindow : Window
         var build = _box.Build;
         ((TextBlock)_build.Content).Text = build switch
         {
-            BuildState.Building => $"Building {_box.BuildLevel * 100:0}%: let go or press again to DROP  (Y)",
-            BuildState.Dropping => "Here comes the drop...",
+            BuildState.Building when !_box.IsBigBuild => $"DROP IT!  {_box.BuildLevel * 100:0}%",
+            BuildState.Dropping when !_box.IsBigBuild => "Here it comes...",
             _ => "Build up  (Y)",
         };
-        Shine(_build, build != BuildState.Off, build == BuildState.Dropping ? Light : Accent);
+        ((TextBlock)_bigBuild.Content).Text = build switch
+        {
+            BuildState.Building when _box.IsBigBuild => $"DROP IT!  {_box.BuildLevel * 100:0}%",
+            BuildState.Dropping when _box.IsBigBuild => _box.IsSilence ? "..." : "Here it comes...",
+            _ => "Big drop  (F5)",
+        };
+        var buildColor = build == BuildState.Dropping ? Light : Accent;
+        Shine(_build, build != BuildState.Off && !_box.IsBigBuild, buildColor);
+        Shine(_bigBuild, build != BuildState.Off && _box.IsBigBuild, buildColor);
+        _squelch.Refresh();
 
         // Also shows a chord from the MIDI keyboard that has no button here.
         var chord = _box.LastChord;
@@ -468,6 +484,8 @@ public partial class MainWindow : Window
         else _session.StopInviting();
     }
 
+    private void SaveJamClicked(object sender, RoutedEventArgs e) => _session.SaveJam();
+
     private void SkipClicked(object sender, RoutedEventArgs e) => _session.SkipSetupStep();
 
     private void AgainClicked(object sender, RoutedEventArgs e) => _session.SetUpAgain();
@@ -486,6 +504,7 @@ public partial class MainWindow : Window
         // Even with Ctrl or Alt down by now, or the effect would stay on.
         if (e.Key == Key.T) _box.HoldStutter(Hand.Keys, false);
         if (e.Key == Key.Y) _box.HoldBuild(Hand.Keys, false);
+        if (e.Key == Key.F5) _box.HoldBigBuild(Hand.Keys, false);
         foreach (var (key, effect, _) in EffectKeys)
             if (e.Key == key) _box.HoldEffect(effect, Hand.Keys, false);
     }
@@ -522,6 +541,8 @@ public partial class MainWindow : Window
             Key.X => _session.Forward,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
+            Key.F5 => () => _box.HoldBigBuild(Hand.Keys, true),
+            Key.F6 => _session.SaveJam,
             Key.Enter => ToggleStep,
             Key.W => ChangeFeel,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,
@@ -552,6 +573,8 @@ public partial class MainWindow : Window
             {
                 case '+' or '=': _box.FilterOpen += 0.05f; break;
                 case '-': _box.FilterOpen -= 0.05f; break;
+                case '\'' or '"': _box.Squelch += 5; break;
+                case ';' or ':': _box.Squelch -= 5; break;
                 case ']': _box.Bpm++; break;
                 case '[': _box.Bpm--; break;
                 case '}': _box.Swing++; break;

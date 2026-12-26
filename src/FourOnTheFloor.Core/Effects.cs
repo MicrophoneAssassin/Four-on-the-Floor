@@ -158,10 +158,12 @@ public enum BuildState { Off, Building, Dropping }
 /// <summary>
 /// The build-up and its drop: over two bars a high-pass filter sweeps up, taking the bass away, while hiss rises.
 /// The drop takes all of it off at once with a crash. The groovebox decides when, so it lands on the beat.
+/// A big one is the same idea over four bars, with a snare roll, a beat of silence before the drop, and a drop that's
+/// bigger the longer it built.
 /// </summary>
 internal sealed class BuildUp(int sampleRate)
 {
-    private const float Beats = 8;
+    private const float Beats = 8, BigBeats = 16;
     private const float CrashLength = 1.5f;
 
     private readonly Noise _noise = new();
@@ -178,15 +180,29 @@ internal sealed class BuildUp(int sampleRate)
     private Hand _holder;
     private bool _held;
     private float _crashTime = CrashLength;
+    private float _crashLoudness = 0.25f;
+    private volatile bool _big;
+    private volatile bool _pausing;
 
     public BuildState State => _state;
 
+    /// <summary>Whether the build going on now is a big one.</summary>
+    public bool IsBig => _big;
+
+    /// <summary>Whether it's in the beat of silence before a big drop.</summary>
+    public bool Pausing => _pausing;
+
+    /// <summary>How many snare hits the roll has in each beat now: 0 when there's no roll.</summary>
+    public int RollsPerBeat => !_big || _state == BuildState.Off || _pausing ? 0 : _beatsBuilt < 4 ? 1 : _beatsBuilt < 8 ? 2 : _beatsBuilt < 12 ? 4 : 8;
+
     public float Level => Volatile.Read(ref _level);
 
-    public void Press(Hand hand)
+    /// <param name="big">Which kind to start. Either kind of press ends the one going on.</param>
+    public void Press(Hand hand, bool big = false)
     {
         if (_state == BuildState.Off)
         {
+            _big = big;
             (_holder, _held, _beatsBuilt) = (hand, true, 0);
             _state = BuildState.Building;
         }
@@ -204,16 +220,21 @@ internal sealed class BuildUp(int sampleRate)
         if (_state == BuildState.Building && _beatsBuilt >= 1) _state = BuildState.Dropping;
     }
 
-    public void Drop()
+    public void Pause() => _pausing = true;
+
+    /// <summary>Returns how big the drop is: 0 for the usual one, or up to 1 for a big one, by how long it built.</summary>
+    public float Drop()
     {
+        var size = _big ? Math.Clamp(_beatsBuilt / BigBeats, 0.25f, 1) : 0;
         Cancel();
-        _crashTime = 0;
+        (_crashTime, _crashLoudness) = (0, 0.25f * (1 + 0.6f * size));
+        return size;
     }
 
     /// <summary>Ends it without a drop.</summary>
     public void Cancel()
     {
-        _held = false;
+        _held = _big = _pausing = false;
         _state = BuildState.Off;
         Volatile.Write(ref _level, 0);
     }
@@ -224,7 +245,7 @@ internal sealed class BuildUp(int sampleRate)
         if (_state != BuildState.Off)
         {
             _beatsBuilt += bpm / 60f / sampleRate;
-            Volatile.Write(ref _level, MathF.Min(1, _beatsBuilt / Beats));
+            Volatile.Write(ref _level, MathF.Min(1, _beatsBuilt / (_big ? BigBeats : Beats)));
         }
         var loud = _rise.Next(0.25f * _level * _level);
         if (loud == 0) return 0;
@@ -252,7 +273,30 @@ internal sealed class BuildUp(int sampleRate)
         var level = MathF.Exp(-_crashTime / 0.4f) * MathF.Min(1, _crashTime / 0.002f) * MathF.Min(1, (CrashLength - _crashTime) / 0.1f);
         _cymbal.Next(_splash.Next(), 4000, 0.7f);
         _crashTime += 1f / sampleRate;
-        return _cymbal.High * level * 0.25f;
+        return _cymbal.High * level * _crashLoudness;
+    }
+}
+
+/// <summary>The deep boom under a big drop: a low tone that falls below the kick and dies away.</summary>
+internal sealed class Boom(int sampleRate)
+{
+    private const float Length = 1.6f;
+
+    private float _time = Length;
+    private float _phase;
+    private float _size;
+
+    /// <param name="size">From 0 to 1.</param>
+    public void Hit(float size) => (_time, _phase, _size) = (0, 0, size);
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var level = MathF.Exp(-_time / 0.45f) * MathF.Min(1, _time / 0.004f) * MathF.Min(1, (Length - _time) / 0.1f);
+        _phase += (38 + 80 * MathF.Exp(-_time / 0.15f)) / sampleRate;
+        if (_phase >= 1) _phase -= 1;
+        _time += 1f / sampleRate;
+        return 0.7f * _size * level * MathF.Sin(MathF.Tau * _phase);
     }
 }
 

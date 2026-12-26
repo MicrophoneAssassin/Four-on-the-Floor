@@ -2,11 +2,14 @@ using System.Collections.Concurrent;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Who is holding a party effect, so one player letting go doesn't end another's.</summary>
+/// <summary>
+/// Who is holding a party effect, so one player letting go doesn't end another's. Every number from <see cref="Phone"/>
+/// up to <see cref="Groovebox.MostHands"/> is a phone, so each can have its own.
+/// </summary>
 public enum Hand { Window, Keys, Midi, Phone }
 
 /// <summary>The settings a knob can change.</summary>
-public enum Setting { Bpm, Swing, FilterOpen, Pump, Echo, Reverb }
+public enum Setting { Bpm, Swing, FilterOpen, Pump, Echo, Reverb, Squelch }
 
 /// <summary>
 /// Makes all the sound. Anything can ask for a sound from any thread; one audio thread calls <see cref="Read"/>,
@@ -21,6 +24,11 @@ public sealed class Groovebox
 
     public const int DefaultPump = 50;
 
+    public const int DefaultSquelch = 50;
+
+    /// <summary>How many <see cref="Hand"/>s can be told apart.</summary>
+    public const int MostHands = 32;
+
     /// <summary>
     /// How long after a beat, in seconds, letting go of the build-up still counts as on it. Shorter than a sixteenth
     /// note at the fastest tempo.
@@ -30,7 +38,13 @@ public sealed class Groovebox
     /// <summary>How long a bass note from the keys is held, in seconds. Nothing says when a key is let go.</summary>
     private const double KeyHeld = 0.2;
 
-    private enum Kind { Kick, Loop, Chord, Build, Stutter, Effect }
+    /// <summary>How long the lead stays different after the biggest drop, in steps.</summary>
+    private const int LongestTwist = 2 * Pattern.Steps;
+
+    /// <summary>The ways a big drop can change the bass line for a while.</summary>
+    private enum Twist { OctaveJumps, Threes, Rolling }
+
+    private enum Kind { Kick, Loop, Chord, Build, BigBuild, Stutter, Effect }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default);
 
@@ -58,6 +72,10 @@ public sealed class Groovebox
     private readonly Reverb _reverbing;
     private readonly LowPass _filter;
     private readonly BuildUp _build;
+    private readonly Clap _roll;
+    private readonly Boom _boom;
+    private readonly Fade _silence;
+    private readonly Glide _squelching;
     private readonly Stutter _stutter;
     private readonly Holding[] _effects = [.. Effects.All.Select(_ => new Holding())];
     private readonly TapeStop _tapeStop;
@@ -77,6 +95,15 @@ public sealed class Groovebox
     private Pattern _pattern;
     private Chain? _chain;
     private int _lastChord = 57;
+    private double _untilRoll; // Samples until the snare that falls between two steps, if there is one.
+    private Twist _twist;
+    private int _twistLeft; // Steps left of it.
+    private int _twistNote; // The last bass note, for filling gaps.
+    private float _burst; // How far a big drop has thrown the filter open. It settles back to the knob.
+    private float _burstStep;
+    private int _drops;
+    private int _kicks;
+    private float _dropSize;
 
     /// <param name="pattern">What the loop plays. Left out, it's a kick on every beat.</param>
     public Groovebox(int sampleRate, Pattern? pattern = null)
@@ -105,6 +132,10 @@ public sealed class Groovebox
         _reverbing = new(sampleRate);
         _filter = new(sampleRate);
         _build = new(sampleRate);
+        _roll = new(sampleRate);
+        _boom = new(sampleRate);
+        _silence = new(sampleRate, 0.004f);
+        _squelching = new(sampleRate, 0.015f);
         _stutter = new(sampleRate, SlowestBpm);
         _tapeStop = new(sampleRate, SlowestBpm);
         _echoOut = new(sampleRate, SlowestBpm);
@@ -222,12 +253,26 @@ public sealed class Groovebox
         set => Change(Setting.FilterOpen, pattern => pattern.FilterOpen = value);
     }
 
+    /// <summary>The <see cref="Pattern"/>'s squelch: how much the filter over the chord row whistles.</summary>
+    public int Squelch
+    {
+        get => Holding(Setting.Squelch).Squelch;
+        set => Change(Setting.Squelch, pattern => pattern.Squelch = value);
+    }
+
     /// <summary>
     /// Press or let go of the build-up: the sound thins out, and noise and reverb rise. Hold it for a beat or more and
     /// letting go drops on the next beat, or straight away if a beat has only just gone. A quick tap leaves it building until it's pressed again. When the loop is
     /// stopped, the drop is straight away. It never changes the <see cref="Pattern"/>.
     /// </summary>
     public void HoldBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.Build, (int)hand, down ? 1 : 0));
+
+    /// <summary>
+    /// The same for a big one. It builds over four bars with a snare roll that speeds up. Letting go gives a beat of
+    /// silence from the next beat, then the drop: a boom, the filter thrown open, and the bass line changed for up to
+    /// two bars, all bigger the longer it was held. Only one build-up goes on at a time, so pressing either drops it.
+    /// </summary>
+    public void HoldBigBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.BigBuild, (int)hand, down ? 1 : 0));
 
     /// <summary>
     /// Press or let go of the stutter: repeats a sixteenth note of the whole sound while held, starting on the next
@@ -246,6 +291,21 @@ public sealed class Groovebox
     public bool IsOn(Effect effect) => (Volatile.Read(ref _effectsOn) & 1 << (int)effect) != 0;
 
     public BuildState Build => _build.State;
+
+    /// <summary>Whether the build-up going on is a big one.</summary>
+    public bool IsBigBuild => _build.IsBig;
+
+    /// <summary>Whether it's the beat of silence before a big drop.</summary>
+    public bool IsSilence => _build.Pausing;
+
+    /// <summary>How many drops there have been, so a screen can tell when there's a new one.</summary>
+    public int Drops => Volatile.Read(ref _drops);
+
+    /// <summary>How big the latest drop was: 0 for the usual one, up to 1 for a big one.</summary>
+    public float DropSize => Volatile.Read(ref _dropSize);
+
+    /// <summary>How many snares the roll has played, for tests.</summary>
+    internal int Rolls { get; private set; }
 
     /// <summary>How far the build-up has risen, from 0 to 1.</summary>
     public float BuildLevel => _build.Level;
@@ -287,16 +347,19 @@ public sealed class Groovebox
         var lead = Pattern.SoundOf(Track.Chord);
         var isOwn = lead.HasOwnFilter();
         var onlyChords = isOwn || Pattern.Genre.FiltersOnlyChords();
-        _filter.Open = onlyChords ? 1 : FilterOpen;
-        _chordFilter.Open = onlyChords && !isOwn ? FilterOpen : 1;
+        // Moved here instead of on the knob, so a big drop leaves the pattern as it was.
+        var open = FilterOpen + (1 - FilterOpen) * _burst;
+        _burst = MathF.Max(0, _burst - _burstStep * (buffer.Length / channels));
+        _filter.Open = onlyChords ? 1 : open;
+        _chordFilter.Open = onlyChords && !isOwn ? open : 1;
         // The others are left alone, so a last note rings out as it was.
-        if (lead is Sound.Acid or Sound.SquareAcid) _acid.Open = FilterOpen;
-        if (lead == Sound.LoopedChord) _loop.Open = FilterOpen;
-        if (lead == Sound.RollingBass) _bass.Open = FilterOpen;
-        if (lead is Sound.FmBass or Sound.SubBass) _fm.Open = FilterOpen;
-        if (lead == Sound.OrganBass) _organBass.Open = FilterOpen;
-        if (lead == Sound.DiscoLoop) _disco.Open = FilterOpen;
-        if (lead == Sound.TalkBox) _talk.Open = FilterOpen;
+        if (lead is Sound.Acid or Sound.SquareAcid) _acid.Open = open;
+        if (lead == Sound.LoopedChord) _loop.Open = open;
+        if (lead == Sound.RollingBass) _bass.Open = open;
+        if (lead is Sound.FmBass or Sound.SubBass) _fm.Open = open;
+        if (lead == Sound.OrganBass) _organBass.Open = open;
+        if (lead == Sound.DiscoLoop) _disco.Open = open;
+        if (lead == Sound.TalkBox) _talk.Open = open;
 
         for (var i = 0; i + channels <= buffer.Length; i += channels)
         {
@@ -313,15 +376,19 @@ public sealed class Groovebox
 
             if (_lateLeft > 0) _lateLeft--;
 
-            var clap = 0.45f * _clap.Next();
+            if (_untilRoll > 0 && --_untilRoll <= 0 && _build.RollsPerBeat == 8) Roll();
+
+            var clap = 0.45f * _clap.Next() + 0.4f * _roll.Next();
+            // Even steps sound even this way. In the middle it's 1, which leaves each sound as it was made.
+            var squelch = MathF.Pow(3, _squelching.Next(Squelch / 50f - 1));
             var chords = 0f;
             foreach (var chord in _chords) chords += 0.5f * chord.Next();
             foreach (var organ in _organs) chords += 0.5f * organ.Next();
             foreach (var piano in _pianos) chords += 0.5f * piano.Next();
             foreach (var piano in _bigPianos) chords += 0.5f * piano.Next();
             foreach (var rave in _raves) chords += 0.5f * rave.Next();
-            chords = _chordFilter.Next(chords) + _acid.Next() + _loop.Next() + _bass.Next() + _fm.Next()
-                + _organBass.Next() + _disco.Next() + _talk.Next();
+            chords = _chordFilter.Next(chords, squelch) + _acid.Next(squelch) + _loop.Next(squelch) + _bass.Next(squelch) + _fm.Next(squelch)
+                + _organBass.Next(squelch) + _disco.Next(squelch) + _talk.Next(squelch);
             var echo = _echoing.Next(chords, Echo / 100f, Bpm);
             var riser = _build.Riser(Bpm);
             var reverb = _reverbing.Next(chords + echo + 0.5f * clap + riser, MathF.Max(Reverb / 100f, 0.9f * _build.Level));
@@ -330,7 +397,7 @@ public sealed class Groovebox
             var sound = 0.8f * _kick.Next() + clap + 0.25f * (_hat.Next() + _ride.Next() + _conga.Next())
                 + (chords + echo + reverb) * pumped;
             // The riser and crash skip the pattern's filter, so they're heard even when it's nearly shut.
-            sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash();
+            sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash() + _boom.Next();
             var beat = (float)(_samplesPerMinute / Bpm);
             sound = _crush.Next(sound, _effects[(int)Effect.Crush].IsOn, beat);
             sound = _jet.Next(sound, _effects[(int)Effect.Jet].IsOn, beat);
@@ -338,6 +405,7 @@ public sealed class Groovebox
             // Rounds off peaks instead of clipping them.
             sound = _stutter.Next(MathF.Tanh(sound), _stutterHands != 0);
             sound = _tapeStop.Next(sound, _effects[(int)Effect.TapeStop].IsOn, beat);
+            sound *= 1 - _silence.Next(_build.Pausing);
 
             var frame = buffer.Slice(i, channels);
             frame.Clear();
@@ -365,15 +433,18 @@ public sealed class Groovebox
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
                 BringTheBeatBack();
                 if (!_looping) _build.Cancel();
+                (_untilRoll, _twistLeft, _twistNote, _burst) = (0, 0, 0, 0);
                 break;
             case Kind.Chord:
                 Play(Pattern.SoundOf(Track.Chord), request.Note, request.Amount, request.Amount > 0.9f, _samplesPerMinute / 60 * KeyHeld);
                 break;
-            case Kind.Build:
-                if (request.Amount > 0) _build.Press((Hand)request.Note);
+            case Kind.Build or Kind.BigBuild:
+                if (request.Amount > 0) _build.Press((Hand)request.Note, request.Kind == Kind.BigBuild);
                 else _build.Release((Hand)request.Note);
                 // With no beat to wait for, or one only just missed, it drops now.
-                if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
+                if (_build.State != BuildState.Dropping) break;
+                if (!_looping) Drop();
+                else if (_lateLeft > 0 && !_build.Pausing) DropOrPause();
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
@@ -400,9 +471,27 @@ public sealed class Groovebox
 
     private void StartStutter() => _stutter.Start((int)(_samplesPerMinute / Bpm / 4));
 
+    /// <summary>Drops, or starts the beat of silence that a big drop has first.</summary>
+    private void DropOrPause()
+    {
+        if (_build.IsBig && !_build.Pausing) _build.Pause();
+        else Drop();
+    }
+
     private void Drop()
     {
-        _build.Drop();
+        var size = _build.Drop();
+        if (size > 0)
+        {
+            _boom.Hit(size);
+            // Never the same change twice running.
+            _twist = (Twist)(((int)_twist + 1 + _kicks % 2) % 3);
+            _twistLeft = (int)(LongestTwist * size);
+            _burst = size;
+            _burstStep = (float)(size / (_twistLeft * _samplesPerMinute / Bpm / 4));
+        }
+        Volatile.Write(ref _dropSize, size);
+        Volatile.Write(ref _drops, _drops + 1);
         BringTheBeatBack(); // Or the drop would be hidden.
         KickAndPump(1);
     }
@@ -432,9 +521,12 @@ public sealed class Groovebox
         if (step % 4 == 0)
         {
             _lateLeft = (int)(_samplesPerMinute / 60 * LateDrop);
-            if (_build.State == BuildState.Dropping) Drop();
+            if (_build.State == BuildState.Dropping) DropOrPause();
             foreach (var effect in _effects) effect.Beat();
         }
+        var rolls = _build.RollsPerBeat;
+        if (rolls > 0 && step % Math.Max(1, 4 / rolls) == 0) Roll();
+        if (rolls == 8) _untilRoll = length / 2;
         // Eighth notes, where a house beat has a kick or a hat worth repeating.
         if (step % 2 == 0 && _stutter.Armed) StartStutter();
         if (Has(Track.Kick)) KickAndPump(1);
@@ -446,9 +538,14 @@ public sealed class Groovebox
             if (closed == Sound.Conga) _conga.Hit(closed, 1);
             else if (!Has(Track.OpenHat)) _hat.Hit(closed, 1);
         }
-        if (Has(Track.Chord))
+        var value = pattern.IsMuted(Track.Chord) ? 0 : pattern[Track.Chord, step];
+        if (_twistLeft > 0)
         {
-            var value = pattern[Track.Chord, step];
+            _twistLeft--;
+            if (pattern.SoundOf(Track.Chord).IsBass() && !pattern.IsMuted(Track.Chord)) value = Twisted(value, step);
+        }
+        if (value != 0)
+        {
             var note = Pattern.NoteOf(value);
             // A slide lasts a little into the next step, so the note there finds it still held.
             var lead = pattern.SoundOf(Track.Chord);
@@ -460,8 +557,32 @@ public sealed class Groovebox
         bool Has(Track track) => pattern[track, step] != 0 && !pattern.IsMuted(track);
     }
 
+    /// <summary>What a big drop makes of a step of the bass line. The pattern itself stays as it was.</summary>
+    private int Twisted(int value, int step)
+    {
+        if (value != 0) _twistNote = Pattern.NoteOf(value);
+        switch (_twist)
+        {
+            case Twist.OctaveJumps when step % 4 == 2: return Up(value);
+            case Twist.Threes when step % 3 == 0: return Up(value) is var up and not 0 ? up | Pattern.Accent : 0;
+            // Fills the gaps with the note before, up an octave.
+            case Twist.Rolling when value == 0 && _twistNote != 0: return Up(_twistNote);
+            default: return value;
+        }
+
+        static int Up(int value) => value != 0 && Pattern.NoteOf(value) <= 127 - 12 ? value + 12 : value;
+    }
+
+    /// <summary>One snare of the roll, louder as the build goes on.</summary>
+    private void Roll()
+    {
+        Rolls++;
+        _roll.Hit(Sound.Snare, 0.35f + 0.65f * _build.Level);
+    }
+
     private void KickAndPump(float velocity)
     {
+        _kicks++;
         _kick.Hit(Pattern.SoundOf(Track.Kick), velocity);
         _pumping.Hit(velocity);
     }

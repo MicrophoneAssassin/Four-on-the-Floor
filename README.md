@@ -27,7 +27,7 @@ The buttons at the top switch genre. Each has its own 8 patterns, ready to go wi
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
 - **90s house:** bright pianos in major chords, a bouncing organ bass, congas and lots of swing, from 119 to 128 BPM.
 
-All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter knob moves only the bottom row of the grid, so the drums keep going.
+All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 
 There used to be a fifth genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. 90s and French beats you hadn't edited are replaced by the new ones; edited ones keep their steps and sounds.
 
@@ -53,12 +53,15 @@ Click Play, and change the patterns while they play:
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
+- **Squelch pad:** the big square plays the filter. Drag right to open it and up to make it scream; the mouse wheel changes the squelch too. On the dashed line each sound is as it was made. FM bass and Sub bass get grittier instead of whistling.
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
+- **Big drop:** a separate, bigger build-up. Hold it for up to four bars while a snare roll speeds up. Let go for a beat of silence, then the drop: a deep boom, the filter thrown open and, on a bass, a changed line for up to two bars. The longer you hold it, the bigger it is. Or click once to start it and again to drop.
 - **Tape stop:** hold it and everything slows to a stop over one beat, like a record with the power cut. Let go and the beat comes back on the next beat.
 - **Echo out:** hold it and the beat cuts out while its last moments echo away. Let go and it comes back on the next beat.
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.
 - **Crush:** hold it and the sound breaks up like an old games console, getting worse over a bar. Let go and it's clean at once.
+- **Save that!:** keeps up to the last 5 minutes as a WAV file in `Documents\Four on the Floor\Jams`, even though you weren't recording. Pauses are shortened to 2 seconds.
 - **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
 - **Bottom row:** plays chords, or single notes for a bass. Big piano plays major chords, Disco loop minor 7ths, Talk box and Rave stab minor chords, and the rest minor 9ths.
 
@@ -82,6 +85,9 @@ Everything has a key too:
 | F1 to F4 | Tape stop, Echo out, Jet sweep and Crush, while held. Some laptops need Fn held too |
 | E | In the window: Surprise me |
 | Z and X | In the window: Back and Forward through a pattern's earlier steps |
+| F5 | In the window: Big drop. Works like Y |
+| F6 | In the window: Save that! |
+| ; and ' | In the window: less or more squelch |
 | + and - | Open or close the filter |
 | , and . | Go to the previous or next of the genre's 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
@@ -97,7 +103,7 @@ To make a longer tune, click "Chain", click up to 8 pattern numbers in order (re
 
 While a chain plays, turning a knob (in the window, on a phone or on the MPK Mini) changes that setting for every pattern in the chain, and isn't saved. When the chain stops, each pattern has its own settings back. Clear, Clear row and Paste are off until then, because the pattern changes every bar. Steps, row on/off and "Surprise me" still change whichever pattern is showing.
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back after Surprise me, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y and F1 to F4 each switch on with one press and off with the next.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back after Surprise me, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y and F1 to F4 each switch on with one press and off with the next.
 
 To use a different file, add `-- --patterns <file>` to the end of the command.
 
@@ -124,7 +130,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter, build up, the four effects, and changing accents and slides are not on the page.
+The page plays chords and kicks, turns rows on and off, moves the filter, squelch, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. It has its own squelch pad to play with a thumb, and Stutter, Build up, Big drop and the four effects to hold. Changing accents and slides, and Save that!, are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 

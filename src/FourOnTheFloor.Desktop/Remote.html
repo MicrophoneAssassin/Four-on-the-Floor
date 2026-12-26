@@ -39,6 +39,12 @@
   #steps button:nth-child(4n+1):not(.on) { background: #383C4B; }
   #steps button.now { background: #5A5F75; }
   #steps button.on.now { background: var(--text); }
+  #squelch-pad { position: relative; height: min(70vw, 320px); border-radius: 8px; overflow: hidden; touch-action: none; cursor: crosshair;
+    background: linear-gradient(to top right, #23202F, #5B3FA8 60%, #FF7A45); -webkit-touch-callout: none; }
+  #squelch-pad i { position: absolute; width: 34px; height: 34px; margin: -17px; border: 3px solid #fff; border-radius: 50%;
+    background: #ffffff55; pointer-events: none; }
+  #squelch-pad span { position: absolute; font-size: 12px; opacity: .75; pointer-events: none; }
+  #party button { touch-action: none; -webkit-touch-callout: none; }
   label { display: grid; grid-template-columns: 62px 1fr 62px; align-items: center; min-height: 42px; }
   output { text-align: right; }
   input { width: 100%; height: 36px; accent-color: var(--accent); touch-action: pan-y; }
@@ -47,6 +53,11 @@
 </head>
 <body class="away">
 <header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
+<section><h2>Squelch pad: drag it around while the beat plays</h2>
+  <!-- The Filter and Squelch sliders do the same from a keyboard or screen reader. -->
+  <div id="squelch-pad" aria-hidden="true"><span style="left:10px;top:8px">▲ More squelch</span><span style="right:10px;bottom:8px">Filter open ▶</span><i></i></div></section>
+<section><h2>Hold these. For a build, let go to drop, or tap to start and tap again to drop</h2>
+  <div id="party" class="grid" style="grid-template-columns:repeat(6,1fr)"></div></section>
 <section><h2 id="about"></h2>
   <div id="genres" class="grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px"></div>
   <div id="slots" class="grid" style="grid-template-columns:repeat(8,1fr)"></div>
@@ -128,6 +139,90 @@ function onPress(button, press) {
   button.addEventListener("click", e => { if (e.detail === 0) press(); });
 }
 
+// For effects that last while held, by any finger or key. Whatever takes the finger away counts as letting go.
+const held = [];
+function addHeld(words, message, span) {
+  const button = add("party", words, null, null, () => {});
+  const by = new Set();
+  button.style.gridColumn = "span " + span;
+  const down = who => { if (!by.size) send(message + " 1"); by.add(who); };
+  const up = who => { if (by.delete(who) && !by.size) send(message + " 0"); };
+  button.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    button.setPointerCapture(e.pointerId);
+    down(e.pointerId);
+  });
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(end, e => up(e.pointerId));
+  button.addEventListener("keydown", e => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (!e.repeat) down(e.key);
+  });
+  button.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); up(e.key); } });
+  button.addEventListener("blur", () => { up(" "); up("Enter"); });
+  button.addEventListener("contextmenu", e => e.preventDefault());
+  held.push(() => { if (by.size) { by.clear(); send(message + " 0"); } });
+  return button;
+}
+const letGo = () => held.forEach(release => release());
+addEventListener("blur", letGo);
+addEventListener("pagehide", letGo);
+document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+
+const build = addHeld("Build up", "build", 3), big = addHeld("Big drop", "big", 3);
+const stutter = addHeld("Stutter", "stutter", 2);
+// In the app's own order.
+const effects = ["Tape stop", "Echo out", "Jet sweep", "Crush"].map((name, i) => addHeld(name, "effect " + i, i < 2 ? 2 : 3));
+
+function drawBuild(button, name, mine) {
+  press(button, mine && state.build > 0);
+  button.textContent = !mine || !state.build ? name : state.build === 1 ? `${state.level}%: let go or tap to DROP` : "Here it comes…";
+}
+
+const squelchPad = $("squelch-pad"), dot = squelchPad.querySelector("i");
+let finger = null, padAt = 0, padWanted = null, padFrame = 0;
+const showDot = (x, y) => { dot.style.left = x + "%"; dot.style.top = 100 - y + "%"; };
+// Once a frame at most, however fast the finger moves.
+function sendPad() {
+  cancelAnimationFrame(padFrame);
+  padFrame = 0;
+  if (!padWanted || !state) return;
+  const [x, y] = padWanted, slot = state.chained ? -1 : state.slot;
+  padWanted = null;
+  send(`filter ${slot} ${x}`);
+  send(`squelch ${slot} ${y}`);
+}
+function movePad(e) {
+  if (e.pointerId !== finger) return;
+  const box = squelchPad.getBoundingClientRect();
+  const share = (at, size) => Math.round(100 * Math.min(1, Math.max(0, at / size)));
+  padWanted = [share(e.clientX - box.left, box.width), share(box.bottom - e.clientY, box.height)];
+  padAt = Date.now();
+  showDot(...padWanted);
+  padFrame ||= requestAnimationFrame(sendPad);
+}
+squelchPad.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || finger !== null) return;
+  finger = e.pointerId;
+  squelchPad.setPointerCapture(finger);
+  movePad(e);
+});
+squelchPad.addEventListener("pointermove", movePad);
+for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) squelchPad.addEventListener(end, e => {
+  if (e.pointerId !== finger) return;
+  sendPad();
+  finger = null;
+  padAt = Date.now();
+  draw();
+});
+squelchPad.addEventListener("contextmenu", e => e.preventDefault());
+// Leaves the dot under the finger, and for a moment after, so old news doesn't pull it back.
+function drawPad() {
+  if (finger !== null) return;
+  if (Date.now() - padAt < 300) return setTimeout(draw, 300);
+  showDot(state.filter, state.squelch);
+}
+
 onPress($("play"), () => send("play"));
 const slots = Array.from({ length: 8 }, (_, slot) => add("slots", slot + 1, () => go(state.slot - state.slot % 8 + slot)));
 const genreButtons = genres.map(([name, genre]) => add("genres", name, () => go(genre * 8 + state.slot % 8)));
@@ -149,7 +244,7 @@ const clear = addCareful("clear-row", () => `Clear ${rowName(row)} row`, () => `
 clear.button.id = "clear";
 
 // Name, lowest, highest, step and unit. Swing only has these steps to give.
-const sliders = [["Tempo", 100, 140, 1, " BPM"], ["Swing", 0, 100, 5, "%"], ["Filter"], ["Pump"], ["Echo"], ["Reverb"]]
+const sliders = [["Tempo", 100, 140, 1, " BPM"], ["Swing", 0, 100, 5, "%"], ["Filter"], ["Squelch"], ["Pump"], ["Echo"], ["Reverb"]]
   .map(([name, min = 0, max = 100, step = 1, unit = "%"]) => {
   const key = name.toLowerCase(), label = document.createElement("label");
   const input = Object.assign(document.createElement("input"), { type: "range", min, max, step });
@@ -211,6 +306,11 @@ function draw() {
     button.setAttribute("aria-label", `${rowName(row)} step ${step + 1}`);
   });
   sliders.forEach(show => show());
+  drawPad();
+  drawBuild(build, "Build up", !state.big);
+  drawBuild(big, "Big drop", state.big);
+  press(stutter, state.stuttering);
+  effects.forEach((button, i) => press(button, state.effects[i]));
 }
 
 function press(button, on) {
@@ -223,6 +323,7 @@ function connect() {
   socket.onopen = () => { $("status").textContent = ""; document.body.classList.remove("away"); };
   socket.onmessage = e => { state = JSON.parse(e.data); draw(); };
   socket.onclose = () => {
+    letGo();
     $("status").textContent = "Reconnecting…";
     document.body.classList.add("away");
     setTimeout(connect, 1000);

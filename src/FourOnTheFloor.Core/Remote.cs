@@ -12,6 +12,17 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
 {
     private const int WholeChain = -1;
 
+    // What a page can hold down. The effects come after these, in their own order.
+    private const int Stutter = 0, Build = 1, BigBuild = 2, FirstEffect = 3;
+
+    private static int _handsGiven = -1;
+
+    // Each page has a hand of its own, so one letting go doesn't end what another holds.
+    private readonly Hand _hand = NextHand();
+    private readonly Lock _holding = new();
+    private int _held; // One bit for each thing held down.
+    private int _visit;
+
     // Kept apart from the window's copy and other phones', so players don't replace each other's.
     private Pattern? _copied;
 
@@ -43,6 +54,10 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("sound", [var slot, var track, var sound]) when IsSlot(slot) && IsTrack(track) && ((Sound)sound).Fits((Track)track):
                 deck[slot].Choose((Track)track, (Sound)sound);
                 break;
+            case ("stutter", [(0 or 1) and var down]): Hold(Stutter, down == 1); break;
+            case ("build", [(0 or 1) and var down]): Hold(Build, down == 1); break;
+            case ("big", [(0 or 1) and var down]): Hold(BigBuild, down == 1); break;
+            case ("effect", [>= 0 and var effect, (0 or 1) and var down]) when effect < Effects.All.Length: Hold(FirstEffect + effect, down == 1); break;
             case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord); break;
             case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(deck[slot]);
             case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(deck[slot]);
@@ -52,6 +67,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
                 var swing = Groovebox.Straight + (Math.Clamp(percent, 0, 100) * (Groovebox.MostSwing - Groovebox.Straight) + 50) / 100;
                 return Change(slot, Setting.Swing, pattern => pattern.Swing = swing);
             case ("filter", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.FilterOpen, pattern => pattern.FilterOpen = percent / 100f);
+            case ("squelch", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Squelch, pattern => pattern.Squelch = percent);
             case ("pump", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Pump, pattern => pattern.Pump = percent);
             case ("echo", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Echo, pattern => pattern.Echo = percent);
             case ("reverb", [var slot, var percent]) when IsSlotOrChain(slot): return Change(slot, Setting.Reverb, pattern => pattern.Reverb = percent);
@@ -59,6 +75,59 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
         }
         return true;
     }
+
+    /// <summary>
+    /// Call when the page connects. Lets go of anything still held from before, since the page starts with nothing held.
+    /// Returns a number for this visit.
+    /// </summary>
+    public int Arrive()
+    {
+        lock (_holding)
+        {
+            LetGo();
+            return ++_visit;
+        }
+    }
+
+    /// <summary>Does what a message asks, unless the page has connected again since that visit.</summary>
+    public bool Handle(string message, int visit)
+    {
+        lock (_holding) return visit == _visit && Handle(message);
+    }
+
+    /// <summary>Call when the page is gone, or what it held would never end. Does nothing if it has already connected again.</summary>
+    public void Leave(int visit)
+    {
+        lock (_holding)
+            if (visit == _visit) LetGo();
+    }
+
+    /// <summary>Lets go of everything this page holds down.</summary>
+    public void LetGo()
+    {
+        for (var what = 0; what < FirstEffect + Effects.All.Length; what++) Hold(what, false);
+    }
+
+    private void Hold(int what, bool down)
+    {
+        lock (_holding)
+        {
+            // Said twice, it counts once: a second press of a build-up would drop it.
+            if ((_held & 1 << what) != 0 == down) return;
+            _held ^= 1 << what;
+            switch (what)
+            {
+                case Stutter: box.HoldStutter(_hand, down); break;
+                case Build: box.HoldBuild(_hand, down); break;
+                case BigBuild: box.HoldBigBuild(_hand, down); break;
+                default: box.HoldEffect((Effect)(what - FirstEffect), _hand, down); break;
+            }
+        }
+    }
+
+    /// <summary>Goes round once there have been more pages than hands.</summary>
+    private static Hand NextHand() =>
+        Hand.Phone + (int)((uint)Interlocked.Increment(ref _handsGiven) % (Groovebox.MostHands - (int)Hand.Phone));
 
     /// <summary>Everything the page shows, as JSON.</summary>
     public string Describe()
@@ -84,6 +153,13 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             tempo = box.Bpm,
             swing = box.SwingPercent,
             filter = (int)MathF.Round(box.FilterOpen * 100),
+            squelch = box.Squelch,
+            stuttering = box.Stuttering,
+            build = (int)box.Build,
+            big = box.IsBigBuild,
+            // In steps, so a build-up doesn't send every phone a message for each tiny rise.
+            level = (int)MathF.Round(box.BuildLevel * 20) * 5,
+            effects = Effects.All.Select(box.IsOn),
             pump = box.Pump,
             echo = box.Echo,
             reverb = box.Reverb,

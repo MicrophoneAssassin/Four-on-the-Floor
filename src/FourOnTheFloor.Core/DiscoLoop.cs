@@ -43,7 +43,8 @@ internal sealed class DiscoLoop(int sampleRate)
         float StepOf(int note) => 440 * MathF.Pow(2, (note - 69) / 12f) / sampleRate;
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -84,7 +85,7 @@ internal sealed class DiscoLoop(int sampleRate)
 
         var sum = 0.9f * strings / _phases.Length + 0.42f * bass + 0.25f * _guitar.Band * _scratch;
         var cutoff = MathF.Min(15000, 130 * MathF.Pow(2, 6.8f * open + 0.5f * pluck));
-        var low = _steeper.Next(_whistling.Next(sum, cutoff, 3.2f), cutoff, 0.7f);
+        var low = _steeper.Next(_whistling.Next(sum, cutoff, 3.2f * squelch), cutoff, 0.7f);
         return MathF.Tanh(low * 1.7f) * _level * 0.7f;
     }
 }

@@ -29,7 +29,8 @@ internal sealed class LoopedChord(int sampleRate)
         (_velocity, _bite, _left) = (velocity, 1, samples);
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -58,7 +59,7 @@ internal sealed class LoopedChord(int sampleRate)
         _bite *= _decay;
         // Starts higher than the bass filters do, because the chord's lowest note is higher too.
         var cutoff = MathF.Min(14000, 160 * MathF.Pow(2, 6.2f * open + 0.7f * _bite));
-        var low = _steeper.Next(_whistling.Next(sum / _phases.Length, cutoff, 3.5f), cutoff, 0.7f);
+        var low = _steeper.Next(_whistling.Next(sum / _phases.Length, cutoff, 3.5f * squelch), cutoff, 0.7f);
         return MathF.Tanh(low * 1.8f) * _level * (0.75f + 0.25f * _bite);
     }
 }

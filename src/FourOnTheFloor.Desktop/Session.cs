@@ -14,6 +14,10 @@ public sealed class Session
     public static readonly string DefaultFile =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
 
+    /// <summary>Where <see cref="SaveJam"/> puts its files.</summary>
+    public static readonly string JamFolder =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "Jams");
+
     private readonly Speakers _speakers;
     private readonly PatternBook _book;
     private readonly PatternDeck _deck;
@@ -25,6 +29,8 @@ public sealed class Session
     private RemoteServer? _remote;
     private Pattern? _copied;
     private string? _saveProblem;
+    private readonly Lock _jamming = new();
+    private Task _savingJam = Task.CompletedTask;
 
     /// <summary>Opens the patterns. Throws an IOException or UnauthorizedAccessException if it can't.</summary>
     public Session(Speakers speakers, string patternFile)
@@ -106,7 +112,55 @@ public sealed class Session
         StopInviting();
         foreach (var midi in _opened) midi.Dispose();
         Save();
+        lock (_jamming) _savingJam.Wait(); // Or closing would cut the file short.
         return _saveProblem;
+    }
+
+    /// <summary>Saves the last few minutes of sound as a WAV file in <see cref="JamFolder"/>. Does nothing if it's already saving.</summary>
+    public void SaveJam()
+    {
+        lock (_jamming)
+        {
+            if (_savingJam.IsCompleted) _savingJam = Task.Run(WriteJam);
+        }
+    }
+
+    private void WriteJam()
+    {
+        var name = $"Jam {DateTime.Now:yyyy-MM-dd HH.mm.ss}";
+        var fresh = Path.Combine(JamFolder, $"{name}.{Guid.NewGuid():N}.new");
+        try
+        {
+            Directory.CreateDirectory(JamFolder);
+            bool any;
+            TimeSpan length;
+            using (var file = new FileStream(fresh, FileMode.CreateNew)) any = _speakers.Tape.Save(file, out length);
+            if (!any)
+            {
+                Say("Nothing to save yet: play something first.");
+                return;
+            }
+            // Only gets its real name once it's whole. Moving never replaces another jam.
+            var path = Path.Combine(JamFolder, $"{name}.wav");
+            for (var i = 2; File.Exists(path); i++) path = Path.Combine(JamFolder, $"{name} ({i}).wav");
+            File.Move(fresh, path);
+            Say($"Saved the last {(int)length.TotalMinutes}:{length.Seconds:00} as {Path.GetFileName(path)}, in {JamFolder}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Say($"Couldn't save the jam: {e.Message}");
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(fresh); // Does nothing if it was moved.
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Only a leftover, and the player has already heard what went wrong.
+            }
+        }
     }
 
     /// <summary>Lets others on the home network play from a web page, until <see cref="StopInviting"/>.</summary>

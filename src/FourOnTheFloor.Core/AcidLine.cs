@@ -43,7 +43,8 @@ internal sealed class AcidLine(int sampleRate)
         (_left, _square) = (samples, sound == Sound.SquareAcid);
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -74,7 +75,7 @@ internal sealed class AcidLine(int sampleRate)
         var accent = _accent.Next(_accented ? 1 : 0);
         // In octaves, which is how a sweep is heard.
         var cutoff = MathF.Min(12000, 120 * MathF.Pow(2, 4.2f * open + (2.2f + accent) * _snap.Next(_envelope)));
-        var low = _steeper.Next(_whistling.Next(saw, cutoff, 5 + 3 * accent), cutoff, 0.7f);
+        var low = _steeper.Next(_whistling.Next(saw, cutoff, (5 + 3 * accent) * squelch), cutoff, 0.7f);
         return MathF.Tanh(low * (1.2f + 0.5f * accent)) * _level * (0.4f + 0.14f * accent);
     }
 

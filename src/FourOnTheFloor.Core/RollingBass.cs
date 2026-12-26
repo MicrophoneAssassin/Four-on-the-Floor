@@ -38,7 +38,8 @@ internal sealed class RollingBass(int sampleRate)
         _left = samples;
     }
 
-    public float Next()
+    /// <param name="squelch">How many times its usual whistle the filter has.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -69,7 +70,7 @@ internal sealed class RollingBass(int sampleRate)
         _envelope *= _decay;
         var accent = _accent.Next(_accented ? 1 : 0);
         var cutoff = MathF.Min(12000, 70 * MathF.Pow(2, 5.5f * open + (1.2f + accent) * _snap.Next(_envelope)));
-        var growl = MathF.Tanh(_steeper.Next(_whistling.Next(saws, cutoff, 3 + accent), cutoff, 0.7f));
+        var growl = MathF.Tanh(_steeper.Next(_whistling.Next(saws, cutoff, (3 + accent) * squelch), cutoff, 0.7f));
         return (0.24f * growl + 0.2f * low) * _level * (1 + 0.3f * accent);
     }
 }

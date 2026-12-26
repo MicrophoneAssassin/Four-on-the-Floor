@@ -207,6 +207,16 @@ public class RemoteTests
     [InlineData("back 0")] // Nothing to go back to.
     [InlineData("forward 0")]
     [InlineData("back -1")]
+    [InlineData("stutter")]
+    [InlineData("stutter 2")]
+    [InlineData("build -1")]
+    [InlineData("big 1 1")]
+    [InlineData("effect 1")]
+    [InlineData("effect 4 1")]
+    [InlineData("effect -1 1")]
+    [InlineData("effect 0 2")]
+    [InlineData("squelch 40 20")]
+    [InlineData("squelch -1 20")] // No chain is playing.
     public void RefusesNonsense(string message)
     {
         var before = _remote.Describe();
@@ -214,6 +224,109 @@ public class RemoteTests
         Assert.Equal(before, _remote.Describe());
         Assert.Equal(0, Peak());
     }
+
+    [Theory]
+    [InlineData("effect 0", Effect.TapeStop)]
+    [InlineData("effect 1", Effect.EchoOut)]
+    [InlineData("effect 2", Effect.Jet)]
+    [InlineData("effect 3", Effect.Crush)]
+    public void HoldsEffects(string message, Effect effect)
+    {
+        Assert.True(_remote.Handle(message + " 1"));
+        Peak();
+        Assert.True(_box.IsOn(effect));
+        Assert.True(State().GetProperty("effects")[(int)effect].GetBoolean());
+        Assert.True(_remote.Handle(message + " 0"));
+        Peak();
+        Assert.False(_box.IsOn(effect));
+    }
+
+    [Fact]
+    public void HoldsAStutter()
+    {
+        _remote.Handle("stutter 1");
+        Peak();
+        Assert.True(State().GetProperty("stuttering").GetBoolean());
+        _remote.Handle("stutter 0");
+        Peak();
+        Assert.False(State().GetProperty("stuttering").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("build", false)]
+    [InlineData("big", true)]
+    public void BuildsUpAndDrops(string message, bool big)
+    {
+        _remote.Handle(message + " 1");
+        _remote.Handle(message + " 1"); // Said twice, it isn't a second press.
+        for (var i = 0; i < 5; i++) Peak();
+        var state = State();
+        Assert.Equal((int)BuildState.Building, state.GetProperty("build").GetInt32());
+        Assert.Equal(big, state.GetProperty("big").GetBoolean());
+        Assert.InRange(state.GetProperty("level").GetInt32(), 5, 40);
+        _remote.Handle(message + " 0");
+        Peak();
+        Assert.Equal(BuildState.Off, _box.Build);
+        Assert.Equal(1, _box.Drops);
+    }
+
+    [Fact]
+    public void OnePhoneLettingGoLeavesAnothersHold()
+    {
+        var other = new Remote(_box, _deck);
+        _remote.Handle("effect 3 1");
+        other.Handle("effect 3 1");
+        _remote.LetGo();
+        Peak();
+        Assert.True(_box.IsOn(Effect.Crush));
+        other.Handle("effect 3 0");
+        Peak();
+        Assert.False(_box.IsOn(Effect.Crush));
+    }
+
+    [Fact]
+    public void APageThatLeavesHoldsNothing()
+    {
+        var visit = _remote.Arrive();
+        foreach (var message in new[] { "stutter 1", "build 1", "effect 2 1", "effect 3 1" }) Assert.True(_remote.Handle(message, visit));
+        for (var i = 0; i < 4; i++) Peak(); // Over a beat, so letting go of the build drops it.
+        _remote.Leave(visit);
+        Peak();
+        Assert.Equal((false, false, false), (_box.Stuttering, _box.IsOn(Effect.Jet), _box.IsOn(Effect.Crush)));
+        Assert.Equal(BuildState.Off, _box.Build);
+    }
+
+    [Fact]
+    public void AnOldConnectionClosingLateLeavesTheNewOneAlone()
+    {
+        var old = _remote.Arrive();
+        _remote.Handle("effect 2 1", old);
+        var fresh = _remote.Arrive();
+        Peak();
+        Assert.False(_box.IsOn(Effect.Jet));
+        Assert.False(_remote.Handle("effect 2 1", old));
+        Assert.True(_remote.Handle("effect 3 1", fresh));
+        _remote.Leave(old);
+        Peak();
+        Assert.Equal((false, true), (_box.IsOn(Effect.Jet), _box.IsOn(Effect.Crush)));
+    }
+
+    [Fact]
+    public void SetsSquelch()
+    {
+        Assert.True(_remote.Handle("squelch 0 80"));
+        Assert.Equal(80, _box.Squelch);
+        Assert.Equal(80, State().GetProperty("squelch").GetInt32());
+        _remote.Handle("squelch 0 999");
+        Assert.Equal(100, _box.Squelch);
+        _deck.PlayChain([0, 1]);
+        Assert.True(_remote.Handle("squelch -1 20"));
+        Assert.Equal(20, _box.Squelch);
+        _deck.EndChain();
+        Assert.Equal(100, _box.Squelch);
+    }
+
+    private JsonElement State() => JsonDocument.Parse(_remote.Describe()).RootElement;
 
     [Fact]
     public void DescribesWhatThePageShows()
@@ -226,6 +339,11 @@ public class RemoteTests
         Assert.Equal(-1, state.GetProperty("playing").GetInt32());
         Assert.Equal(65, state.GetProperty("chord").GetInt32());
         Assert.Equal(100, state.GetProperty("filter").GetInt32());
+        Assert.Equal(Groovebox.DefaultSquelch, state.GetProperty("squelch").GetInt32());
+        Assert.False(state.GetProperty("stuttering").GetBoolean());
+        Assert.False(state.GetProperty("big").GetBoolean());
+        Assert.Equal((0, 0), (state.GetProperty("build").GetInt32(), state.GetProperty("level").GetInt32()));
+        Assert.Equal(Effects.All.Length, state.GetProperty("effects").GetArrayLength());
         Assert.True(state.GetProperty("muted")[1].GetBoolean());
         Assert.Equal(1, state.GetProperty("steps")[0][4].GetInt32());
         Assert.Equal(16, state.GetProperty("steps")[4].GetArrayLength());

@@ -36,7 +36,8 @@ internal sealed class FmBass(int sampleRate)
         (_left, _sub) = (samples, sound == Sound.SubBass);
     }
 
-    public float Next()
+    /// <param name="squelch">It has no filter to whistle, so this bends it further instead.</param>
+    public float Next(float squelch = 1)
     {
         var open = _knob.Next(Open);
         if (_left > 0)
@@ -57,7 +58,7 @@ internal sealed class FmBass(int sampleRate)
         var bend = _sub
             ? 2.2f * open * (0.5f + 0.5f * _envelope)
             : 0.3f + 9 * open * open * (0.25f + 0.75f * _envelope);
-        var depth = _depth.Next(bend * (_accented ? 1.4f : 1));
+        var depth = _depth.Next(bend * MathF.Sqrt(squelch) * (_accented ? 1.4f : 1));
         var angle = MathF.Tau * _phase;
         // The bending wave is an octave up for the FM bass, which gives it the hollow sound.
         var sound = MathF.Sin(angle + depth * MathF.Sin(_sub ? angle : 2 * angle));

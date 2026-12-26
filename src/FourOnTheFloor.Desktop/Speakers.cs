@@ -29,7 +29,8 @@ public sealed class Speakers : IDisposable
         var mix = _player.DeviceMixFormat;
         WarmUp(mix.SampleRate, mix.Channels);
         Box = new(mix.SampleRate, StarterBeats.For(0));
-        _source = new(Box, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
+        Tape = new(mix.SampleRate);
+        _source = new(Box, Tape, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
         _player.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
         _player.Init(_source);
     }
@@ -38,6 +39,9 @@ public sealed class Speakers : IDisposable
     public event Action<Exception?>? Stopped;
 
     public Groovebox Box { get; }
+
+    /// <summary>The last few minutes of what was played.</summary>
+    public JamTape Tape { get; }
 
     public bool IsBluetooth { get; }
 
@@ -80,6 +84,7 @@ public sealed class Speakers : IDisposable
         box.ToggleLoop();
         box.PlayChord(60, 1);
         box.FilterOpen = 0.5f;
+        box.Squelch = 80;
         box.HoldStutter(Hand.Keys, true);
         box.HoldStutter(Hand.Keys, false);
         foreach (var effect in Effects.All) box.HoldEffect(effect, Hand.Keys, true);
@@ -89,6 +94,15 @@ public sealed class Speakers : IDisposable
         {
             if (i == 60) box.HoldBuild(Hand.Keys, false); // Over a beat in, so it drops.
             box.Read(buffer, channels);
+        }
+        // The usual drop is over by now. This is over a beat too, then the silence and the big drop.
+        var tape = new JamTape(sampleRate, 1);
+        box.HoldBigBuild(Hand.Keys, true);
+        for (var i = 0; i < 250; i++)
+        {
+            if (i == 60) box.HoldBigBuild(Hand.Keys, false);
+            box.Read(buffer, channels);
+            tape.Write(buffer, channels);
         }
     }
 
@@ -101,7 +115,7 @@ public sealed class Speakers : IDisposable
             && bus.StartsWith("BTH", StringComparison.OrdinalIgnoreCase);
     }
 
-    private sealed class Source(Groovebox box, WaveFormat format) : IWaveProvider
+    private sealed class Source(Groovebox box, JamTape tape, WaveFormat format) : IWaveProvider
     {
         private long _frames;
 
@@ -112,7 +126,9 @@ public sealed class Speakers : IDisposable
         // Runs on the audio thread: must not allocate, lock or write to the console.
         public int Read(Span<byte> buffer)
         {
-            box.Read(MemoryMarshal.Cast<byte, float>(buffer), format.Channels);
+            var sound = MemoryMarshal.Cast<byte, float>(buffer);
+            box.Read(sound, format.Channels);
+            tape.Write(sound, format.Channels);
             Interlocked.Add(ref _frames, buffer.Length / format.BlockAlign);
             return buffer.Length;
         }
