@@ -301,13 +301,11 @@ public class PartyTests
             box.HoldStutter(Hand.Keys, round % 2 == 0);
             foreach (var effect in Effects.All) box.HoldEffect(effect, Hand.Keys, (round >> (int)effect) % 2 == 0);
             Tap(box);
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 700; i++)
+            allocated += Allocations.In(700, () =>
             {
                 box.Read(buffer, 2);
                 foreach (var s in buffer) peak = MathF.Max(peak, MathF.Abs(s));
-            }
-            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            });
         }
         Assert.Equal(0, allocated);
         Assert.InRange(peak, 0.5, 1); // Also fails if it isn't a number.

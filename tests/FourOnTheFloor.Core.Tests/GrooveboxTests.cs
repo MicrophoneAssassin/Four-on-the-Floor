@@ -169,9 +169,7 @@ public class GrooveboxTests
         box.Read(buffer, 2);
         for (var i = 0; i < 20; i++) box.PlayChord(60, 1);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++) box.Read(buffer, 2); // More than a whole bar.
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Allocations.In(1000, () => box.Read(buffer, 2))); // More than a whole bar.
     }
 
     [Fact]

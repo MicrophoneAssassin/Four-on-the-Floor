@@ -208,8 +208,6 @@ public class BigDropTests
         var box = Building(1, Acid());
         var buffer = new float[Rate / 100];
         box.Read(buffer, 1);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 800; i++) box.Read(buffer, 1);
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, Allocations.In(800, () => box.Read(buffer, 1)));
     }
 }

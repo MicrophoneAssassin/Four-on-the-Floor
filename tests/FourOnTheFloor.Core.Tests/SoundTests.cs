@@ -84,9 +84,7 @@ public sealed class SoundTests : IDisposable
             var buffer = new float[256];
             box.ToggleLoop();
             for (var i = 0; i < 800; i++) box.Read(buffer, 2); // The first hit of each sound sets it up. The app does that before it opens.
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 800; i++) box.Read(buffer, 2);
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(0, Allocations.In(800, () => box.Read(buffer, 2)));
         });
     }
 

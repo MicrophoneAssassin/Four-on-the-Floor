@@ -269,9 +269,7 @@ public sealed class GenreTests : IDisposable
         box.ToggleLoop();
         box.PlayChord(60, 1);
         for (var i = 0; i < 1000; i++) box.Read(buffer, 2); // The first hit of each sound sets it up.
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++) box.Read(buffer, 2);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Allocations.In(1000, () => box.Read(buffer, 2)));
     }
 
     [Theory]

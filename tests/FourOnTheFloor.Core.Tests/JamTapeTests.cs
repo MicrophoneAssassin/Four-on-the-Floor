@@ -120,9 +120,7 @@ public class JamTapeTests
         var tape = new JamTape(Rate, 1);
         var buffer = Loud(200);
         tape.Write(buffer, 2);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++) tape.Write(buffer, 2);
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, Allocations.In(1000, () => tape.Write(buffer, 2)));
     }
 
     [Fact]
