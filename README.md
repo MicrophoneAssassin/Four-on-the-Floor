@@ -28,7 +28,7 @@ The buttons at the top switch genre. Each has its own 8 patterns, mellow and squ
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
 - **Jungle:** chopped breakbeats over a deep, detuned Reese bass, from 160 to 172 BPM. The kick isn't on every beat here, and the snare plays quiet ghost hits between the loud ones.
 - **French house:** a heavy filtered loop of power chords, held long or chopped up, that pumps hard, from 112 to 130 BPM.
-- **Big beat:** fat, funky breakbeats with a squashed snare, from 104 to 138 BPM, in the spirit of Fatboy Slim. A twanging surf guitar plays the riff over a deep bass note, and accents bend up into power chords.
+- **Big beat:** fat, funky breakbeats with a squashed snare, from 104 to 138 BPM, in the spirit of Fatboy Slim. A driven, twanging bass plays the riff through a wah pedal. For a brighter lead, try Surf guitar in the bottom row.
 
 All five are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 

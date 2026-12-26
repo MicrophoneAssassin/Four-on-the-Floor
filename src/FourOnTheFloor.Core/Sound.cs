@@ -45,7 +45,7 @@ public static class Sounds
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],
         // Big beat
         [[Sound.FatKick, Sound.BreakKick, Sound.ThumpKick, Sound.HardKick], [Sound.FatSnare, Sound.BreakSnare, Sound.Snare, Sound.BigClap], [Sound.BreakHat, Sound.Tambourine, Sound.Shaker, Sound.DustyHat], [Sound.Open909, Sound.Ride, Sound.Splash],
-            [Sound.SurfGuitar, Sound.TwangBass, Sound.Acid, Sound.SquareAcid, Sound.FuzzBass, Sound.Rave]],
+            [Sound.TwangBass, Sound.SurfGuitar, Sound.Acid, Sound.SquareAcid, Sound.FuzzBass, Sound.Rave]],
     ];
 
     /// <summary>Every sound a row can have.</summary>

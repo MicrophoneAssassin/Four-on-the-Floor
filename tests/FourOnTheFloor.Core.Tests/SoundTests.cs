@@ -412,7 +412,7 @@ public sealed class SoundTests : IDisposable
         var book = PatternBook.Open(FilePath, out var problem);
         Assert.Null(problem);
         const int first = (int)Genre.BigBeat * PatternBook.Slots;
-        Assert.Equal((Sound.SurfGuitar, 111, Pattern.On), (book[first + 1].SoundOf(Track.Chord), book[first + 1].Bpm, book[first + 1][Track.Kick, 1]));
+        Assert.Equal((Sound.TwangBass, 111, Pattern.On), (book[first + 1].SoundOf(Track.Chord), book[first + 1].Bpm, book[first + 1][Track.Kick, 1]));
         Assert.Equal(Sound.Acid, book[first + 2].SoundOf(Track.Chord));
         Assert.Equal(Sound.Acid, book[16].SoundOf(Track.Chord));
     }
