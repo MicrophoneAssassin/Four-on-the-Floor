@@ -96,19 +96,37 @@ public static class Variation
 
     /// <summary>
     /// A new pattern with different steps and the same tempo, swing, filter, pump, echo, reverb and mutes.
-    /// The kick stays on every beat and the clap on two and four.
+    /// The kick stays on every beat and the clap on two and four. With two bars, the first is left
+    /// alone and only the second is new: see <see cref="Expand"/>.
     /// </summary>
     /// <param name="root">The chord to build on if the pattern has none.</param>
     public static Pattern Of(Pattern current, int root, Random random)
     {
-        for (var step = Pattern.Steps - 1; step >= 0; step--)
+        for (var step = current.Length - 1; step >= 0; step--)
             if (current[Track.Chord, step] != 0) root = Pattern.NoteOf(current[Track.Chord, step]);
         // Every chord in the result is built from the first, so surprising again and again doesn't wander off key.
         while (root > HighestRoot) root -= 12;
         while (root < LowestRoot) root += 12;
 
         var next = current.Copy();
+        if (current.Bars > 1 && Rows(current).Length > 0)
+        {
+            // Now and then there's nothing else it could be, such as when every step is taken.
+            for (var tries = 0; tries < 50 && next.Matches(current); tries++) Expand(next, random, canRepeat: true);
+            return next;
+        }
+        // Also empties a second bar that isn't playing, because it belonged with the old steps.
+        foreach (var track in Enum.GetValues<Track>()) next.Clear(track);
         do
+        {
+            Drums();
+            Lead();
+            if (next.Bars > 1) Expand(next, random, canRepeat: false);
+        }
+        while (next.Matches(current));
+        return next;
+
+        void Drums()
         {
             Fill(Track.Kick, "x...x...x...x...");
             if (random.Next(3) == 0) next[Track.Kick, Pick([7, 10, 14, 15])] = Pattern.On;
@@ -116,13 +134,17 @@ public static class Variation
             if (random.Next(4) == 0) next[Track.Clap, Pick([7, 14, 15])] = Pattern.On;
             Fill(Track.ClosedHat, Pick(ClosedHats));
             Fill(Track.OpenHat, Pick(OpenHats));
+        }
 
-            if (current.SoundOf(Track.Chord).IsBass())
-            {
-                if (current.Genre == Genre.Acid) AcidLine();
-                else BassLine();
-                continue;
-            }
+        void Lead()
+        {
+            if (!current.SoundOf(Track.Chord).IsBass()) Chords();
+            else if (current.Genre == Genre.Acid) AcidLine();
+            else BassLine();
+        }
+
+        void Chords()
+        {
             var rhythm = Pick(current.Genre switch { Genre.Nineties => OrganRhythms, Genre.French => LoopRhythms, _ => ChordRhythms });
             var move = Pick(current.Genre == Genre.French ? LoopMoves : Moves);
             var moved = root + move;
@@ -131,8 +153,6 @@ public static class Variation
             for (var step = 0; step < Pattern.Steps; step++)
                 next[Track.Chord, step] = rhythm[step] != 'x' ? 0 : step < 10 ? root : moved;
         }
-        while (next.Matches(current));
-        return next;
 
         void AcidLine()
         {
@@ -160,18 +180,82 @@ public static class Variation
             }
         }
 
-        T Pick<T>(T[] from) => from[random.Next(from.Length)];
+        T Pick<T>(T[] from) => Variation.Pick(from, random);
 
         void Fill(Track track, string hits)
         {
             for (var step = 0; step < Pattern.Steps; step++) next[track, step] = hits[step] == 'x' ? Pattern.On : 0;
         }
     }
+
+    /// <summary>
+    /// Writes the second bar from the first, which it never changes: the same groove with a different ending, a small
+    /// drum fill or both. It uses only the rows and, for a bass, the notes that are already there.
+    /// </summary>
+    /// <param name="canRepeat">Whether it may sometimes be a plain repeat.</param>
+    public static void Expand(Pattern pattern, Random random, bool canRepeat)
+    {
+        const int second = Pattern.Steps;
+        foreach (var track in Enum.GetValues<Track>())
+            for (var step = 0; step < Pattern.Steps; step++) pattern[track, second + step] = pattern[track, step];
+        if (canRepeat && random.Next(6) == 0) return;
+
+        // Changes to a row that's off wouldn't be heard, unless they all are.
+        var rows = Rows(pattern);
+        if (rows.Any(track => !pattern.IsMuted(track))) rows = [.. rows.Where(track => !pattern.IsMuted(track))];
+        var fills = Fills.Where(hit => rows.Contains(hit.Track) && pattern[hit.Track, hit.Step] == 0).ToArray();
+        var hasLead = rows.Contains(Track.Chord);
+        var newEnding = hasLead && (fills.Length == 0 || random.Next(3) > 0);
+        if (newEnding && pattern.SoundOf(Track.Chord).IsBass()) EndBass();
+        else if (newEnding) EndChords();
+        if (fills.Length > 0 && (!newEnding || random.Next(2) == 0))
+        {
+            var (track, step) = Pick(fills, random);
+            pattern[track, second + step] = Pattern.On;
+        }
+
+        // Two or three of the last six steps get another of the line's own notes, or lose theirs.
+        void EndBass()
+        {
+            var notes = Enumerable.Range(0, Pattern.Steps).Select(step => pattern[Track.Chord, step]).Where(note => note != 0).ToArray();
+            var steps = Enumerable.Range(10, 6).ToArray();
+            random.Shuffle(steps);
+            foreach (var step in steps.Take(random.Next(2, 4)))
+            {
+                var old = pattern[Track.Chord, step];
+                int[] choices = [.. notes.Append(old == 0 ? notes[0] : 0).Where(note => note != old)];
+                pattern[Track.Chord, second + step] = Pick(choices, random);
+            }
+        }
+
+        // The last chord moves a fourth, or comes again just before the first bar returns.
+        void EndChords()
+        {
+            var last = Enumerable.Range(0, Pattern.Steps).Last(step => pattern[Track.Chord, step] != 0);
+            var chord = Pattern.NoteOf(pattern[Track.Chord, last]);
+            int[] gaps = [.. new[] { 13, 14, 15 }.Where(step => step > last + 1)];
+            if (gaps.Length > 0 && random.Next(2) == 0) pattern[Track.Chord, second + Pick(gaps, random)] = chord;
+            else pattern[Track.Chord, second + last] = chord + 5 <= HighestRoot || chord <= 5 ? chord + 5 : chord - 5;
+        }
+    }
+
+    // Where one more hit near the end of the bar leads back round to the start.
+    private static readonly (Track Track, int Step)[] Fills =
+    [
+        (Track.Kick, 10), (Track.Kick, 14), (Track.Kick, 15), (Track.Clap, 14), (Track.Clap, 15),
+        (Track.ClosedHat, 13), (Track.ClosedHat, 15), (Track.OpenHat, 14),
+    ];
+
+    /// <summary>The rows with anything in the first bar.</summary>
+    private static Track[] Rows(Pattern pattern) =>
+        [.. Enum.GetValues<Track>().Where(track => Enumerable.Range(0, Pattern.Steps).Any(step => pattern[track, step] != 0))];
+
+    private static T Pick<T>(T[] from, Random random) => from[random.Next(from.Length)];
 }
 
 /// <summary>
 /// The steps each pattern has had by way of surprises, so none of them is lost: there's no other undo. Only steps are
-/// kept, so going back leaves the tempo, the other settings and the mutes as the players have them now.
+/// kept, and how many bars there are, so going back leaves the tempo, the other settings and the mutes as the players have them now.
 /// Everyone playing from one deck shares it, because they share the patterns. It lasts until the app closes.
 /// </summary>
 public sealed class SurpriseHistory
@@ -198,11 +282,29 @@ public sealed class SurpriseHistory
     {
         lock (_turn)
         {
+            pattern.KeepOriginal();
             var line = LineOf(pattern);
             Keep(line, pattern);
             var next = Variation.Of(pattern, root, Random.Shared);
             Add(line, next);
             Restore(pattern, next);
+        }
+    }
+
+    /// <summary>
+    /// Returns the pattern to its <see cref="Pattern.Original"/>, with its sounds and settings. <see cref="Back"/> then
+    /// returns the steps it had. Returns false if there isn't one.
+    /// </summary>
+    public bool BringBackOriginal(Pattern pattern)
+    {
+        lock (_turn)
+        {
+            if (pattern.Original is not { } original) return false;
+            var line = LineOf(pattern);
+            Keep(line, pattern);
+            if (!SameSteps(pattern, original)) Add(line, original.Copy());
+            pattern.Become(original);
+            return true;
         }
     }
 
@@ -272,9 +374,10 @@ public sealed class SurpriseHistory
     private static void Restore(Pattern pattern, Pattern version)
     {
         foreach (var track in Enum.GetValues<Track>())
-            for (var step = 0; step < Pattern.Steps; step++) pattern[track, step] = version[track, step];
+            for (var step = 0; step < Pattern.MostSteps; step++) pattern[track, step] = version[track, step];
+        pattern.Bars = version.Bars;
     }
 
-    private static bool SameSteps(Pattern a, Pattern b) => Enum.GetValues<Track>().All(track =>
-        Enumerable.Range(0, Pattern.Steps).All(step => a[track, step] == b[track, step]));
+    private static bool SameSteps(Pattern a, Pattern b) => a.Bars == b.Bars && Enum.GetValues<Track>().All(track =>
+        Enumerable.Range(0, Pattern.MostSteps).All(step => a[track, step] == b[track, step]));
 }

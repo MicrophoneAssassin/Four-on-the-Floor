@@ -22,6 +22,7 @@ internal sealed class Screen : IDisposable
         T       stutter        Y          build up, then drop
         F1      tape stop      F2         echo out
         F3      jet sweep      F4         crush
+        F7      1 or 2 bars    F8         original pattern
         9 and 0 change a row's sound
         /       change genre   W          accent (!) or slide (~) a bass note
         """;
@@ -62,7 +63,8 @@ internal sealed class Screen : IDisposable
         lock (_turn)
         {
             _row = (_row + rows + Pattern.TrackCount) % Pattern.TrackCount;
-            _step = (_step + steps + Pattern.Steps) % Pattern.Steps;
+            var length = _box.Pattern.Length;
+            _step = (_step + steps + length) % length;
         }
     }
 
@@ -140,11 +142,15 @@ internal sealed class Screen : IDisposable
         {
             var playing = _box.PlayingStep;
             var isBass = _box.Pattern.SoundOf(Track.Chord).IsBass();
+            // The pattern may have changed to one with only one bar.
+            var bars = _box.Pattern.Bars;
+            if (_step >= bars * Pattern.Steps) _step %= Pattern.Steps;
+            var first = _step / Pattern.Steps * Pattern.Steps; // Shows the bar the cursor is in.
             var text = new StringBuilder(_heading).AppendLine().AppendLine();
 
             text.Append(' ', 14);
             for (var step = 0; step < Pattern.Steps; step++)
-                text.Append(step % 4 == 0 && step > 0 ? " " : "").Append(step == playing ? " ▼  " : step % 4 == 0 ? $" {step / 4 + 1}  " : "    ");
+                text.Append(step % 4 == 0 && step > 0 ? " " : "").Append(first + step == playing ? " ▼  " : step % 4 == 0 ? $" {step / 4 + 1}  " : "    ");
             text.AppendLine();
 
             for (var row = 0; row < Pattern.TrackCount; row++)
@@ -153,8 +159,8 @@ internal sealed class Screen : IDisposable
                 text.Append($"{row + 1} {(track == Track.Chord ? _box.Pattern.SoundOf(Track.Chord).RowName() : RowNames[row]),-9}{(_box.Pattern.IsMuted(track) ? "M" : " ")}  ");
                 for (var step = 0; step < Pattern.Steps; step++)
                 {
-                    var here = row == _row && step == _step;
-                    var value = _box.Pattern[track, step];
+                    var here = row == _row && first + step == _step;
+                    var value = _box.Pattern[track, first + step];
                     var mark = value == 0 ? "·" : track == Track.Chord ? NoteNames[Pattern.NoteOf(value) % 12] : "■";
                     // One mark is all that fits beside the note, so an accent with a slide is a double one.
                     var feel = !isBass || track != Track.Chord ? ' ' : (value / Pattern.Accent) switch { 1 => '!', 2 => '~', 3 => '‼', _ => ' ' };
@@ -164,7 +170,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{_box.Pattern.SoundOf(Track.Chord).ChordName()}   {RowNames[_row]} sound: {_box.Pattern.SoundOf((Track)_row).Name()}")
+                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(bars > 1 ? $"Showing bar {first / Pattern.Steps + 1} of {bars}   " : "")}{(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{_box.Pattern.SoundOf(Track.Chord).ChordName()}   {RowNames[_row]} sound: {_box.Pattern.SoundOf((Track)_row).Name()}")
                 .AppendLine(_box.Build switch
                 {
                     BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",

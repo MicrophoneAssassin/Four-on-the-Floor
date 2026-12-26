@@ -48,9 +48,10 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("clear", [var slot]) when IsSlot(slot): return deck.Clear(slot);
             case ("clear", [var slot, var track]) when IsSlot(slot) && IsTrack(track): return deck.Clear(slot, (Track)track);
             case ("mute", [var slot, var track]) when IsSlot(slot) && IsTrack(track): deck[slot].ToggleMute((Track)track); break;
-            case ("step", [var slot, var track, >= 0 and < Pattern.Steps and var step]) when IsSlot(slot) && IsTrack(track):
+            case ("step", [var slot, var track, >= 0 and var step]) when IsSlot(slot) && IsTrack(track) && step < deck[slot].Length:
                 box.ToggleStep(deck[slot], (Track)track, step);
                 break;
+            case ("bars", [var slot, >= 1 and <= Pattern.MostBars and var bars]) when IsSlot(slot): deck[slot].ChangeBars(bars); break;
             case ("sound", [var slot, var track, var sound]) when IsSlot(slot) && IsTrack(track) && ((Sound)sound).Fits((Track)track):
                 deck[slot].Choose((Track)track, (Sound)sound);
                 break;
@@ -59,6 +60,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("big", [(0 or 1) and var down]): Hold(BigBuild, down == 1); break;
             case ("effect", [>= 0 and var effect, (0 or 1) and var down]) when effect < Effects.All.Length: Hold(FirstEffect + effect, down == 1); break;
             case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord); break;
+            case ("original", [var slot]) when IsSlot(slot): return deck.BringBackOriginal(slot);
             case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(deck[slot]);
             case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(deck[slot]);
             case ("tempo", [var slot, var bpm]) when IsSlotOrChain(slot): return Change(slot, Setting.Bpm, pattern => pattern.Bpm = bpm);
@@ -134,12 +136,14 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
     {
         var slot = deck.Slot;
         var pattern = deck[slot];
+        var length = pattern.Length; // Read once, so every row has as many steps.
         var tracks = Enum.GetValues<Track>();
         var lead = pattern.SoundOf(Track.Chord);
         var ways = _surprises.Ways(pattern);
         return JsonSerializer.Serialize(new
         {
             slot,
+            bars = length / Pattern.Steps,
             bass = lead.IsBass(),
             chordRow = lead.RowName(),
             chordName = lead.ChordName(),
@@ -148,6 +152,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,
             chord = box.LastChord,
+            original = pattern.Original is not null,
             back = ways.Back,
             forward = ways.Forward,
             tempo = box.Bpm,
@@ -164,7 +169,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             echo = box.Echo,
             reverb = box.Reverb,
             muted = tracks.Select(pattern.IsMuted),
-            steps = tracks.Select(track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step])),
+            steps = tracks.Select(track => Enumerable.Range(0, length).Select(step => pattern[track, step])),
         });
     }
 

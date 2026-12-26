@@ -142,7 +142,7 @@ public sealed class Groovebox
         _samplesPerMinute = sampleRate * 60.0;
     }
 
-    /// <summary>What the loop plays. Change it or swap it any time: a new one carries on from the same step.</summary>
+    /// <summary>What the loop plays. Change it or swap it any time: a new one carries on from the same step, or the same place in its only bar.</summary>
     public Pattern Pattern
     {
         get => Volatile.Read(ref _pattern);
@@ -150,7 +150,7 @@ public sealed class Groovebox
     }
 
     /// <summary>
-    /// Patterns to play one bar each. Only the audio thread moves <see cref="At"/>. Settings changed while it plays are
+    /// Patterns to play once each. Only the audio thread moves <see cref="At"/>. Settings changed while it plays are
     /// kept here instead of in whichever pattern is playing, so they go when the chain does.
     /// </summary>
     private sealed class Chain(Pattern[] patterns)
@@ -165,7 +165,7 @@ public sealed class Groovebox
     public bool IsChained => Volatile.Read(ref _chain) is not null;
 
     /// <summary>
-    /// Plays these patterns one bar each, over and over. While playing, the first one starts on the next bar.
+    /// Plays these patterns once each, over and over. While playing, the first one starts on the next bar.
     /// </summary>
     public void PlayChain(Pattern[] patterns)
     {
@@ -360,13 +360,15 @@ public sealed class Groovebox
         {
             if (_looping && --_untilStep <= 0)
             {
-                if (_nextStep == 0) NextInChain();
+                // It may have just lost its second bar, or been swapped for one without.
+                if (_nextStep >= Pattern.Length) _nextStep %= Pattern.Steps;
+                if (_nextStep % Pattern.Steps == 0) NextInChain();
                 // There are two pairs of steps in a beat, and swing divides each pair unevenly.
                 var share = _nextStep % 2 == 0 ? Swing : 100 - Swing;
                 var length = _samplesPerMinute / Bpm / 2 * share / 100;
                 PlayStep(_nextStep, length);
                 _untilStep += length;
-                _nextStep = (_nextStep + 1) % Pattern.Steps;
+                if (++_nextStep >= Pattern.Length) _nextStep = 0;
             }
 
             if (_lateLeft > 0) _lateLeft--;
@@ -489,11 +491,15 @@ public sealed class Groovebox
             if (((Effect)i).TakesTheBeatAway()) _effects[i].End();
     }
 
+    /// <summary>Moves a chain on at the start of a bar, once its pattern has played to the end.</summary>
     private void NextInChain()
     {
         // Read before the chain, so a pattern chosen by hand in between is left alone.
         var before = Pattern;
         if (Volatile.Read(ref _chain) is not { } chain) return;
+        // A new chain doesn't wait for the second bar of what was playing before.
+        if (_nextStep != 0 && chain.At >= 0) return;
+        _nextStep = 0;
         chain.At = (chain.At + 1) % chain.Patterns.Length;
         Interlocked.CompareExchange(ref _pattern, chain.Patterns[chain.At], before);
     }
@@ -549,7 +555,7 @@ public sealed class Groovebox
         switch (_twist)
         {
             case Twist.OctaveJumps when step % 4 == 2: return Up(value);
-            case Twist.Threes when step % 3 == 0: return Up(value) is var up and not 0 ? up | Pattern.Accent : 0;
+            case Twist.Threes when step % Pattern.Steps % 3 == 0: return Up(value) is var up and not 0 ? up | Pattern.Accent : 0;
             // Fills the gaps with the note before, up an octave.
             case Twist.Rolling when value == 0 && _twistNote != 0: return Up(_twistNote);
             default: return value;
@@ -576,7 +582,7 @@ public sealed class Groovebox
     private static double UntilNextChord(Pattern pattern, int step)
     {
         var steps = 1;
-        while (steps < 4 && pattern[Track.Chord, (step + steps) % Pattern.Steps] == 0) steps++;
+        while (steps < 4 && pattern[Track.Chord, (step + steps) % pattern.Length] == 0) steps++;
         return steps - 0.25;
     }
 

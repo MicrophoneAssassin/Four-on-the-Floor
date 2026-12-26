@@ -218,12 +218,29 @@ public sealed class Session
 
     public void EndChain() => _deck.EndChain();
 
-    /// <summary>Gives the playing pattern new drum and chord steps. <see cref="Back"/> returns to the old ones.</summary>
+    /// <summary>Gives the playing pattern new drum and chord steps, or only a new second bar if it has two. <see cref="Back"/> returns to the old ones.</summary>
     public void Surprise()
     {
         var slot = Slot;
         SurpriseHistory.For(_deck).Surprise(_deck[slot], Box.LastChord);
-        Say($"Surprised pattern {PatternBook.NumberOf(slot)}. Back returns to what it was.");
+        Say($"{(_deck[slot].Bars > 1 ? "New second bar for" : "Surprised")} pattern {PatternBook.NumberOf(slot)}. Back returns to what it was.");
+    }
+
+    /// <summary>Goes between one bar and two. The first bar never changes.</summary>
+    public void ToggleBars()
+    {
+        var slot = Slot;
+        _deck[slot].ChangeBars(_deck[slot].Bars == 1 ? 2 : 1);
+        Say(_deck[slot].Bars == 1 ? "Playing only the first bar. The second is kept."
+            : "Two bars: the first is as it was. For a different second bar, use Surprise me (E in the window).");
+    }
+
+    /// <summary>Returns the pattern to how it was before its first surprise or second bar.</summary>
+    public void BringBackOriginal()
+    {
+        var slot = Slot;
+        if (_deck.BringBackOriginal(slot)) Say($"Pattern {PatternBook.NumberOf(slot)} is its original again.");
+        else Say(Chain.Count > 0 ? NotWhileChained("Original") : "This pattern has no saved original: it hasn't been surprised or had two bars.");
     }
 
     // Each finds the pattern from the slot, because a chain could move on between asking for one and then the other.
@@ -280,7 +297,7 @@ public sealed class Session
     }
 
     private static string NotWhileChained(string what) =>
-        $"{what} is off during a chain, because the pattern changes every bar. Stop the chain first (B).";
+        $"{what} is off during a chain, because the pattern keeps changing. Stop the chain first (B).";
 
     private void Say(string message) => Said?.Invoke(message);
 

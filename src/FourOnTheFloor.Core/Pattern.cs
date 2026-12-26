@@ -3,12 +3,15 @@ namespace FourOnTheFloor.Core;
 public enum Track { Kick, Clap, ClosedHat, OpenHat, Chord }
 
 /// <summary>
-/// One bar of 16 steps for each track, with its own tempo, swing, filter, squelch, pump, echo and reverb. It can be changed while it plays: every cell is a single number,
+/// One or two bars of 16 steps for each track, with its own tempo, swing, filter, squelch, pump, echo and reverb. It can be changed while it plays: every cell is a single number,
 /// so the audio thread reads it without waiting.
 /// </summary>
 public sealed class Pattern
 {
+    /// <summary>How many steps a bar has.</summary>
     public const int Steps = 16;
+
+    public const int MostBars = 2, MostSteps = MostBars * Steps;
 
     /// <summary>What a drum step holds when it's on. A chord step holds its root note instead.</summary>
     public const int On = 1;
@@ -21,8 +24,10 @@ public sealed class Pattern
 
     public static readonly int TrackCount = Enum.GetValues<Track>().Length;
 
-    private readonly int[] _cells = new int[TrackCount * Steps];
+    private readonly int[] _cells = new int[TrackCount * MostSteps];
     private readonly bool[] _muted = new bool[TrackCount];
+    private int _bars = 1;
+    private Pattern? _original;
     private int _bpm = Groovebox.DefaultBpm;
     private int _swing = Groovebox.Straight;
     private float _filterOpen = 1;
@@ -42,9 +47,49 @@ public sealed class Pattern
     /// <summary>0 is off. Otherwise <see cref="On"/>, or the note on the chord track, with any <see cref="Accent"/> and <see cref="Slide"/>.</summary>
     public int this[Track track, int step]
     {
-        get => Volatile.Read(ref _cells[(int)track * Steps + step]);
-        set => Volatile.Write(ref _cells[(int)track * Steps + step], value);
+        get => Volatile.Read(ref _cells[(int)track * MostSteps + step]);
+        set => Volatile.Write(ref _cells[(int)track * MostSteps + step], value);
     }
+
+    /// <summary>How many bars it plays before going round, 1 or 2. The second bar's steps are kept while there's only one.</summary>
+    public int Bars
+    {
+        get => Volatile.Read(ref _bars);
+        set => Volatile.Write(ref _bars, Math.Clamp(value, 1, MostBars));
+    }
+
+    /// <summary>How many steps it plays before going round.</summary>
+    public int Length => Bars * Steps;
+
+    /// <summary>
+    /// Changes how many bars it plays, for a player. An empty second bar is written from the first, which stays as it
+    /// was: see <see cref="Variation.Expand"/>. Going back to one bar only hides the second.
+    /// </summary>
+    public void ChangeBars(int bars)
+    {
+        if (bars > Bars)
+        {
+            KeepOriginal();
+            if (!HasSecondBar) Variation.Expand(this, Random.Shared, canRepeat: false);
+        }
+        Bars = bars;
+    }
+
+    /// <summary>
+    /// How it was before its first surprise or second bar, or null if it hasn't had either. It's saved with the pattern
+    /// and never replaced. A copy doesn't take it along.
+    /// </summary>
+    public Pattern? Original
+    {
+        get => Volatile.Read(ref _original);
+        internal set => Volatile.Write(ref _original, value);
+    }
+
+    /// <summary>Remembers the pattern as its <see cref="Original"/>, unless it already has one.</summary>
+    internal void KeepOriginal() => Original ??= Copy();
+
+    /// <summary>Whether there's anything in the second bar, even if it isn't being played.</summary>
+    internal bool HasSecondBar => Enum.GetValues<Track>().Any(track => Enumerable.Range(Steps, Steps).Any(step => this[track, step] != 0));
 
     /// <summary>Beats per minute.</summary>
     public int Bpm
@@ -151,18 +196,19 @@ public sealed class Pattern
         (FilterOpen, Squelch, Pump, Echo, Reverb) = (other.FilterOpen, other.Squelch, other.Pump, other.Echo, other.Reverb);
         foreach (var track in Enum.GetValues<Track>())
         {
-            for (var step = 0; step < Steps; step++) this[track, step] = other[track, step];
+            for (var step = 0; step < MostSteps; step++) this[track, step] = other[track, step];
             Choose(track, other.ChosenSound(track));
             if (IsMuted(track) != other.IsMuted(track)) ToggleMute(track);
         }
+        Bars = other.Bars;
     }
 
     public void Clear(Track track)
     {
-        for (var step = 0; step < Steps; step++) this[track, step] = 0;
+        for (var step = 0; step < MostSteps; step++) this[track, step] = 0;
     }
 
-    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the settings, such as tempo.</summary>
+    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the settings, such as tempo, and how many bars it has.</summary>
     public void Clear()
     {
         foreach (var track in Enum.GetValues<Track>())
@@ -172,7 +218,7 @@ public sealed class Pattern
         }
     }
 
-    /// <summary>Whether every step and mute is the same as another pattern's, whatever their settings.</summary>
-    public bool Matches(Pattern other) => Enum.GetValues<Track>().All(track =>
-        IsMuted(track) == other.IsMuted(track) && Enumerable.Range(0, Steps).All(step => this[track, step] == other[track, step]));
+    /// <summary>Whether every step that plays and every mute is the same as another pattern's, whatever their settings.</summary>
+    public bool Matches(Pattern other) => Bars == other.Bars && Enum.GetValues<Track>().All(track =>
+        IsMuted(track) == other.IsMuted(track) && Enumerable.Range(0, Length).All(step => this[track, step] == other[track, step]));
 }

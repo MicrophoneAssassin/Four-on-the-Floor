@@ -54,6 +54,8 @@ public partial class MainWindow : Window
     private readonly Button[] _names = new Button[Pattern.TrackCount];
     private readonly System.Windows.Documents.Run[] _nameTexts = new System.Windows.Documents.Run[Pattern.TrackCount];
     private readonly System.Windows.Documents.Run[] _soundTexts = new System.Windows.Documents.Run[Pattern.TrackCount];
+    private readonly Button[] _bars = new Button[Pattern.MostBars];
+    private Button _twoBars = null!;
     private readonly Button[] _pads = new Button[PadOrder.Length];
     private readonly Button[] _genres = new Button[Genres.Shown.Length];
     private readonly Button[] _slots = new Button[PatternBook.Slots];
@@ -73,7 +75,7 @@ public partial class MainWindow : Window
     /// <summary>The address in the QR code now, or null when nobody is invited.</summary>
     private string? _shownAddress;
     private int _row;
-    private int _step;
+    private int _step; // Counts through both bars. The grid shows the bar it's in.
 
     public MainWindow(Speakers speakers, Session session)
     {
@@ -84,6 +86,7 @@ public partial class MainWindow : Window
         AutomationProperties.SetName(_squelch, "Squelch pad");
         AddGenres();
         AddSlots();
+        AddBars();
         AddSteps();
         AddPads();
         AddKnobs();
@@ -147,6 +150,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void AddBars()
+    {
+        _twoBars = Add(Bars, "2 bars", "Two bars", _session.ToggleBars);
+        _twoBars.ToolTip = "Add a second bar made from the first, or go back to one. The first bar stays as it is. (F7)";
+        _twoBars.Margin = new(3, 3, 20, 3);
+        for (var i = 0; i < _bars.Length; i++)
+        {
+            var bar = i;
+            _bars[i] = Add(Bars, "", $"Show bar {bar + 1}", () => _step = bar * Pattern.Steps + _step % Pattern.Steps);
+            _bars[i].ToolTip = "Show this bar in the grid. The arrow keys also go from one to the other. ▶ marks the one playing.";
+            _bars[i].Width = 90;
+        }
+    }
+
     private void AddSteps()
     {
         Steps.ColumnDefinitions.Add(new() { Width = new(90) });
@@ -177,7 +194,7 @@ public partial class MainWindow : Window
                 var step = j;
                 var cell = Add(Steps, "", $"{name} step {step + 1}", () =>
                 {
-                    (_row, _step) = (row, step);
+                    (_row, _step) = (row, ShownBar * Pattern.Steps + step);
                     ToggleStep();
                 });
                 cell.Padding = new(0);
@@ -189,7 +206,7 @@ public partial class MainWindow : Window
                 {
                     cell.MouseRightButtonUp += (_, _) =>
                     {
-                        (_row, _step) = (row, step);
+                        (_row, _step) = (row, ShownBar * Pattern.Steps + step);
                         ChangeFeel();
                     };
                 }
@@ -254,7 +271,7 @@ public partial class MainWindow : Window
         _bigBuild = Held(Party, "Big drop", down => _box.HoldBigBuild(Hand.Window, down));
         _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go to drop on the beat. Or click once to start and again to drop. (F5)";
         var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
-        surprise.ToolTip = "New drum and chord steps for this pattern. Back returns to the old ones. (E)";
+        surprise.ToolTip = "New drum and chord steps for this pattern. With 2 bars, only the second changes. Back returns to the old ones. (E)";
         _back = Add(Party, "◀ Back", "Back", _session.Back);
         _back.ToolTip = "The steps as they were before (Z)";
         _forward = Add(Party, "Forward ▶", "Forward", _session.Forward);
@@ -325,15 +342,29 @@ public partial class MainWindow : Window
             return string.Join(" ", slots.Select(slot => (mixed ? PatternBook.GenreOf(slot).ToString()[..1] : "") + PatternBook.NumberOf(slot)));
         }
 
+        // The pattern may have changed to one with only one bar.
+        var bars = pattern.Bars;
+        if (_step >= bars * Pattern.Steps) _step %= Pattern.Steps;
+        Shine(_twoBars, bars > 1, Accent);
+        for (var i = 0; i < _bars.Length; i++)
+        {
+            Shine(_bars[i], i == ShownBar, Quiet);
+            ((TextBlock)_bars[i].Content).Text = $"{(playing >= 0 && playing / Pattern.Steps == i ? "▶ " : "")}Bar {i + 1}";
+            _bars[i].Visibility = bars > 1 ? Visibility.Visible : Visibility.Hidden;
+        }
+        OriginalButton.IsEnabled = pattern.Original is not null && chain.Count == 0;
+        OriginalButton.Opacity = OriginalButton.IsEnabled ? 1 : 0.35;
+
         for (var row = 0; row < Rows.Length; row++)
         {
             var (track, _, color) = Rows[row];
             var faded = pattern.IsMuted(track) ? 0.35 : 1;
             _names[row].Opacity = faded;
             _soundTexts[row].Text = pattern.SoundOf(track).Name();
-            for (var step = 0; step < Pattern.Steps; step++)
+            for (var column = 0; column < Pattern.Steps; column++)
             {
-                var (cell, value) = (_cells[row, step], pattern[track, step]);
+                var step = ShownBar * Pattern.Steps + column;
+                var (cell, value) = (_cells[row, column], pattern[track, step]);
                 cell.Background = value != 0 ? step == playing ? Light : color : step == playing ? Playing : step % 4 == 0 ? OnBeat : Raised;
                 cell.Foreground = Dark;
                 cell.Opacity = faded;
@@ -433,6 +464,9 @@ public partial class MainWindow : Window
 
     private void ChainClicked(object sender, RoutedEventArgs e) => ToggleChain();
 
+    /// <summary>Which bar the grid shows, from 0.</summary>
+    private int ShownBar => _step / Pattern.Steps;
+
     private void ToggleStep() => _box.ToggleStep(Rows[_row].Track, _step);
 
     /// <summary>Opens a list of what a row can sound like, with the ones that suit the genre first.</summary>
@@ -467,7 +501,8 @@ public partial class MainWindow : Window
     private void Move(int rows, int steps)
     {
         _row = (_row + rows + Rows.Length) % Rows.Length;
-        _step = (_step + steps + Pattern.Steps) % Pattern.Steps;
+        var length = _box.Pattern.Length;
+        _step = (_step + steps + length) % length;
     }
 
     private void PlayClicked(object sender, RoutedEventArgs e) => _box.ToggleLoop();
@@ -477,6 +512,8 @@ public partial class MainWindow : Window
     private void PasteClicked(object sender, RoutedEventArgs e) => _session.Paste();
 
     private void ClearClicked(object sender, RoutedEventArgs e) => _session.Clear();
+
+    private void OriginalClicked(object sender, RoutedEventArgs e) => _session.BringBackOriginal();
 
     private void InviteClicked(object sender, RoutedEventArgs e)
     {
@@ -543,6 +580,8 @@ public partial class MainWindow : Window
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.F5 => () => _box.HoldBigBuild(Hand.Keys, true),
             Key.F6 => _session.SaveJam,
+            Key.F7 => _session.ToggleBars,
+            Key.F8 => _session.BringBackOriginal,
             Key.Enter => ToggleStep,
             Key.W => ChangeFeel,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,

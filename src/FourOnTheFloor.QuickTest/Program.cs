@@ -113,6 +113,12 @@ async Task<int> Play()
                     var effect = Effects.All[key - ConsoleKey.F1];
                     box.HoldEffect(effect, Hand.Keys, !box.IsOn(effect));
                     break;
+                case ConsoleKey.F7:
+                    session.ToggleBars();
+                    break;
+                case ConsoleKey.F8:
+                    session.BringBackOriginal();
+                    break;
                 case ConsoleKey.O:
                     box.Pump -= 5;
                     break;

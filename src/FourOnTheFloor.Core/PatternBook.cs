@@ -20,7 +20,7 @@ public sealed class PatternBook
     private string _saved = "";
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
-        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null, Dictionary<string, string>? Sounds = null, int? Squelch = null);
+        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null, Dictionary<string, string>? Sounds = null, int? Squelch = null, int? Bars = null, SavedPattern? Original = null);
 
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
@@ -122,12 +122,14 @@ public sealed class PatternBook
     private static SavedPattern Write(Pattern pattern)
     {
         var tracks = Enum.GetValues<Track>();
+        // The second bar is only written once there's something in it.
+        var steps = pattern.Bars > 1 || pattern.HasSecondBar ? Pattern.MostSteps : Pattern.Steps;
         return new(
-            tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
+            tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, steps).Select(step => pattern[track, step]).ToArray()),
             [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
             pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb, pattern.Genre.ToString(),
             tracks.Where(track => pattern.ChosenSound(track) != Sound.Own).ToDictionary(track => track.ToString(), track => pattern.ChosenSound(track).ToString()),
-            pattern.Squelch);
+            pattern.Squelch, pattern.Bars > 1 ? pattern.Bars : null, pattern.Original is { } original ? Write(original) : null);
     }
 
     private static Genre ReadGenre(string? name) =>
@@ -135,7 +137,7 @@ public sealed class PatternBook
 
     private static Pattern Read(SavedPattern? saved, SavedBook book)
     {
-        if (saved?.Steps is null || saved.Muted is null) throw new JsonException();
+        if (saved?.Steps is null || saved.Muted is null || saved.Bars is < 1 or > Pattern.MostBars) throw new JsonException();
         var pattern = new Pattern
         {
             Bpm = saved.Bpm ?? book.Bpm ?? Groovebox.DefaultBpm,
@@ -146,6 +148,8 @@ public sealed class PatternBook
             Echo = saved.Echo ?? 0,
             Reverb = saved.Reverb ?? 0,
             Genre = ReadGenre(saved.Genre),
+            Bars = saved.Bars ?? 1,
+            Original = saved.Original is null ? null : Read(saved.Original, book),
         };
         foreach (var track in Enum.GetValues<Track>())
         {
@@ -157,8 +161,8 @@ public sealed class PatternBook
             }
             if (saved.Muted.Contains(track.ToString())) pattern.ToggleMute(track);
             if (!saved.Steps.TryGetValue(track.ToString(), out var steps)) continue; // Saved before this track existed.
-            if (steps is not { Length: Pattern.Steps } || !steps.All(value => IsStep(track, value))) throw new JsonException();
-            for (var step = 0; step < Pattern.Steps; step++) pattern[track, step] = steps[step];
+            if (steps is not { Length: Pattern.Steps or Pattern.MostSteps } || !steps.All(value => IsStep(track, value))) throw new JsonException();
+            for (var step = 0; step < steps.Length; step++) pattern[track, step] = steps[step];
         }
         return pattern;
     }

@@ -49,7 +49,7 @@ public sealed class PatternDeck
     /// <summary>Goes to the pattern with the same number in another genre.</summary>
     public void GoTo(Genre genre) => GoTo((int)genre * PatternBook.Slots + Slot % PatternBook.Slots);
 
-    /// <summary>Plays these patterns one bar each, over and over. A number can be there more than once.</summary>
+    /// <summary>Plays these patterns once each, over and over. A number can be there more than once.</summary>
     public void PlayChain(IReadOnlyList<int> slots)
     {
         int[] order = [.. slots];
@@ -59,7 +59,7 @@ public sealed class PatternDeck
 
     public void EndChain() => _box.EndChain();
 
-    // A chain changes which pattern is showing every bar, so clearing or pasting then could easily hit the wrong one,
+    // A chain changes which pattern is showing every bar or two, so clearing or pasting then could easily hit the wrong one,
     // and neither can be undone. They do nothing and return false until it ends.
 
     /// <summary>Empties a pattern, unless a chain is playing.</summary>
@@ -83,6 +83,9 @@ public sealed class PatternDeck
         _book[slot].Clear(track);
         return true;
     }
+
+    /// <summary>Returns a pattern to its <see cref="Pattern.Original"/>, unless it has none or a chain is playing.</summary>
+    public bool BringBackOriginal(int slot) => !_box.IsChained && SurpriseHistory.For(this).BringBackOriginal(_book[slot]);
 
     /// <summary>Puts a copied pattern over another, unless a chain is playing.</summary>
     public bool Paste(int slot, Pattern copied)
