@@ -18,7 +18,6 @@ public sealed class PatternBook
     private readonly Lock _saving = new();
     private readonly Pattern[] _patterns;
     private string _saved = "";
-    private int _genre = (int)Genres.First;
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
         float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null);
@@ -27,7 +26,7 @@ public sealed class PatternBook
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
-        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, string? Genre = null);
+        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -38,13 +37,6 @@ public sealed class PatternBook
 
     /// <summary>The number a slot is shown with, from 1 in each genre.</summary>
     public static int NumberOf(int slot) => slot % Slots + 1;
-
-    /// <summary>The genre to open on next time.</summary>
-    public Genre Genre
-    {
-        get => (Genre)Volatile.Read(ref _genre);
-        set => Volatile.Write(ref _genre, (int)value);
-    }
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
@@ -74,8 +66,9 @@ public sealed class PatternBook
                 }
                 Fill(Genre.Nineties, saved.Nineties);
                 Fill(Genre.Acid, saved.Acid);
-                // A file from before there were genres opens on the patterns that are in it.
-                return new(path, patterns) { _saved = text, Genre = ReadGenre(saved.Genre) };
+                Fill(Genre.French, saved.French);
+                Fill(Genre.Tech, saved.Tech);
+                return new(path, patterns) { _saved = text };
 
                 void Fill(Genre genre, SavedPattern[]? from)
                 {
@@ -96,7 +89,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), Genre: Genre.ToString()), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech)), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

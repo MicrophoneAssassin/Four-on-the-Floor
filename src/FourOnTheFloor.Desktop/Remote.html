@@ -46,7 +46,7 @@
 <body class="away">
 <header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
 <section><h2 id="about"></h2>
-  <div id="genres" class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px"></div>
+  <div id="genres" class="grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:8px"></div>
   <div id="slots" class="grid" style="grid-template-columns:repeat(8,1fr)"></div>
   <div id="edit" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section><h2>New groove for this pattern. Back returns the old one</h2>
@@ -63,17 +63,17 @@ const $ = id => document.getElementById(id);
 const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 // The same order as the app's own list of rows.
 const rows = [["Kick", "#FF7A45"], ["Clap", "#FF5C93"], ["Hat", "#F5C542"], ["Open hat", "#4CD6A0"], ["Chord", "#9D8BFF"]];
-const rowName = track => track === 4 && state?.acid ? "Acid" : rows[track][0];
+const rowName = track => track === 4 && state ? state.chordRow : rows[track][0];
 const chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
 let socket, state, row = 4;
 // Tells this phone from the others, so each keeps its own copied pattern.
 const me = Math.random().toString(36).slice(2);
 
-// In the app's own order. A pattern's number counts through all of them.
-const genres = ["House", "90s house", "Acid house"];
+// In the order they're shown, with the app's own number for each. A pattern's number counts through all of them.
+const genres = [["Acid", 2], ["French", 3], ["Tech", 4], ["90s", 1], ["House", 0]];
 const number = slot => slot % 8 + 1;
-// An acid step also says if it has an accent or a slide.
-const noteName = value => notes[(value & 127) % 12] + (state.acid && value & 128 ? "!" : "") + (state.acid && value & 256 ? "~" : "");
+// A bass step also says if it has an accent or a slide.
+const noteName = value => notes[(value & 127) % 12] + (state.bass && value & 128 ? "!" : "") + (state.bass && value & 256 ? "~" : "");
 
 const send = text => { if (socket?.readyState === 1) socket.send(text); };
 
@@ -125,7 +125,7 @@ function onPress(button, press) {
 
 onPress($("play"), () => send("play"));
 const slots = Array.from({ length: 8 }, (_, slot) => add("slots", slot + 1, () => go(state.slot - state.slot % 8 + slot)));
-const genreButtons = genres.map((name, genre) => add("genres", name, () => go(genre * 8 + state.slot % 8)));
+const genreButtons = genres.map(([name, genre]) => add("genres", name, () => go(genre * 8 + state.slot % 8)));
 slots.forEach((button, slot) => button.setAttribute("aria-label", `Pattern ${slot + 1}`));
 add("edit", "Copy", () => send("copy " + state.slot));
 const paste = addCareful("edit", () => `Paste over ${number(state.slot)}`, () => "paste " + state.slot);
@@ -166,8 +166,8 @@ function draw() {
   $("play").textContent = playing ? "■ Stop" : "▶ Play";
   $("play").classList.toggle("on", playing);
   slots.forEach((button, slot) => press(button, slot === state.slot % 8));
-  genreButtons.forEach((button, genre) => press(button, genre === Math.floor(state.slot / 8)));
-  $("chords-about").textContent = state.acid ? "Bass notes" : "Chords";
+  genreButtons.forEach((button, i) => press(button, genres[i][1] === Math.floor(state.slot / 8)));
+  $("chords-about").textContent = state.bass ? "Bass notes" : "Chords";
   $("about").textContent = state.chained
     ? "Chain playing: a number stops it. Paste and Clear are off, and sliders go back when it stops"
     : "Pattern: switches for everyone";
@@ -179,7 +179,7 @@ function draw() {
   back.disabled = !state.back;
   forward.disabled = !state.forward;
   chords.forEach((button, i) => {
-    button.textContent = notes[chordNotes[i] % 12] + (state.acid ? "" : "m9");
+    button.textContent = notes[chordNotes[i] % 12] + (state.bass ? "" : "m9");
     button.classList.toggle("last", chordNotes[i] === state.chord);
   });
   for (const [track, button] of pads) {

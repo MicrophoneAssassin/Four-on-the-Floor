@@ -158,7 +158,7 @@ public sealed class PatternBookTests : IDisposable
     [InlineData("[null]")]
     [InlineData("{}")]
     [InlineData("""[{"Steps":{"Kick":[1,2]},"Muted":[]}]""")]
-    [InlineData("""{"Patterns":[],"Genre":"Polka"}""")]
+    [InlineData("""[{"Steps":{},"Muted":[],"Genre":"Polka"}]""")]
     [InlineData("""{"Patterns":[],"Acid":[null]}""")]
     [InlineData("""[{"Steps":{"Kick":[129,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")]
     [InlineData("""[{"Steps":{"Chord":[128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")] // An accent on nothing.

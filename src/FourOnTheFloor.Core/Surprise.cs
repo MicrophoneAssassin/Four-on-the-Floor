@@ -50,6 +50,28 @@ public static class Variation
         "...x..x...x...x.",
     ];
 
+    // Looped chords that roll across the beat, leaving room for the pump.
+    private static readonly string[] LoopRhythms =
+    [
+        "..x..x....x..x..",
+        "x..x..x.x..x..x.",
+        "..x...x...x...x.",
+        "x..x..x...x...x.",
+        "..x.x.x...x.x.x.",
+    ];
+
+    // Between the kicks, where a tech house bass rolls.
+    private static readonly string[] BassRhythms =
+    [
+        "..xx..xx..xx..xx",
+        "..x..xx...x..xx.",
+        ".xx..x.x.xx..xx.",
+        "..xx.x....xx.xx.",
+        "x..x..x...xx..x.",
+    ];
+
+    private static readonly int[] BassNotes = [0, 0, 0, 0, 12, 3, -2, 7];
+
     // How far each note of an acid line is from the first: mostly the same note and its octave.
     private static readonly int[] AcidNotes = [0, 0, 0, 0, 0, 12, 12, 3, 10, 7, -2, 1];
 
@@ -82,12 +104,13 @@ public static class Variation
             Fill(Track.ClosedHat, Pick(ClosedHats));
             Fill(Track.OpenHat, Pick(OpenHats));
 
-            if (current.Genre == Genre.Acid)
+            if (current.Genre.IsBass())
             {
-                AcidLine();
+                if (current.Genre == Genre.Acid) AcidLine();
+                else BassLine();
                 continue;
             }
-            var rhythm = Pick(current.Genre == Genre.Nineties ? OrganRhythms : ChordRhythms);
+            var rhythm = Pick(current.Genre switch { Genre.Nineties => OrganRhythms, Genre.French => LoopRhythms, _ => ChordRhythms });
             var move = Pick(Moves);
             var moved = root + move;
             if (moved > HighestRoot) moved -= 12;
@@ -106,6 +129,20 @@ public static class Variation
                 var note = step == 0 ? root : random.Next(4) == 0 ? 0 : root + Pick(AcidNotes);
                 if (note != 0 && random.Next(3) == 0) note += Pattern.Accent;
                 if (note != 0 && random.Next(4) == 0) note += Pattern.Slide;
+                next[Track.Chord, step] = note;
+            }
+        }
+
+        void BassLine()
+        {
+            var rhythm = Pick(BassRhythms);
+            var started = false;
+            for (var step = 0; step < Pattern.Steps; step++)
+            {
+                var note = rhythm[step] != 'x' ? 0 : started ? root + Pick(BassNotes) : root;
+                started |= note != 0;
+                if (note != 0 && random.Next(4) == 0) note += Pattern.Accent;
+                if (note != 0 && random.Next(6) == 0) note += Pattern.Slide;
                 next[Track.Chord, step] = note;
             }
         }

@@ -155,7 +155,7 @@ public sealed class Session
     public void GoTo(Genre genre) => _deck.GoTo(genre);
 
     /// <summary>Goes round the genres.</summary>
-    public void NextGenre() => GoTo((Genre)(((int)Genre + 1) % Genres.All.Length));
+    public void NextGenre() => GoTo(Genres.Shown[(Array.IndexOf(Genres.Shown, Genre) + 1) % Genres.Shown.Length]);
 
     /// <summary>The patterns being played in turn, from 0, or none.</summary>
     public IReadOnlyList<int> Chain => _deck.Chain;

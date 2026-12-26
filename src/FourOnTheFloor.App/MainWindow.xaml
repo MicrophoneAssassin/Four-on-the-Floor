@@ -8,7 +8,7 @@
     <Viewbox Margin="14">
         <StackPanel Width="1060">
             <DockPanel Margin="4,0,4,10">
-                <TextBlock x:Name="Output" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="{StaticResource Quiet}" />
+                <TextBlock x:Name="Output" DockPanel.Dock="Right" MaxWidth="200" FontSize="12" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Bottom" Foreground="{StaticResource Quiet}" />
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="FOUR ON THE FLOOR" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,24,0" />
                     <StackPanel x:Name="GenreButtons" Orientation="Horizontal" />

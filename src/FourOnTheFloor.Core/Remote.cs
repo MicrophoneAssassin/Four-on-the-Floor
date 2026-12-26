@@ -67,7 +67,8 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
         return JsonSerializer.Serialize(new
         {
             slot,
-            acid = pattern.Genre == Genre.Acid,
+            bass = pattern.Genre.IsBass(),
+            chordRow = pattern.Genre.RowName(),
             chained = box.IsChained,
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,

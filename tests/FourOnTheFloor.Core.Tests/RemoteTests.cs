@@ -166,7 +166,7 @@ public class RemoteTests
     [Fact]
     public void GoesRoundAtEitherEnd()
     {
-        foreach (var first in new[] { 0, 8, 16 })
+        foreach (var first in new[] { 0, 8, 16, 24, 32 })
         {
             _deck.GoTo(first);
             _deck.Move(-1);
@@ -186,24 +186,24 @@ public class RemoteTests
     [InlineData("chord x")]
     [InlineData("mute 0 5")]
     [InlineData("mute 0 -1")]
-    [InlineData("mute 24 0")]
-    [InlineData("go 24")]
+    [InlineData("mute 40 0")]
+    [InlineData("go 40")]
     [InlineData("go -1")]
-    [InlineData("copy 24")]
+    [InlineData("copy 40")]
     [InlineData("paste 0")] // Nothing has been copied.
-    [InlineData("clear 24")]
+    [InlineData("clear 40")]
     [InlineData("clear 0 5")]
-    [InlineData("clear 24 0")]
+    [InlineData("clear 40 0")]
     [InlineData("step 0 0 16")]
     [InlineData("step 0 0 -1")]
     [InlineData("step 0 5 0")]
     [InlineData("filter 0 99999999999")]
     [InlineData("echo 20")]
-    [InlineData("echo 24 20")]
-    [InlineData("tempo 24 120")]
+    [InlineData("echo 40 20")]
+    [InlineData("tempo 40 120")]
     [InlineData("swing 0")]
     [InlineData("surprise")]
-    [InlineData("surprise 24")]
+    [InlineData("surprise 40")]
     [InlineData("back 0")] // Nothing to go back to.
     [InlineData("forward 0")]
     [InlineData("back -1")]

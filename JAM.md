@@ -39,7 +39,7 @@ Keys: L play, `,` and `.` change pattern, `/` changes genre, C copy, V paste, A 
 5. **Which knob?** On a starter beat, one closes their eyes while the other moves one of filter, pump, echo or reverb. Name it and say up or down. Tempo and swing make it harder.
 6. **Make a drop.** One runs the filter and the other the row pads. One builds with Y or the Build up button while the other turns rows off and on. Count the bars, let go to drop, and bring the rows back on the one. Swap roles and try to beat it.
 7. **Surprise battle.** Press E, or tap "Surprise me" on the phone, then each of you has one minute to make it better. "Back" returns to earlier versions.
-8. **Acid hands.** On an acid house pattern, one sweeps the filter while the other adds notes, accents and slides (right-click or W). Swap when it screams.
+8. **Acid hands.** On an acid or tech house pattern, one sweeps the filter while the other adds notes, accents and slides (right-click or W). Swap when it screams.
 9. **Build a song.** Make two or three different patterns each, then chain them (B, the numbers, B) and take turns on stutter, build-up and the knobs over it. Knob changes last until the chain stops and aren't saved, and Clear and Paste are off, so nobody's pattern gets wiped. Steps and row on/off still change the pattern showing.
 
 ## Further ideas (not built)

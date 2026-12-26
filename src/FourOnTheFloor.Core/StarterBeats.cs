@@ -9,13 +9,13 @@ public static class StarterBeats
         int Filter = 100, int Pump = Groovebox.DefaultPump, int Echo = 0, int Reverb = 0);
 
     // A bass line has a word for each step: how far it is from A in semitones, then ! for an accent and ~ for a slide.
-    private static Beat Acid(string kick, string clap, string closedHat, string openHat, string line,
+    private static Beat Line(string kick, string clap, string closedHat, string openHat, string notes,
         int bpm, int swing, int filter, int pump, int echo, int reverb)
     {
-        var notes = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Index().Where(step => step.Item != ".").Select(step => (step.Index,
+        var steps = notes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Index().Where(step => step.Item != ".").Select(step => (step.Index,
             57 + int.Parse(step.Item.TrimEnd('!', '~'))
             + (step.Item.Contains('!') ? Pattern.Accent : 0) + (step.Item.Contains('~') ? Pattern.Slide : 0)));
-        return new(kick, clap, closedHat, openHat, [.. notes], bpm, swing, filter, pump, echo, reverb);
+        return new(kick, clap, closedHat, openHat, [.. steps], bpm, swing, filter, pump, echo, reverb);
     }
 
     // The echo repeats every 3 steps. Chords sound clean over it when they repeat the first chord on those steps, and when a
@@ -129,56 +129,56 @@ public static class StarterBeats
     private static readonly Beat[] AcidHouse =
     [
         // Classic squelch
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x...",
              "x.x.x.x.x.x.x.x.",
              "..x...x...x...x.",
              "0! 0 12~ 0 . 0 3! 0 0~ 12! 0 . 10 0~ 12! 0",
              bpm: 124, swing: 50, filter: 45, pump: 10, echo: 0, reverb: 0),
         // Hypnotic: one note, moved only by accents and octaves
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "............x...",
              "xxxxxxxxxxxxxxxx",
              "..x...x...x...x.",
              "0! 0 0 0! 0 0 0! 0 0 0! 0 0 12!~ 0 0! 12",
              bpm: 126, swing: 50, filter: 35, pump: 15, echo: 0, reverb: 10),
         // Dark, with a flat second
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x...",
              "..x...x...x...x.",
              "..............x.",
              "0! . 0 1~ 0 . 0! . 0 . 12! 1~ 0 . -2 .",
              bpm: 122, swing: 50, filter: 40, pump: 20, echo: 30, reverb: 20),
         // Chicago jack
-        Acid("x...x...x...x..x",
+        Line("x...x...x...x..x",
              "....x..x....x...",
              "x.xxx.xxx.xxx.xx",
              "..x.......x.....",
              "0 . 12! 0 . 0! . 3~ 5! . 3 0 . 0~ 12! .",
              bpm: 123, swing: 55, filter: 50, pump: 5, echo: 0, reverb: 5),
         // Slow and sliding
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x...",
              "...x...x...x...x",
              "..x...x...x...x.",
              "0~ 12!~ 0 . . 0~ 7~ 0! . 0 . 10~ 12! . 0~ 3",
              bpm: 118, swing: 53, filter: 48, pump: 25, echo: 25, reverb: 25),
         // Warehouse: fast and busy
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x.x.",
              "xx.xxx.xxx.xxx.x",
              "..x...x...x...x.",
              "0! 12 0 0~ 3! 0 12 0 0! 10~ 12 0 7! 0 3~ 0",
              bpm: 130, swing: 50, filter: 55, pump: 0, echo: 0, reverb: 15),
         // Room for the echo
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x...",
              "..x...x...x..x..",
              "......x.......x.",
              "0! . . 0~ 12 . . . 0! . . 3~ 0 . . .",
              bpm: 121, swing: 50, filter: 42, pump: 30, echo: 60, reverb: 30),
         // Screamer
-        Acid("x...x...x...x...",
+        Line("x...x...x...x...",
              "....x.......x...",
              "x...x...x...x...",
              "..x...x...x...x.",
@@ -186,7 +186,121 @@ public static class StarterBeats
              bpm: 128, swing: 50, filter: 70, pump: 35, echo: 15, reverb: 10),
     ];
 
-    private static readonly Beat[][] Beats = [House, Nineties, AcidHouse];
+    // Looped chords that pump hard, with the filter part shut and waiting to be opened.
+    private static readonly Beat[] FrenchHouse =
+    [
+        // Rolling loop
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x.x.x.x.x.x.x.x.",
+            "..x...x...x...x.",
+            [(2, 57), (5, 57), (10, 53), (13, 55)], Bpm: 124, Filter: 45, Pump: 80, Reverb: 10),
+        // One chord, all filter
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x.xxx.xxx.xxx.xx",
+            "..x...x...x...x.",
+            [(0, 57), (3, 57), (6, 57), (8, 57), (11, 57), (14, 57)], Bpm: 126, Filter: 30, Pump: 90, Reverb: 15),
+        // Offbeats
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x...x...x...x...",
+            "..x...x...x...x.",
+            [(2, 55), (6, 55), (10, 60), (14, 58)], Bpm: 125, Swing: 53, Filter: 50, Pump: 70, Echo: 10, Reverb: 10),
+        // Slow and heavy
+        new("x...x...x...x...",
+            "....x.......x...",
+            "..x...x...x...x.",
+            "..............x.",
+            [(0, 53), (3, 53), (6, 53), (10, 58), (14, 55)], Bpm: 118, Swing: 55, Filter: 42, Pump: 95, Reverb: 20),
+        // Disco cut-up
+        new("x...x...x...x...",
+            "....x.......x..x",
+            "x..xx..xx..xx..x",
+            "..x...x...x...x.",
+            [(2, 57), (4, 57), (6, 60), (10, 55), (12, 55), (14, 53)], Bpm: 127, Swing: 52, Filter: 55, Pump: 65, Reverb: 10),
+        // Underwater
+        new("x...x...x...x...",
+            "....x.......x...",
+            "...x...x...x...x",
+            "......x.......x.",
+            [(2, 54), (10, 59)], Bpm: 121, Filter: 25, Pump: 75, Echo: 35, Reverb: 40),
+        // Late lift
+        new("x...x...x...x...",
+            "....x.......x...",
+            ".x.x.x.x.x.x.x.x",
+            "..x...x...x...x.",
+            [(0, 55), (3, 55), (6, 58), (10, 53), (13, 53)], Bpm: 123, Swing: 54, Filter: 48, Pump: 60, Echo: 20, Reverb: 25),
+        // Peak time
+        new("x...x...x...x...",
+            "....x.......x.x.",
+            "xx.xxx.xxx.xxx.x",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (5, 57), (8, 55), (10, 55), (13, 52)], Bpm: 129, Filter: 60, Pump: 85, Reverb: 15),
+    ];
+
+    // A bass that stays out of the kick's way.
+    private static readonly Beat[] TechHouse =
+    [
+        // Rolling
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x.x.x.x.x.x.x.x.",
+             "..x...x...x...x.",
+             ". . 0! 0 . . 0 0 . . 0! 0 . . 3 0",
+             bpm: 126, swing: 50, filter: 45, pump: 30, echo: 0, reverb: 5),
+        // Bouncing octaves
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "..x...x...x...x.",
+             "..............x.",
+             ". . 0! . . 12 0 . . . 0! . . 12 0 .",
+             bpm: 125, swing: 54, filter: 40, pump: 40, echo: 0, reverb: 10),
+        // Slinky
+        Line("x...x...x...x...",
+             "....x.......x...",
+             ".x.x.x.x.x.x.x.x",
+             "..x.......x.....",
+             ". 0 0! . . 3~ . 0 . 0 0! . . -2~ 0 .",
+             bpm: 124, swing: 56, filter: 50, pump: 25, echo: 10, reverb: 10),
+        // One-note growl
+        Line("x...x...x...x...",
+             "............x...",
+             "xx.xxx.xxx.xxx.x",
+             "..x...x...x...x.",
+             ". . 0!~ 0 . . 0 0! . . 0!~ 0 . 0 0! 0",
+             bpm: 127, swing: 50, filter: 35, pump: 45, echo: 0, reverb: 5),
+        // Dark roller
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x..xx..xx..xx..x",
+             "......x.......x.",
+             "0 . . 0! . . 0 . . . 1! 0 . . -2~ 0",
+             bpm: 123, swing: 52, filter: 42, pump: 20, echo: 20, reverb: 20),
+        // Late-night dub
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "...x...x...x...x",
+             "..x...x...x...x.",
+             ". . 0! . . . 7 . . . 0! . . 10 . .",
+             bpm: 122, swing: 53, filter: 38, pump: 35, echo: 45, reverb: 25),
+        // Jacking
+        Line("x...x...x...x..x",
+             "....x..x....x...",
+             "x.xxx.xxx.xxx.xx",
+             "..x.......x.....",
+             ". 0! . 0 . 0 12! . . 0! . 0 . 7 5 3",
+             bpm: 126, swing: 55, filter: 52, pump: 15, echo: 0, reverb: 10),
+        // Peak time
+        Line("x...x...x...x...",
+             "....x.......x..x",
+             "xxxxxxxxxxxxxxxx",
+             "..x...x...x...x.",
+             ". 0 0! 0~ . 3 0! 0 . 0 0! 0~ . 12! 10 7",
+             bpm: 129, swing: 50, filter: 60, pump: 50, echo: 0, reverb: 10),
+    ];
+
+    private static readonly Beat[][] Beats = [House, Nineties, AcidHouse, FrenchHouse, TechHouse];
 
     // What slots 2 to 8 held at first. They sounded bad, so saved books that still have them get the new ones.
     private static readonly Beat[] Retired =

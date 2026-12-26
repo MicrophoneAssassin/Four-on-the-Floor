@@ -64,26 +64,35 @@ public sealed class GenreTests : IDisposable
     private static double Brightness(float[] sound) => Loudness(sound.Skip(1).Zip(sound, (now, before) => now - before)) / Loudness(sound);
 
     [Fact]
-    public void ANewBookOpensOnNinetiesHouseAndRemembersASwitch()
+    public void AlwaysOpensOnAcidHouse()
     {
         var book = Open();
         var deck = new PatternDeck(_box, book);
-        Assert.Equal(Genre.Nineties, _box.Pattern.Genre);
-        deck.GoTo(Genre.Acid);
+        Assert.Equal(Genre.Acid, _box.Pattern.Genre);
+        deck.GoTo(Genre.House);
         book.Save();
-        Assert.Equal(Genre.Acid, Open().Genre);
+        _ = new PatternDeck(_box, Open());
+        Assert.Equal(Genre.Acid, _box.Pattern.Genre);
     }
 
     [Fact]
-    public void AFileFromBeforeGenresOpensOnItsOwnPatterns()
+    public void EveryGenreIsShownOnceAndSaved()
+    {
+        Assert.Equal(Genres.All, Genres.Shown.Order());
+        var book = Open();
+        foreach (var genre in Genres.All) book[(int)genre * PatternBook.Slots + 3].Bpm = 101 + (int)genre;
+        book.Save();
+        var again = Open();
+        Assert.All(Genres.All, genre => Assert.Equal(101 + (int)genre, again[(int)genre * PatternBook.Slots + 3].Bpm));
+    }
+
+    [Fact]
+    public void AFileFromBeforeGenresKeepsItsPatternsInHouse()
     {
         File.WriteAllText(FilePath, """{"Patterns":[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[],"Bpm":119}],"HasStarterBeats":true}""");
         var book = Open();
-        var deck = new PatternDeck(_box, book);
-        Assert.Equal(0, deck.Slot);
-        Assert.Equal((Genre.House, 119, Pattern.On), (_box.Pattern.Genre, _box.Bpm, _box.Pattern[Track.Clap, 1]));
-        Assert.True(book[8].Matches(StarterBeats.For(8)));
-        Assert.True(book[16].Matches(StarterBeats.For(16)));
+        Assert.Equal((Genre.House, 119, Pattern.On), (book[0].Genre, book[0].Bpm, book[0][Track.Clap, 1]));
+        for (var slot = 8; slot < PatternBook.Count; slot++) Assert.True(book[slot].Matches(StarterBeats.For(slot)));
     }
 
     [Fact]
@@ -159,11 +168,16 @@ public sealed class GenreTests : IDisposable
         Assert.True(Loudness(During(Loop(Line(57 + Pattern.Slide), 3), 1.6, 2.5)) < 0.001);
     }
 
-    [Fact]
-    public void TheFilterKnobMovesTheBassLineAndLeavesTheDrumsAlone()
+    [Theory]
+    [InlineData(Genre.Acid)]
+    [InlineData(Genre.French)]
+    [InlineData(Genre.Tech)]
+    public void TheFilterKnobMovesTheLeadAndLeavesTheDrumsAlone(Genre genre)
     {
-        Assert.InRange(Brightness(Shut(Line(57), 1)) / Brightness(Shut(Line(57), 0.1f)), 2, 100);
-        var drums = StarterBeats.For(16);
+        var lead = Line(57);
+        lead.Genre = genre;
+        Assert.InRange(Brightness(Shut(lead, 1)) / Brightness(Shut(lead, 0.1f)), 2, 100);
+        var drums = StarterBeats.For((int)genre * PatternBook.Slots);
         drums.Clear(Track.Chord);
         Assert.Equal(Shut(drums, 1), Shut(drums, 0));
 
@@ -174,6 +188,33 @@ public sealed class GenreTests : IDisposable
             Play(box, 0.2);
             box.ToggleLoop();
             return Play(box, 0.5);
+        }
+    }
+
+    [Theory]
+    [InlineData(Genre.Acid)]
+    [InlineData(Genre.French)]
+    [InlineData(Genre.Tech)]
+    public void EveryBeatCanBeSweptAllTheWayAndDropped(Genre genre)
+    {
+        for (var number = 0; number < PatternBook.Slots; number++)
+        {
+            var pattern = StarterBeats.For((int)genre * PatternBook.Slots + number);
+            var box = new Groovebox(Rate, pattern);
+            box.ToggleLoop();
+            for (var i = 0; i <= 20; i++)
+            {
+                pattern.FilterOpen = i / 20f;
+                Assert.InRange(Play(box, 0.2).Max(Math.Abs), 0, 0.98);
+            }
+            box.HoldBuild(Hand.Keys, true);
+            Play(box, 2);
+            box.HoldBuild(Hand.Keys, false);
+            Assert.InRange(Play(box, 1).Max(Math.Abs), 0.5, 1);
+            Assert.Equal(BuildState.Off, box.Build);
+            box.ToggleLoop();
+            Play(box, 5);
+            Assert.True(Play(box, 0.1).Max(Math.Abs) < 0.001);
         }
     }
 
@@ -194,6 +235,8 @@ public sealed class GenreTests : IDisposable
     [Theory]
     [InlineData(Genre.Nineties)]
     [InlineData(Genre.Acid)]
+    [InlineData(Genre.French)]
+    [InlineData(Genre.Tech)]
     public void ReadingDoesNotAllocate(Genre genre)
     {
         var box = new Groovebox(Rate, StarterBeats.For((int)genre * PatternBook.Slots));
@@ -229,6 +272,8 @@ public sealed class GenreTests : IDisposable
     [Theory]
     [InlineData(Genre.Nineties)]
     [InlineData(Genre.Acid)]
+    [InlineData(Genre.French)]
+    [InlineData(Genre.Tech)]
     public void SurprisesStayInTheGenreAndOnTheRoot(Genre genre)
     {
         var random = new Random(1);
@@ -240,7 +285,7 @@ public sealed class GenreTests : IDisposable
             var steps = Enumerable.Range(0, Pattern.Steps).Select(step => pattern[Track.Chord, step]).Where(value => value != 0).ToArray();
             Assert.Equal(57, Pattern.NoteOf(steps[0]));
             Assert.All(steps, value => Assert.InRange(Pattern.NoteOf(value), 48, 73));
-            if (genre != Genre.Acid) Assert.All(steps, value => Assert.InRange(value, 50, 61));
+            if (!genre.IsBass()) Assert.All(steps, value => Assert.InRange(value, 50, 61));
         }
     }
 
@@ -251,7 +296,7 @@ public sealed class GenreTests : IDisposable
         var remote = new Remote(_box, deck);
         Assert.True(remote.Handle("go 16"));
         var state = JsonDocument.Parse(remote.Describe()).RootElement;
-        Assert.Equal((16, true), (state.GetProperty("slot").GetInt32(), state.GetProperty("acid").GetBoolean()));
+        Assert.Equal((16, true), (state.GetProperty("slot").GetInt32(), state.GetProperty("bass").GetBoolean()));
         Assert.True(remote.Handle("surprise 16"));
         Assert.False(remote.Handle("back 0"));
         Assert.True(remote.Handle("back 16"));

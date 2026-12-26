@@ -14,7 +14,7 @@ public sealed class Pattern
     public const int On = 1;
 
     /// <summary>
-    /// Added to a note on the chord row. They're only heard in <see cref="Genre.Acid"/>: an accent is louder and brighter, and
+    /// Added to a note on the chord row. They're only heard in genres where <see cref="Genres.IsBass"/>: an accent is louder and brighter, and
     /// a slide holds the note until the next step, which it runs into if there's a note there.
     /// </summary>
     public const int Accent = 128, Slide = 256;

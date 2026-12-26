@@ -2,18 +2,20 @@
 
 [Back to the README](README.md)
 
-## A 90s house beat, ready to go
+## Acid house, ready to go
+
+A bass line with accents (`!`) and slides (`~`), and the filter part shut, waiting to be swept.
 
 <p align="center">
-  <img src="docs/screenshots/window.png" alt="The window as it first opens: a five-row step grid, pads, knobs and chord keys" width="800">
+  <img src="docs/screenshots/window.png" alt="The window as it first opens, on acid house: a bass line along the bottom row of the step grid, with pads, knobs and keys below" width="800">
 </p>
 
-## Acid house
+## French house
 
-A bass line instead of chords, with accents (`!`) and slides (`~`).
+One of four other genres: looped chords that pump with the kick.
 
 <p align="center">
-  <img src="docs/screenshots/window-acid.png" alt="The window on acid house: a bass line of single notes along the bottom row of the grid, and the filter part shut" width="800">
+  <img src="docs/screenshots/window-french.png" alt="The window on French house: four chords on the grid and the pump turned up to 80%" width="800">
 </p>
 
 ## Make it your own

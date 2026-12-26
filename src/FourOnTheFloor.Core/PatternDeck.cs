@@ -10,7 +10,7 @@ public sealed class PatternDeck
     public PatternDeck(Groovebox box, PatternBook book)
     {
         (_box, _book) = (box, book);
-        GoTo((int)book.Genre * PatternBook.Slots);
+        GoTo((int)Genres.Shown[0] * PatternBook.Slots);
     }
 
     /// <summary>Which pattern is playing, counting from 0 through every genre.</summary>
@@ -36,7 +36,6 @@ public sealed class PatternDeck
     {
         _box.EndChain();
         _box.Pattern = _book[slot];
-        _book.Genre = PatternBook.GenreOf(slot);
     }
 
     /// <summary>Goes to the next pattern of the same genre, or the one before. Goes round at either end.</summary>
