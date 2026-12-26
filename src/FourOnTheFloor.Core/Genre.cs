@@ -17,7 +17,7 @@ public enum Genre
     French,
     /// <summary>Tech house: a growling, rolling bass of single notes.</summary>
     Tech,
-    /// <summary>Big beat: fat, funky breakbeats under a driven, twanging bass riff.</summary>
+    /// <summary>Big beat: fat, funky breakbeats under a riff that could be lifted from an old funk record.</summary>
     BigBeat,
 }
 

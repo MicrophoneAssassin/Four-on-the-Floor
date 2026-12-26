@@ -28,7 +28,7 @@ The buttons at the top switch genre. Each has its own 8 patterns, mellow and squ
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
 - **Jungle:** chopped breakbeats over a deep, detuned Reese bass, from 160 to 172 BPM. The kick isn't on every beat here, and the snare plays quiet ghost hits between the loud ones.
 - **French house:** a heavy filtered loop of power chords, held long or chopped up, that pumps hard, from 112 to 130 BPM.
-- **Big beat:** fat, funky breakbeats with a squashed snare, from 104 to 138 BPM, in the spirit of Fatboy Slim. A driven, twanging bass plays the riff through a wah pedal. For a brighter lead, try Surf guitar in the bottom row.
+- **Big beat:** fat, funky breakbeats with a squashed snare, from 104 to 138 BPM, in the spirit of Fatboy Slim. A funk clavinet plays the riff through a wah pedal. Horns, Scratch, Twang bass and Surf guitar in the bottom row fit it too.
 
 All five are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 
@@ -44,7 +44,7 @@ Every row has a choice of sounds. Click its name to pick one; the ones that suit
 | Clap | Clap, Snare, Rim, Big clap, Crack, Dusty, Break, Fat |
 | Hat | 909, Metal, Shaker, Tick, Tambourine, Congas, Dusty, Break |
 | Open hat | 909, Metal, Ride, Splash |
-| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Reese bass, Twang bass, Surf guitar, Filter loop |
+| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Reese bass, Twang bass, Surf guitar, Clavinet, Horns, Scratch, Filter loop |
 | Bottom row, chords | Disco loop, Talk box, Big piano, Loop chord, Piano, Organ, Rave stab, Saw chord |
 
 The Break and Fat snares are loud on the second and fourth beats and soft everywhere else, and the Break hat is softer between eighth notes, so they sound like a drummer.
@@ -166,7 +166,7 @@ Only the computer? Share it: one on the mouse for the grid and knobs, one on the
 - `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for other players. Both apps use it.
 - `src/FourOnTheFloor.App`: the window.
 - `src/FourOnTheFloor.QuickTest`: the terminal version.
-- `tests`: run them with `dotnet test`. The `Locked` folder holds the patterns of all five genres as they come, and how they sound. A test fails if any of them changes.
+- `tests`: run them with `dotnet test`. The `Locked` folder holds the Acid, Tech, Jungle and French patterns as they come, and how they sound. A test fails if any of them changes.
 
 ## First milestone
 Plug in the MPK Mini Mk2, launch the app, switch a kick, clap and hat groove on and off with Pads 1-4, play house chord stabs on the keys, and sweep a low-pass filter with Knob 1.

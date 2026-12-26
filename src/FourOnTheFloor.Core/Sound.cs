@@ -10,7 +10,7 @@ public enum Sound
     Hat909, MetalHat, Shaker, Tick, Tambourine, Conga, DustyHat, BreakHat,
     Open909, OpenMetal, Ride, Splash,
     SawChord, Organ, Piano, Rave, LoopedChord, BigPiano, DiscoLoop, TalkBox,
-    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass, DarkOrgan, FuzzBass, WarpBass, FilterLoop, ReeseBass, TwangBass, SurfGuitar,
+    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass, DarkOrgan, FuzzBass, WarpBass, FilterLoop, ReeseBass, TwangBass, SurfGuitar, Clavinet, Horns, Scratch,
 }
 
 public static class Sounds
@@ -22,7 +22,7 @@ public static class Sounds
         [Sound.Hat909, Sound.MetalHat, Sound.Shaker, Sound.Tick, Sound.Tambourine, Sound.Conga, Sound.DustyHat, Sound.BreakHat],
         [Sound.Open909, Sound.OpenMetal, Sound.Ride, Sound.Splash],
         [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.OrganBass, Sound.DarkOrgan, Sound.FuzzBass,
-            Sound.WarpBass, Sound.ReeseBass, Sound.TwangBass, Sound.SurfGuitar, Sound.FilterLoop, Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
+            Sound.WarpBass, Sound.ReeseBass, Sound.TwangBass, Sound.SurfGuitar, Sound.Clavinet, Sound.Horns, Sound.Scratch, Sound.FilterLoop, Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
     ];
 
     // The best fits for each genre and row. The first is what the genre starts with.
@@ -45,7 +45,7 @@ public static class Sounds
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],
         // Big beat
         [[Sound.FatKick, Sound.BreakKick, Sound.ThumpKick, Sound.HardKick], [Sound.FatSnare, Sound.BreakSnare, Sound.Snare, Sound.BigClap], [Sound.BreakHat, Sound.Tambourine, Sound.Shaker, Sound.DustyHat], [Sound.Open909, Sound.Ride, Sound.Splash],
-            [Sound.TwangBass, Sound.SurfGuitar, Sound.Acid, Sound.SquareAcid, Sound.FuzzBass, Sound.Rave]],
+            [Sound.Clavinet, Sound.Horns, Sound.Scratch, Sound.TwangBass, Sound.SurfGuitar, Sound.Acid]],
     ];
 
     /// <summary>Every sound a row can have.</summary>
@@ -109,13 +109,17 @@ public static class Sounds
         Sound.ReeseBass => "Reese bass",
         Sound.TwangBass => "Twang bass",
         Sound.SurfGuitar => "Surf guitar",
+        Sound.Clavinet => "Clavinet",
+        Sound.Horns => "Horns",
+        Sound.Scratch => "Scratch",
         _ => "",
     };
 
     /// <summary>Whether it plays single bass notes, which can have accents and slides, instead of chords.</summary>
     public static bool IsBass(this Sound sound) =>
         sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass or Sound.OrganBass
-            or Sound.DarkOrgan or Sound.FuzzBass or Sound.WarpBass or Sound.FilterLoop or Sound.ReeseBass or Sound.TwangBass or Sound.SurfGuitar;
+            or Sound.DarkOrgan or Sound.FuzzBass or Sound.WarpBass or Sound.FilterLoop or Sound.ReeseBass or Sound.TwangBass or Sound.SurfGuitar
+            or Sound.Clavinet or Sound.Horns or Sound.Scratch;
 
     /// <summary>Whether the filter knob is built into the sound, so it always leaves the drums alone.</summary>
     public static bool HasOwnFilter(this Sound sound) => sound.IsLoop() || sound.IsBass();
@@ -135,7 +139,7 @@ public static class Sounds
     };
 
     /// <summary>What the chord row is called.</summary>
-    public static string RowName(this Sound sound) => sound is Sound.Acid or Sound.SquareAcid ? "Acid" : sound == Sound.SurfGuitar ? "Guitar" : sound.IsBass() ? "Bass" : "Chord";
+    public static string RowName(this Sound sound) => sound is Sound.Acid or Sound.SquareAcid ? "Acid" : sound == Sound.SurfGuitar ? "Guitar" : sound is Sound.Clavinet or Sound.Horns or Sound.Scratch ? "Lead" : sound.IsBass() ? "Bass" : "Chord";
 
     /// <summary>What goes after a note's name: nothing for a bass or a major chord, or else the kind of chord.</summary>
     public static string ChordName(this Sound sound) => sound switch

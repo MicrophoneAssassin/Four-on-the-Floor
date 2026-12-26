@@ -317,7 +317,7 @@ public static partial class StarterBeats
              bpm: 129, swing: 50, filter: 60, pump: 50, echo: 0, reverb: 10),
     ];
 
-    // Funky breakbeats at the speed of house, with a twanging bass riff over them. Written in the order they're shown.
+    // Funky breakbeats at the speed of house, with a funk riff over them. Written in the order they're shown.
     private static readonly Beat[] BigBeats =
     [
         // Block party

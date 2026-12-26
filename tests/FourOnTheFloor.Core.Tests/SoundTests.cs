@@ -105,6 +105,9 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.ReeseBass)]
     [InlineData(Sound.TwangBass)]
     [InlineData(Sound.SurfGuitar)]
+    [InlineData(Sound.Clavinet)]
+    [InlineData(Sound.Horns)]
+    [InlineData(Sound.Scratch)]
     [InlineData(Sound.FilterLoop)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
@@ -412,7 +415,7 @@ public sealed class SoundTests : IDisposable
         var book = PatternBook.Open(FilePath, out var problem);
         Assert.Null(problem);
         const int first = (int)Genre.BigBeat * PatternBook.Slots;
-        Assert.Equal((Sound.TwangBass, 111, Pattern.On), (book[first + 1].SoundOf(Track.Chord), book[first + 1].Bpm, book[first + 1][Track.Kick, 1]));
+        Assert.Equal((Sounds.Fitting(Genre.BigBeat, Track.Chord)[0], 111, Pattern.On), (book[first + 1].SoundOf(Track.Chord), book[first + 1].Bpm, book[first + 1][Track.Kick, 1]));
         Assert.Equal(Sound.Acid, book[first + 2].SoundOf(Track.Chord));
         Assert.Equal(Sound.Acid, book[16].SoundOf(Track.Chord));
     }

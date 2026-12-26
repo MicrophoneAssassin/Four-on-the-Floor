@@ -1,7 +1,7 @@
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// The other lead of big beat: a surf guitar over a plain bass note. Unlike the other leads it isn't a steady wave through a filter. Each
+/// A lead for big beat: a surf guitar over a plain bass note. Unlike the other leads it isn't a steady wave through a filter. Each
 /// string is a loop of sound, set going by a burst of hiss as a pick would, that loses its top as it rings. An accent bends up into
 /// the note and adds the fifth, as a power chord. One note at a time, and it slides like <see cref="AcidLine"/>.
 /// </summary>
