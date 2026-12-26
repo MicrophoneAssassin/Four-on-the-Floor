@@ -6,15 +6,17 @@ An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini
 
 ## Gallery
 <p align="center">
-  <img src="docs/screenshots/window.png" alt="The window: a step grid for kick, clap, hats and chords, with pads, knobs and chord keys below" width="640">
+  <img src="docs/screenshots/window.png" alt="The window: a step grid for kick, clap, hats and a bass line, with pads, a squelch pad, knobs, effects and keys below" width="640">
 </p>
 
 <p align="center">
-  <a href="GALLERY.md">See an edited pattern and the phone page in the gallery</a>
+  <a href="GALLERY.md">See French house, an edited pattern and the phone page in the gallery</a>
 </p>
 
 ## Run it
-Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folder:
+**Download:** get the zip from the [latest release](https://github.com/MicrophoneAssassin/Four-on-the-Floor/releases/latest), extract it and double-click `FourOnTheFloor.exe`. It needs 64-bit Windows 11 and nothing else. The app isn't signed, so Windows may say it protected your PC: click **More info**, then **Run anyway**.
+
+**From the code:** you need Windows 11 and a .NET SDK that can build for .NET 10. In the project folder:
 
 ```powershell
 dotnet run -c Release --project src/FourOnTheFloor.App
