@@ -565,19 +565,17 @@ public static partial class StarterBeats
     /// <param name="hasSounds">Whether it was saved with a choice of sounds. Before that, there was nothing to choose.</param>
     internal static void Renew(int slot, Pattern pattern, bool hasSounds)
     {
-        var (genre, at) = (PatternBook.GenreOf(slot), slot % PatternBook.Slots);
+        var genre = PatternBook.GenreOf(slot);
         if (pattern.Genre == genre && genre is Genre.Nineties or Genre.French)
         {
-            var old = Make((genre == Genre.French ? OldFrench : OldNineties)[at], genre);
-            foreach (var (track, sound) in OldDressed.GetValueOrDefault((genre, at), [])) old.Choose(track, sound);
+            var old = Dress(slot, OldNineties, OldFrench, OldDressed, []);
             if (pattern.Matches(old) && (!hasSounds || SameSounds(pattern, old)))
             {
                 pattern.Become(WithChords(slot));
                 return;
             }
         }
-        foreach (var (from, track, sound) in OldFirsts)
-            if (pattern.Genre == from && pattern.ChosenSound(track) == Sound.Own) pattern.Choose(track, sound);
+        KeepSounds(pattern, OldFirsts);
     }
 
     /// <summary>Replaces a disco French beat with the slot's new one, unless its steps or sounds have been edited.</summary>
@@ -600,6 +598,7 @@ public static partial class StarterBeats
     /// <summary>The same for 90s house while it was a warping bass. French house has stayed as it was then.</summary>
     private static Pattern WithWarp(int slot) => Dress(slot, WarpNineties, FrenchHouse, WarpDressed, WarpFirsts);
 
+    /// <summary>Makes an old beat with the sounds it had: the ones chosen for it, and its genre's own at the time for the rest.</summary>
     private static Pattern Dress(int slot, Beat[] nineties, Beat[] french, Dictionary<(Genre, int), (Track, Sound)[]> dressed,
         (Genre, Track, Sound)[] firsts)
     {
@@ -610,6 +609,7 @@ public static partial class StarterBeats
         return pattern;
     }
 
+    /// <summary>Chooses what a row sounded like then, where nobody had chosen, so it doesn't change.</summary>
     private static void KeepSounds(Pattern pattern, (Genre, Track, Sound)[] firsts)
     {
         foreach (var (from, track, sound) in firsts)

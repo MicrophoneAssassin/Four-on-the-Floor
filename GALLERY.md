@@ -12,18 +12,18 @@ A bass line with accents (`!`) and slides (`~`), and the filter part shut, waiti
 
 ## French house
 
-One dark loop of low chords and bass that pumps with the kick.
+A heavy, filtered loop of power chords that pumps with the kick.
 
 <p align="center">
-  <img src="docs/screenshots/window-french.png" alt="The window on French house: a disco loop along the bottom row of the grid and the pump turned up to 100%" width="800">
+  <img src="docs/screenshots/window-french.png" alt="The window on French house: a filter loop along the bottom row of the grid, the filter mostly shut and the pump turned up" width="800">
 </p>
 
 ## Make it your own
 
-A 90s house beat, from before that genre became Jungle, with the hats turned off, a snare for the clap and the chords moved, plus more swing, echo and reverb.
+A Jungle beat with the hats turned off, a different snare and a new bass line, plus more swing, echo and reverb.
 
 <p align="center">
-  <img src="docs/screenshots/window-edited.png" alt="The window with an edited pattern: the hat row faded out, new chord steps and the knobs turned" width="800">
+  <img src="docs/screenshots/window-edited.png" alt="The window with an edited pattern: the hat row faded out, new bass steps and the knobs turned" width="800">
 </p>
 
 ## Playing from a phone

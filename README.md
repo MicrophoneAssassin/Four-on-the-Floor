@@ -10,7 +10,7 @@ An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini
 </p>
 
 <p align="center">
-  <a href="GALLERY.md">See French house, an edited pattern and the phone page in the gallery</a>
+  <a href="GALLERY.md">See French house, an edited Jungle pattern and the phone page in the gallery</a>
 </p>
 
 ## Run it

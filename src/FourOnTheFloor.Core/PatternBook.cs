@@ -68,32 +68,27 @@ public sealed class PatternBook
                     var retired = saved.Patterns[slot].Bpm is null && StarterBeats.IsRetired(slot, read[slot]);
                     if (!plain && !retired) patterns[slot] = read[slot];
                 }
-                Fill(Genre.Nineties, saved.Nineties);
-                Fill(Genre.Acid, saved.Acid);
-                Fill(Genre.French, saved.French);
-                Fill(Genre.Tech, saved.Tech);
+                // In the order of the genres.
+                SavedPattern[]?[] lists = [saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech];
+                for (var slot = Slots; slot < Count; slot++)
+                    if (lists[slot / Slots]?.Length > slot % Slots) patterns[slot] = Read(From(slot), saved);
                 // From before rows had a choice of sounds. Beats nobody has changed get the ones they start with now.
-                foreach (var (slot, from) in new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech }
-                    .SelectMany((list, genre) => (list ?? []).Take(Slots).Select((from, at) => (genre * Slots + at, from))))
+                for (var slot = 0; slot < Count; slot++)
                 {
                     var starter = StarterBeats.For(slot);
-                    if (from.Sounds is null && patterns[slot].Genre == starter.Genre && patterns[slot].Matches(starter))
+                    if (From(slot) is { Sounds: null } && patterns[slot].Genre == starter.Genre && patterns[slot].Matches(starter))
                         foreach (var track in Enum.GetValues<Track>()) patterns[slot].Choose(track, starter.ChosenSound(track));
                 }
                 if (saved.Edition is null)
-                {
-                    var lists = new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech };
                     for (var slot = 0; slot < Count; slot++)
-                        if (lists[slot / Slots]?.ElementAtOrDefault(slot % Slots) is { } from) StarterBeats.Renew(slot, patterns[slot], from.Sounds is not null);
-                }
+                        if (From(slot) is { } from) StarterBeats.Renew(slot, patterns[slot], from.Sounds is not null);
                 if (saved.Edition == 2)
                     for (var slot = 0; slot < Count; slot++) StarterBeats.RenewDisco(slot, patterns[slot]);
                 if (saved.Edition is null or < 8)
                 {
-                    var lists = new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech };
                     var replaced = false;
                     for (var slot = 0; slot < Count; slot++)
-                        if (lists[slot / Slots]?.Length > slot % Slots)
+                        if (From(slot) is not null)
                             replaced |= StarterBeats.Replace(saved.Edition >= 5 ? StarterBeats.Written(slot) : slot, patterns[slot], saved.Edition);
                     // Someone may have wanted a second bar that went with an old beat.
                     if (replaced) File.Copy(path, Unused($"{path}.before-new-beats"));
@@ -102,10 +97,8 @@ public sealed class PatternBook
                 if (saved.Edition is null or < 5) patterns = MixUp(patterns);
                 return new(path, patterns) { _saved = text };
 
-                void Fill(Genre genre, SavedPattern[]? from)
-                {
-                    foreach (var (at, pattern) in (from ?? []).Take(Slots).Index()) patterns[(int)genre * Slots + at] = Read(pattern, saved);
-                }
+                // What the file has for a slot, or null if it's from before that genre.
+                SavedPattern? From(int slot) => lists[slot / Slots]?.ElementAtOrDefault(slot % Slots);
             }
             catch (JsonException)
             {
