@@ -38,8 +38,8 @@ public static class Sounds
         [[Sound.Kick909, Sound.Kick808, Sound.HardKick], [Sound.Clap, Sound.Snare, Sound.Rim], [Sound.MetalHat, Sound.Hat909, Sound.Tick], [Sound.Open909, Sound.OpenMetal, Sound.Ride],
             [Sound.Acid, Sound.SquareAcid, Sound.FmBass, Sound.Rave]],
         // French house
-        [[Sound.DeepKick, Sound.HardKick, Sound.Kick909], [Sound.BigClap, Sound.Snare, Sound.Clap], [Sound.Tambourine, Sound.Hat909], [Sound.Splash, Sound.OpenMetal, Sound.Open909],
-            [Sound.DiscoLoop, Sound.TalkBox, Sound.LoopedChord, Sound.RollingBass]],
+        [[Sound.DeepKick, Sound.HardKick, Sound.Kick909], [Sound.BigClap, Sound.Snare, Sound.Clap], [Sound.Hat909, Sound.Shaker], [Sound.OpenMetal, Sound.Open909],
+            [Sound.DiscoLoop, Sound.LoopedChord, Sound.RollingBass]],
         // Tech house
         [[Sound.DeepKick, Sound.Kick909, Sound.HardKick], [Sound.Clap, Sound.Rim, Sound.BigClap], [Sound.Tick, Sound.Hat909, Sound.Shaker, Sound.MetalHat], [Sound.Open909, Sound.Ride, Sound.OpenMetal],
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],

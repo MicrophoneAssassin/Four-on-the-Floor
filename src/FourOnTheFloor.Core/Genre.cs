@@ -13,7 +13,7 @@ public enum Genre
     Nineties,
     /// <summary>Acid house: a squelchy bass line of single notes instead of chords.</summary>
     Acid,
-    /// <summary>French house: looped, pumping disco strings and bass through a filter of their own.</summary>
+    /// <summary>French house: a dark, pumping loop of low chords and bass through a filter of its own.</summary>
     French,
     /// <summary>Tech house: a growling, rolling bass of single notes.</summary>
     Tech,
@@ -24,7 +24,7 @@ public static class Genres
     public static readonly Genre[] All = Enum.GetValues<Genre>();
 
     /// <summary>The order players see them in. The app opens on the first.</summary>
-    public static readonly Genre[] Shown = [Genre.Acid, Genre.French, Genre.Tech, Genre.Nineties];
+    public static readonly Genre[] Shown = [Genre.Acid, Genre.Tech, Genre.Nineties, Genre.French];
 
     public static string Name(this Genre genre) => genre switch
     {

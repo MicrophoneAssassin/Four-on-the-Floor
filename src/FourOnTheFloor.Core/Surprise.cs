@@ -88,6 +88,9 @@ public static class Variation
     // How far the end of the bar may move from the first chord, in semitones: mostly by fourths and fifths.
     private static readonly int[] Moves = [0, 5, -5, 7, -2, 3];
 
+    // French house only goes to the other minor chords of its key, a fourth or fifth away.
+    private static readonly int[] LoopMoves = [0, 0, 5, -5];
+
     // Roots outside this range are moved by octaves, because high ones sound shrill and very low ones muddy.
     private const int LowestRoot = 50, HighestRoot = 61;
 
@@ -121,7 +124,7 @@ public static class Variation
                 continue;
             }
             var rhythm = Pick(current.Genre switch { Genre.Nineties => OrganRhythms, Genre.French => LoopRhythms, _ => ChordRhythms });
-            var move = Pick(Moves);
+            var move = Pick(current.Genre == Genre.French ? LoopMoves : Moves);
             var moved = root + move;
             if (moved > HighestRoot) moved -= 12;
             if (moved < LowestRoot) moved += 12;

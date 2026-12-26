@@ -196,6 +196,37 @@ public sealed class SoundTests : IDisposable
     }
 
     [Fact]
+    public void DiscoFrenchBeatsAreReplacedUnlessEdited()
+    {
+        // The third disco French beat as it was, and as it was with an extra kick.
+        static string Old(int kick) => $$"""
+            {"Steps":{"Kick":[1,{{kick}},0,0,1,0,0,0,1,0,0,0,1,0,0,0],"Clap":[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+            "ClosedHat":[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],"OpenHat":[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+            "Chord":[0,0,57,0,0,57,60,0,0,0,55,0,0,0,52,0]},"Muted":[],"Bpm":119,"Genre":"French","Sounds":{"Chord":"TalkBox"} }
+            """;
+        var starter = PatternBook.Open(FilePath, out _);
+        starter.Save();
+        var file = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        const int third = (int)Genre.French * PatternBook.Slots + 2;
+
+        var fresh = Read(0);
+        Assert.True(fresh.Matches(StarterBeats.For(third)));
+        Assert.Equal((StarterBeats.For(third).Bpm, Sound.LoopedChord), (fresh.Bpm, fresh.SoundOf(Track.Chord)));
+        var edited = Read(1);
+        Assert.Equal((119, Pattern.On, 60, Sound.TalkBox), (edited.Bpm, edited[Track.Kick, 1], edited[Track.Chord, 6], edited.SoundOf(Track.Chord)));
+
+        Pattern Read(int kick)
+        {
+            file["Edition"] = 2;
+            file["French"]![2] = System.Text.Json.Nodes.JsonNode.Parse(Old(kick));
+            File.WriteAllText(FilePath, file.ToJsonString());
+            var book = PatternBook.Open(FilePath, out var problem);
+            Assert.Null(problem);
+            return book[third];
+        }
+    }
+
+    [Fact]
     public void GoesRoundEverySoundOnceStartingWithTheOnesThatFit()
     {
         foreach (var genre in Genres.All)

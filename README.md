@@ -23,9 +23,9 @@ dotnet run -c Release --project src/FourOnTheFloor.App
 The buttons at the top switch genre. Each has its own 8 patterns, ready to go with their own tempo and knob settings:
 
 - **Acid house:** a squelchy bass line in the style of a TB-303, from 118 to 130 BPM. The app always opens here.
-- **French house:** a looped disco record: strings and bass, or a talking robot choir, pumping hard with tambourine, from 116 to 130 BPM. It starts with the filter part shut.
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
 - **90s house:** bright pianos in major chords, a bouncing organ bass, congas and lots of swing, from 119 to 128 BPM.
+- **French house:** one dark loop of low chords and bass, pumping hard, from 116 to 130 BPM. It starts with the filter part shut.
 
 All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 

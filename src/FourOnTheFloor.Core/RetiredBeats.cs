@@ -108,6 +108,67 @@ public static partial class StarterBeats
             [(0, 57), (2, 57), (5, 57), (8, 55), (10, 55), (13, 52)], Bpm: 129, Filter: 60, Pump: 85, Reverb: 15),
     ];
 
+    // French house as a disco record, with a tambourine and a talk box. It sounded cheesy.
+    private static readonly Beat[] DiscoFrench =
+    [
+        // Rolling loop
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x.x.x.x.x.x.x.x.",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (5, 57), (7, 57), (8, 53), (10, 53), (13, 55), (15, 55)], Bpm: 124, Filter: 45, Pump: 80, Reverb: 10),
+        // One chord, all filter
+        new("x...x...x...x...",
+            "....x.......x...",
+            "xxxxxxxxxxxxxxxx",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (4, 57), (6, 57), (8, 57), (10, 57), (12, 57), (14, 57)], Bpm: 127, Filter: 30, Pump: 90, Reverb: 15),
+        // Robot: a talk box on the offbeats
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x...x...x...x...",
+            "..x...x...x...x.",
+            [(2, 57), (5, 57), (6, 60), (10, 55), (14, 52)], Bpm: 123, Filter: 40, Pump: 70, Echo: 10, Reverb: 10),
+        // Slow and heavy
+        new("x...x...x...x...",
+            "....x.......x...",
+            "..x...x...x...x.",
+            "..............x.",
+            [(0, 53), (3, 53), (6, 53), (8, 58), (11, 58), (14, 55)], Bpm: 116, Filter: 42, Pump: 95, Reverb: 20),
+        // Disco cut-up
+        new("x...x...x...x...",
+            "....x.......x..x",
+            "x.xxx.xxx.xxx.xx",
+            "..x...x...x...x.",
+            [(0, 57), (1, 57), (4, 57), (6, 60), (8, 55), (9, 55), (12, 53), (14, 53)], Bpm: 128, Filter: 55, Pump: 65, Reverb: 10),
+        // Underwater
+        new("x...x...x...x...",
+            "....x.......x...",
+            "...x...x...x...x",
+            "......x.......x.",
+            [(2, 54), (10, 59)], Bpm: 120, Filter: 25, Pump: 75, Echo: 35, Reverb: 40),
+        // Machine choir: long talking chords
+        new("x...x...x...x...",
+            "....x.......x...",
+            ".x.x.x.x.x.x.x.x",
+            "..x...x...x...x.",
+            [(0, 57), (4, 57), (8, 53), (12, 55)], Bpm: 122, Filter: 50, Pump: 85, Reverb: 25),
+        // Peak time
+        new("x...x...x...x...",
+            "....x.......x.x.",
+            "xx.xxx.xxx.xxx.x",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (3, 57), (6, 57), (8, 55), (10, 55), (11, 55), (14, 52)], Bpm: 130, Filter: 60, Pump: 100, Reverb: 15),
+    ];
+
+    private static readonly Dictionary<int, (Track, Sound)[]> DiscoDressed = new()
+    {
+        [2] = [(Track.Chord, Sound.TalkBox)],
+        [4] = [(Track.Clap, Sound.Snare)],
+        [6] = [(Track.Chord, Sound.TalkBox)],
+        [7] = [(Track.Kick, Sound.HardKick)],
+    };
+
     private static readonly Dictionary<(Genre, int), (Track, Sound)[]> OldDressed = new()
     {
         [(Genre.Nineties, 1)] = [(Track.Chord, Sound.Piano)],
@@ -128,6 +189,7 @@ public static partial class StarterBeats
         (Genre.Nineties, Track.Chord, Sound.Organ),
         (Genre.French, Track.Kick, Sound.Kick909),
         (Genre.French, Track.ClosedHat, Sound.Hat909),
+        (Genre.French, Track.OpenHat, Sound.Splash),
         (Genre.French, Track.Chord, Sound.LoopedChord),
     ];
 
@@ -143,7 +205,7 @@ public static partial class StarterBeats
         {
             var old = Make((genre == Genre.French ? OldFrench : OldNineties)[at], genre);
             foreach (var (track, sound) in OldDressed.GetValueOrDefault((genre, at), [])) old.Choose(track, sound);
-            if (pattern.Matches(old) && (!hasSounds || Enum.GetValues<Track>().All(track => pattern.ChosenSound(track) == old.ChosenSound(track))))
+            if (pattern.Matches(old) && (!hasSounds || SameSounds(pattern, old)))
             {
                 pattern.Become(For(slot));
                 return;
@@ -152,4 +214,17 @@ public static partial class StarterBeats
         foreach (var (from, track, sound) in OldFirsts)
             if (pattern.Genre == from && pattern.ChosenSound(track) == Sound.Own) pattern.Choose(track, sound);
     }
+
+    /// <summary>Replaces a disco French beat with the slot's new one, unless its steps or sounds have been edited.</summary>
+    /// <param name="slot">Counting from 0 through every genre.</param>
+    internal static void RenewDisco(int slot, Pattern pattern)
+    {
+        if (PatternBook.GenreOf(slot) != Genre.French || pattern.Genre != Genre.French) return;
+        var at = slot % PatternBook.Slots;
+        var old = Make(DiscoFrench[at], Genre.French);
+        foreach (var (track, sound) in DiscoDressed.GetValueOrDefault(at, [])) old.Choose(track, sound);
+        if (pattern.Matches(old) && SameSounds(pattern, old)) pattern.Become(For(slot));
+    }
+
+    private static bool SameSounds(Pattern a, Pattern b) => Enum.GetValues<Track>().All(track => a.ChosenSound(track) == b.ChosenSound(track));
 }

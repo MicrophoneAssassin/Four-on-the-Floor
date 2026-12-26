@@ -12,7 +12,7 @@ A bass line with accents (`!`) and slides (`~`), and the filter part shut, waiti
 
 ## French house
 
-A looped disco record: strings and bass that pump with the kick, over a tambourine.
+One dark loop of low chords and bass that pumps with the kick.
 
 <p align="center">
   <img src="docs/screenshots/window-french.png" alt="The window on French house: a disco loop along the bottom row of the grid and the pump turned up to 80%" width="800">

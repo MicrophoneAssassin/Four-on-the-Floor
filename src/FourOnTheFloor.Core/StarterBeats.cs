@@ -189,7 +189,8 @@ public static partial class StarterBeats
              bpm: 128, swing: 50, filter: 70, pump: 35, echo: 15, reverb: 10),
     ];
 
-    // A looped disco record: straight, pumping hard, with the filter part shut and waiting to be opened.
+    // One dark loop: straight, pumping hard, with the filter part shut and waiting to be opened. The chords are all minor, so
+    // they only move by a fourth or fifth: other moves leave the key and sound like a jingle.
     private static readonly Beat[] FrenchHouse =
     [
         // Rolling loop
@@ -197,49 +198,49 @@ public static partial class StarterBeats
             "....x.......x...",
             "x.x.x.x.x.x.x.x.",
             "..x...x...x...x.",
-            [(0, 57), (2, 57), (5, 57), (7, 57), (8, 53), (10, 53), (13, 55), (15, 55)], Bpm: 124, Filter: 45, Pump: 80, Reverb: 10),
+            [(0, 57), (3, 57), (6, 57), (8, 57), (11, 57), (14, 50)], Bpm: 124, Filter: 45, Pump: 80, Reverb: 10),
         // One chord, all filter
         new("x...x...x...x...",
             "....x.......x...",
             "xxxxxxxxxxxxxxxx",
             "..x...x...x...x.",
             [(0, 57), (2, 57), (4, 57), (6, 57), (8, 57), (10, 57), (12, 57), (14, 57)], Bpm: 127, Filter: 30, Pump: 90, Reverb: 15),
-        // Robot: a talk box on the offbeats
+        // Offbeats
         new("x...x...x...x...",
             "....x.......x...",
             "x...x...x...x...",
             "..x...x...x...x.",
-            [(2, 57), (5, 57), (6, 60), (10, 55), (14, 52)], Bpm: 123, Filter: 40, Pump: 70, Echo: 10, Reverb: 10),
+            [(2, 57), (6, 57), (10, 57), (13, 50), (14, 50)], Bpm: 123, Filter: 40, Pump: 70, Echo: 10, Reverb: 10),
         // Slow and heavy
         new("x...x...x...x...",
             "....x.......x...",
             "..x...x...x...x.",
             "..............x.",
-            [(0, 53), (3, 53), (6, 53), (8, 58), (11, 58), (14, 55)], Bpm: 116, Filter: 42, Pump: 95, Reverb: 20),
-        // Disco cut-up
+            [(0, 53), (3, 53), (6, 53), (10, 53), (14, 58)], Bpm: 116, Filter: 42, Pump: 95, Reverb: 20),
+        // Cut-up
         new("x...x...x...x...",
             "....x.......x..x",
             "x.xxx.xxx.xxx.xx",
             "..x...x...x...x.",
-            [(0, 57), (1, 57), (4, 57), (6, 60), (8, 55), (9, 55), (12, 53), (14, 53)], Bpm: 128, Filter: 55, Pump: 65, Reverb: 10),
+            [(0, 57), (1, 57), (4, 57), (7, 57), (8, 57), (9, 57), (12, 52), (14, 52)], Bpm: 128, Filter: 55, Pump: 65, Reverb: 10),
         // Underwater
         new("x...x...x...x...",
             "....x.......x...",
             "...x...x...x...x",
             "......x.......x.",
-            [(2, 54), (10, 59)], Bpm: 120, Filter: 25, Pump: 75, Echo: 35, Reverb: 40),
-        // Machine choir: long talking chords
+            [(2, 54), (10, 54)], Bpm: 120, Filter: 25, Pump: 75, Echo: 35, Reverb: 40),
+        // Long chords, rolling over slowly
         new("x...x...x...x...",
             "....x.......x...",
             ".x.x.x.x.x.x.x.x",
             "..x...x...x...x.",
-            [(0, 57), (4, 57), (8, 53), (12, 55)], Bpm: 122, Filter: 50, Pump: 85, Reverb: 25),
+            [(0, 57), (4, 57), (8, 50), (12, 50)], Bpm: 122, Filter: 50, Pump: 85, Reverb: 25),
         // Peak time
         new("x...x...x...x...",
             "....x.......x.x.",
             "xx.xxx.xxx.xxx.x",
             "..x...x...x...x.",
-            [(0, 57), (2, 57), (3, 57), (6, 57), (8, 55), (10, 55), (11, 55), (14, 52)], Bpm: 130, Filter: 60, Pump: 100, Reverb: 15),
+            [(0, 57), (2, 57), (3, 57), (6, 57), (8, 57), (10, 57), (11, 57), (14, 50)], Bpm: 130, Filter: 60, Pump: 100, Reverb: 15),
     ];
 
     // A bass that stays out of the kick's way.
@@ -312,9 +313,9 @@ public static partial class StarterBeats
         [(Genre.Nineties, 5)] = [(Track.Chord, Sound.Organ)],
         [(Genre.Nineties, 6)] = [(Track.Chord, Sound.OrganBass), (Track.ClosedHat, Sound.Conga), (Track.Clap, Sound.Rim), (Track.Kick, Sound.DeepKick)],
         [(Genre.Nineties, 7)] = [(Track.OpenHat, Sound.Ride)],
-        [(Genre.French, 2)] = [(Track.Chord, Sound.TalkBox)],
+        [(Genre.French, 2)] = [(Track.Chord, Sound.LoopedChord)],
         [(Genre.French, 4)] = [(Track.Clap, Sound.Snare)],
-        [(Genre.French, 6)] = [(Track.Chord, Sound.TalkBox)],
+        [(Genre.French, 6)] = [(Track.Chord, Sound.LoopedChord)],
         [(Genre.French, 7)] = [(Track.Kick, Sound.HardKick)],
         [(Genre.Tech, 1)] = [(Track.Chord, Sound.FmBass), (Track.ClosedHat, Sound.Shaker)],
         [(Genre.Tech, 2)] = [(Track.Clap, Sound.Rim)],

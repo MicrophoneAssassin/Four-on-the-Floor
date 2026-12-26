@@ -1,44 +1,41 @@
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// A French house loop, as if cut from a disco record: high strings, a plucked bass and a scratch of guitar, all through
-/// one whistling filter. One chord at a time, like <see cref="LoopedChord"/>.
+/// A French house loop, as if cut from an old record: low, thick chords and a round bass, turned over slowly by a phaser
+/// and put through one whistling filter. One chord at a time, like <see cref="LoopedChord"/>.
 /// </summary>
 internal sealed class DiscoLoop(int sampleRate)
 {
-    /// <summary>A minor 7th an octave up, where a string section plays.</summary>
-    private static readonly int[] Strings = [12, 15, 19, 22];
+    /// <summary>A minor 7th, kept low so it stays dark.</summary>
+    private static readonly int[] Notes = [0, 3, 7, 10];
 
     private const int BassDown = 12;
 
-    private readonly float[] _phases = [.. Enumerable.Range(0, Strings.Length * 2).Select(i => i * 0.37f % 1)];
-    private readonly float[] _steps = new float[Strings.Length * 2];
+    private readonly float[] _phases = [.. Enumerable.Range(0, Notes.Length * 2).Select(i => i * 0.37f % 1)];
+    private readonly float[] _steps = new float[Notes.Length * 2];
     private readonly StateVariableFilter _whistling = new(sampleRate);
     private readonly StateVariableFilter _steeper = new(sampleRate);
-    private readonly StateVariableFilter _guitar = new(sampleRate);
-    private readonly Noise _noise = new();
+    private readonly float[] _turned = new float[4]; // What each stage of the phaser remembers.
     private readonly Glide _knob = new(sampleRate, 0.015f);
     private readonly Glide _pluck = new(sampleRate, 0.002f);
     private readonly float _opening = 1 - MathF.Exp(-1 / (0.003f * sampleRate));
     private readonly float _closing = 1 - MathF.Exp(-1 / (0.02f * sampleRate));
-    private readonly float _bassDecay = MathF.Exp(-1 / (0.16f * sampleRate));
-    private readonly float _scratchDecay = MathF.Exp(-1 / (0.025f * sampleRate));
+    private readonly float _bassDecay = MathF.Exp(-1 / (0.3f * sampleRate));
     private float _bass, _bassStep;
-    private float _wobble;
+    private float _turn;
     private float _level;
     private float _velocity;
     private float _bassLevel;
-    private float _scratch;
     private int _left; // Samples until the chord is let go.
 
-    /// <summary>The filter knob: 0 is a thud through a wall, 1 is the whole record.</summary>
+    /// <summary>The filter knob: 0 is a thud through a wall, 1 is the whole record, still without much fizz.</summary>
     public float Open { get; set; } = 1;
 
     public void Hit(int root, float velocity, int samples)
     {
-        for (var i = 0; i < _steps.Length; i++) _steps[i] = StepOf(root + Strings[i / 2]) * (i % 2 == 0 ? 0.995f : 1.005f);
+        for (var i = 0; i < _steps.Length; i++) _steps[i] = StepOf(root + Notes[i / 2]) * (i % 2 == 0 ? 0.995f : 1.005f);
         _bassStep = StepOf(root - BassDown);
-        (_velocity, _bassLevel, _scratch, _left) = (velocity, 1, 1, samples);
+        (_velocity, _bassLevel, _left) = (velocity, 1, samples);
 
         float StepOf(int note) => 440 * MathF.Pow(2, (note - 69) / 12f) / sampleRate;
     }
@@ -60,31 +57,37 @@ internal sealed class DiscoLoop(int sampleRate)
                 _level = 0;
                 _whistling.Reset();
                 _steeper.Reset();
-                _guitar.Reset();
+                Array.Clear(_turned);
             }
         }
         if (_level == 0) return 0;
 
-        // Players never hold a note quite still.
-        if ((_wobble += 5.5f / sampleRate) >= 1) _wobble -= 1;
-        var vibrato = 1 + 0.004f * MathF.Sin(MathF.Tau * _wobble);
-        var strings = 0f;
+        var chord = 0f;
         for (var i = 0; i < _phases.Length; i++)
         {
-            var step = _steps[i] * (i % 2 == 0 ? vibrato : 2 - vibrato);
-            strings += ChordStab.Saw(_phases[i], step);
-            if ((_phases[i] += step) >= 1) _phases[i] -= 1;
+            chord += ChordStab.Saw(_phases[i], _steps[i]);
+            if ((_phases[i] += _steps[i]) >= 1) _phases[i] -= 1;
+        }
+        chord /= _phases.Length;
+
+        // The phaser: each stage delays some notes more than others, so mixing the result back in cuts moving notches.
+        if ((_turn += 0.2f / sampleRate) >= 1) _turn -= 1;
+        var amount = 0.86f + 0.09f * MathF.Sin(MathF.Tau * _turn);
+        var turned = chord;
+        for (var i = 0; i < _turned.Length; i++)
+        {
+            var stage = _turned[i] - amount * turned;
+            _turned[i] = turned + amount * stage;
+            turned = stage;
         }
 
         _bassLevel *= _bassDecay;
-        _scratch *= _scratchDecay;
         var pluck = _pluck.Next(_bassLevel);
         var bass = (ChordStab.Saw(_bass, _bassStep) * 0.5f + MathF.Sin(MathF.Tau * _bass)) * pluck;
         if ((_bass += _bassStep) >= 1) _bass -= 1;
-        _guitar.Next(_noise.Next(), 2600, 2);
 
-        var sum = 0.9f * strings / _phases.Length + 0.42f * bass + 0.25f * _guitar.Band * _scratch;
-        var cutoff = MathF.Min(15000, 130 * MathF.Pow(2, 6.8f * open + 0.5f * pluck));
+        var sum = 0.55f * (chord + turned) + 0.5f * bass;
+        var cutoff = MathF.Min(9000, 130 * MathF.Pow(2, 5.7f * open + 0.5f * pluck));
         var low = _steeper.Next(_whistling.Next(sum, cutoff, 3.2f * squelch), cutoff, 0.7f);
         return MathF.Tanh(low * 1.7f) * _level * 0.7f;
     }
