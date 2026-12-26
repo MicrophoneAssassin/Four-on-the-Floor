@@ -10,7 +10,7 @@ public enum Sound
     Hat909, MetalHat, Shaker, Tick, Tambourine, Conga,
     Open909, OpenMetal, Ride, Splash,
     SawChord, Organ, Piano, Rave, LoopedChord, BigPiano, DiscoLoop, TalkBox,
-    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass,
+    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass, DarkOrgan, FuzzBass,
 }
 
 public static class Sounds
@@ -21,7 +21,7 @@ public static class Sounds
         [Sound.Clap, Sound.Snare, Sound.Rim, Sound.BigClap],
         [Sound.Hat909, Sound.MetalHat, Sound.Shaker, Sound.Tick, Sound.Tambourine, Sound.Conga],
         [Sound.Open909, Sound.OpenMetal, Sound.Ride, Sound.Splash],
-        [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.OrganBass,
+        [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.OrganBass, Sound.DarkOrgan, Sound.FuzzBass,
             Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
     ];
 
@@ -33,13 +33,13 @@ public static class Sounds
             [Sound.SawChord, Sound.Organ, Sound.Piano, Sound.LoopedChord, Sound.SubBass]],
         // 90s house
         [[Sound.Kick909, Sound.DeepKick], [Sound.Clap, Sound.Snare, Sound.Rim], [Sound.Shaker, Sound.Conga, Sound.Hat909], [Sound.Open909, Sound.Ride],
-            [Sound.BigPiano, Sound.OrganBass, Sound.Organ, Sound.Piano, Sound.Rave]],
+            [Sound.DarkOrgan, Sound.OrganBass, Sound.Organ, Sound.Rave, Sound.BigPiano]],
         // Acid house
         [[Sound.Kick909, Sound.Kick808, Sound.HardKick], [Sound.Clap, Sound.Snare, Sound.Rim], [Sound.MetalHat, Sound.Hat909, Sound.Tick], [Sound.Open909, Sound.OpenMetal, Sound.Ride],
             [Sound.Acid, Sound.SquareAcid, Sound.FmBass, Sound.Rave]],
         // French house
-        [[Sound.DeepKick, Sound.HardKick, Sound.Kick909], [Sound.BigClap, Sound.Snare, Sound.Clap], [Sound.Hat909, Sound.Shaker], [Sound.OpenMetal, Sound.Open909],
-            [Sound.DiscoLoop, Sound.LoopedChord, Sound.RollingBass]],
+        [[Sound.HardKick, Sound.DeepKick, Sound.Kick909], [Sound.BigClap, Sound.Snare, Sound.Clap], [Sound.Hat909, Sound.Shaker], [Sound.OpenMetal, Sound.Open909],
+            [Sound.FuzzBass, Sound.RollingBass, Sound.DiscoLoop, Sound.LoopedChord]],
         // Tech house
         [[Sound.DeepKick, Sound.Kick909, Sound.HardKick], [Sound.Clap, Sound.Rim, Sound.BigClap], [Sound.Tick, Sound.Hat909, Sound.Shaker, Sound.MetalHat], [Sound.Open909, Sound.Ride, Sound.OpenMetal],
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],
@@ -89,12 +89,15 @@ public static class Sounds
         Sound.FmBass => "FM bass",
         Sound.SubBass => "Sub bass",
         Sound.OrganBass => "Organ bass",
+        Sound.DarkOrgan => "Dark organ",
+        Sound.FuzzBass => "Fuzz bass",
         _ => "",
     };
 
     /// <summary>Whether it plays single bass notes, which can have accents and slides, instead of chords.</summary>
     public static bool IsBass(this Sound sound) =>
-        sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass or Sound.OrganBass;
+        sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass or Sound.OrganBass
+            or Sound.DarkOrgan or Sound.FuzzBass;
 
     /// <summary>Whether the filter knob is built into the sound, so it always leaves the drums alone.</summary>
     public static bool HasOwnFilter(this Sound sound) => sound.IsLoop() || sound.IsBass();

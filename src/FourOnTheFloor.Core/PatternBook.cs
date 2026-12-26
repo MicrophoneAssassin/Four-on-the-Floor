@@ -25,7 +25,8 @@ public sealed class PatternBook
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
     // Edition is missing from before 90s and French house got their own sounds, 2 from when French house was a disco record,
-    // 3 from when patterns started with one bar, and 4 from when the beats were in the order they're written.
+    // 3 from when patterns started with one bar, 4 from when the beats were in the order they're written, and 5 from when
+    // 90s and French house were about chords.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
         SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, int? Edition = null);
@@ -86,6 +87,16 @@ public sealed class PatternBook
                 }
                 if (saved.Edition == 2)
                     for (var slot = 0; slot < Count; slot++) StarterBeats.RenewDisco(slot, patterns[slot]);
+                if (saved.Edition is null or < 6)
+                {
+                    var lists = new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech };
+                    var replaced = false;
+                    for (var slot = 0; slot < Count; slot++)
+                        if (lists[slot / Slots]?.Length > slot % Slots)
+                            replaced |= StarterBeats.RenewChords(saved.Edition == 5 ? StarterBeats.Written(slot) : slot, patterns[slot]);
+                    // Someone may have wanted a second bar that went with an old beat.
+                    if (replaced) File.Copy(path, $"{path}.before-new-beats", overwrite: true);
+                }
                 if (saved.Edition is null or < 4) GiveSecondBars(patterns);
                 if (saved.Edition is null or < 5) patterns = MixUp(patterns);
                 return new(path, patterns) { _saved = text };
@@ -123,7 +134,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 5), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 6), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

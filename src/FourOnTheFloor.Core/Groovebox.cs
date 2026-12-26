@@ -64,6 +64,8 @@ public sealed class Groovebox
     private readonly RollingBass _bass;
     private readonly FmBass _fm;
     private readonly OrganBass _organBass;
+    private readonly DarkOrgan _darkOrgan;
+    private readonly FuzzBass _fuzz;
     private readonly DiscoLoop _disco;
     private readonly TalkBox _talk;
     private readonly LowPass _chordFilter;
@@ -120,6 +122,8 @@ public sealed class Groovebox
         _bass = new(sampleRate);
         _fm = new(sampleRate);
         _organBass = new(sampleRate);
+        _darkOrgan = new(sampleRate);
+        _fuzz = new(sampleRate);
         _disco = new(sampleRate);
         _talk = new(sampleRate);
         _chordFilter = new(sampleRate, 2.5f);
@@ -353,6 +357,8 @@ public sealed class Groovebox
         if (lead == Sound.RollingBass) _bass.Open = open;
         if (lead is Sound.FmBass or Sound.SubBass) _fm.Open = open;
         if (lead == Sound.OrganBass) _organBass.Open = open;
+        if (lead == Sound.DarkOrgan) _darkOrgan.Open = open;
+        if (lead == Sound.FuzzBass) _fuzz.Open = open;
         if (lead == Sound.DiscoLoop) _disco.Open = open;
         if (lead == Sound.TalkBox) _talk.Open = open;
 
@@ -385,7 +391,7 @@ public sealed class Groovebox
             foreach (var piano in _bigPianos) chords += 0.5f * piano.Next();
             foreach (var rave in _raves) chords += 0.5f * rave.Next();
             chords = _chordFilter.Next(chords, squelch) + _acid.Next(squelch) + _loop.Next(squelch) + _bass.Next(squelch) + _fm.Next(squelch)
-                + _organBass.Next(squelch) + _disco.Next(squelch) + _talk.Next(squelch);
+                + _organBass.Next(squelch) + _disco.Next(squelch) + _talk.Next(squelch) + _darkOrgan.Next(squelch) + _fuzz.Next(squelch);
             var echo = _echoing.Next(chords, Echo / 100f, Bpm);
             var riser = _build.Riser(Bpm);
             var reverb = _reverbing.Next(chords + echo + 0.5f * clap + riser, MathF.Max(Reverb / 100f, 0.9f * _build.Level));
@@ -595,6 +601,8 @@ public sealed class Groovebox
             case Sound.FmBass or Sound.SubBass: _fm.Hit(lead, note, accented, (int)samples); break;
             case Sound.RollingBass: _bass.Hit(note, accented, (int)samples); break;
             case Sound.OrganBass: _organBass.Hit(note, accented, (int)samples); break;
+            case Sound.DarkOrgan: _darkOrgan.Hit(note, accented, (int)samples); break;
+            case Sound.FuzzBass: _fuzz.Hit(note, accented, (int)samples); break;
             case Sound.LoopedChord or Sound.DiscoLoop or Sound.TalkBox:
                 if (lead == Sound.LoopedChord) _loop.Hit(note, velocity, (int)samples);
                 else if (lead == Sound.DiscoLoop) _disco.Hit(note, velocity, (int)samples);

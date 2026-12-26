@@ -80,6 +80,16 @@ public static class Variation
         "x...x..x..x..x..",
     ];
 
+    // A French riff sits on the kick and jumps off it.
+    private static readonly string[] FuzzRhythms =
+    [
+        "x.x..x.xx.x..xx.",
+        "x..x.xx.x..xx.x.",
+        "xx.x..x.xx.x.xxx",
+        "x.x.x..xx.x.x.xx",
+        "x..x..xxx..x..x.",
+    ];
+
     private static readonly int[] BassNotes = [0, 0, 0, 0, 12, 3, -2, 7];
 
     // How far each note of an acid line is from the first: mostly the same note and its octave.
@@ -169,7 +179,7 @@ public static class Variation
 
         void BassLine()
         {
-            var rhythm = Pick(current.Genre == Genre.Nineties ? OrganBassRhythms : BassRhythms);
+            var rhythm = Pick(current.Genre switch { Genre.Nineties => OrganBassRhythms, Genre.French => FuzzRhythms, _ => BassRhythms });
             var started = false;
             for (var step = 0; step < Pattern.Steps; step++)
             {
