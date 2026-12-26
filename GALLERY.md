@@ -12,15 +12,15 @@ A bass line with accents (`!`) and slides (`~`), and the filter part shut, waiti
 
 ## French house
 
-Looped chords that pump with the kick. This picture is from before French house got its disco sounds and the House button went.
+A looped disco record: strings and bass that pump with the kick, over a tambourine.
 
 <p align="center">
-  <img src="docs/screenshots/window-french.png" alt="The window on French house: four chords on the grid and the pump turned up to 80%" width="800">
+  <img src="docs/screenshots/window-french.png" alt="The window on French house: a disco loop along the bottom row of the grid and the pump turned up to 80%" width="800">
 </p>
 
 ## Make it your own
 
-The hats are turned off, the chords have moved, and there's swing, echo and reverb.
+A 90s house beat with the hats turned off, a snare for the clap and the chords moved, plus more swing, echo and reverb.
 
 <p align="center">
   <img src="docs/screenshots/window-edited.png" alt="The window with an edited pattern: the hat row faded out, new chord steps and the knobs turned" width="800">
