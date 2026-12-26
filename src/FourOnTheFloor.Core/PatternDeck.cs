@@ -6,6 +6,7 @@ public sealed class PatternDeck
     private readonly Groovebox _box;
     private readonly PatternBook _book;
     private int[] _chain = [];
+    private (int Slot, Pattern Was, Pattern? Original)[] _beforeDefaults = [];
 
     public PatternDeck(Groovebox box, PatternBook book)
     {
@@ -86,6 +87,48 @@ public sealed class PatternDeck
 
     /// <summary>Returns a pattern to its <see cref="Pattern.Original"/>, unless it has none or a chain is playing.</summary>
     public bool BringBackOriginal(int slot) => !_box.IsChained && SurpriseHistory.For(this).BringBackOriginal(_book[slot]);
+
+    /// <summary>Makes a pattern the ready-made one again, with its steps, sounds, knobs and mutes, unless a chain is playing.</summary>
+    public bool SetToDefault(int slot)
+    {
+        if (_box.IsChained) return false;
+        SetToDefault([slot]);
+        return true;
+    }
+
+    /// <summary>Makes every pattern of every genre that's shown the ready-made one again, and ends any chain.</summary>
+    public void SetAllToDefault()
+    {
+        _box.EndChain();
+        SetToDefault([.. Genres.Shown.SelectMany(genre => Enumerable.Range((int)genre * PatternBook.Slots, PatternBook.Slots))]);
+    }
+
+    private void SetToDefault(int[] slots)
+    {
+        _beforeDefaults = [.. slots.Select(slot => (slot, _book[slot].Copy(), _book[slot].Original))];
+        foreach (var slot in slots)
+        {
+            var fresh = PatternBook.Default(slot);
+            _book[slot].Become(fresh);
+            _book[slot].Original = fresh.Original;
+        }
+    }
+
+    /// <summary>Whether <see cref="UndoDefaults"/> would do anything.</summary>
+    public bool CanUndoDefaults => _beforeDefaults.Length > 0;
+
+    /// <summary>Returns whatever was last set to default to how it was just before. Only once, and only until the app closes.</summary>
+    public bool UndoDefaults()
+    {
+        if (!CanUndoDefaults) return false;
+        foreach (var (slot, was, original) in _beforeDefaults)
+        {
+            _book[slot].Become(was);
+            _book[slot].Original = original;
+        }
+        _beforeDefaults = [];
+        return true;
+    }
 
     /// <summary>Puts a copied pattern over another, unless a chain is playing.</summary>
     public bool Paste(int slot, Pattern copied)

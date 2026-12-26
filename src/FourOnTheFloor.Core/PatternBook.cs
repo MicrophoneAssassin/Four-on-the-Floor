@@ -129,6 +129,29 @@ public sealed class PatternBook
             if (!pattern.IsEmpty && !pattern.HasSecondBar) pattern.ChangeBars(2, new Random(slot));
     }
 
+    /// <summary>A fresh copy of what a slot holds in a new book.</summary>
+    internal static Pattern Default(int slot)
+    {
+        var beat = StarterBeats.Written(slot);
+        var pattern = StarterBeats.For(beat);
+        pattern.ChangeBars(2, new Random(beat));
+        return pattern;
+    }
+
+    /// <summary>Saves, then copies the file beside itself. Returns the copy's path. Throws an IOException or UnauthorizedAccessException if it can't.</summary>
+    public string BackUp()
+    {
+        Save();
+        lock (_saving)
+        {
+            var name = $"{_path}.before-defaults-{DateTime.Now:yyyyMMdd-HHmmss}";
+            var copy = name;
+            for (var i = 2; File.Exists(copy); i++) copy = $"{name}-{i}";
+            File.Copy(_path, copy);
+            return copy;
+        }
+    }
+
     /// <summary>Writes the file if anything has changed.</summary>
     public void Save()
     {

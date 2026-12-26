@@ -518,6 +518,30 @@ public partial class MainWindow : Window
 
     private void OriginalClicked(object sender, RoutedEventArgs e) => _session.BringBackOriginal();
 
+    private void DefaultsClicked(object sender, RoutedEventArgs e) => ChooseDefaults();
+
+    private void ChooseDefaults() => DefaultsMenu().IsOpen = true;
+
+    private ContextMenu DefaultsMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = DefaultsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FontSize = 15 };
+        Add($"This pattern ({_session.Genre.Name()} {PatternBook.NumberOf(_session.Slot)})", _session.SetToDefault);
+        Add("Everything: all patterns, sounds and knobs", _session.SetAllToDefault);
+        if (_session.CanUndoDefaults)
+        {
+            menu.Items.Add(new Separator());
+            Add("Undo the last Defaults", _session.UndoDefaults);
+        }
+        return menu;
+
+        void Add(string words, Action act)
+        {
+            var item = new MenuItem { Header = words };
+            item.Click += (_, _) => act();
+            menu.Items.Add(item);
+        }
+    }
+
     private void InviteClicked(object sender, RoutedEventArgs e)
     {
         if (_session.InviteAddress is null) _session.Invite();
@@ -585,6 +609,7 @@ public partial class MainWindow : Window
             Key.F6 => _session.SaveJam,
             Key.F7 => _session.ToggleBars,
             Key.F8 => _session.BringBackOriginal,
+            Key.F9 => ChooseDefaults,
             Key.Enter => ToggleStep,
             Key.W => ChangeFeel,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,

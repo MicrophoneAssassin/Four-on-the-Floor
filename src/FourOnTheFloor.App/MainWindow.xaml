@@ -33,6 +33,7 @@
             <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,6">
+                        <Button x:Name="DefaultsButton" DockPanel.Dock="Right" Content="↺ Defaults" Click="DefaultsClicked" ToolTip="Put this pattern, or everything, back to how it came: steps, sounds and knobs. You can undo it. (F9)" AutomationProperties.Name="Set to defaults" />
                         <Button x:Name="OriginalButton" DockPanel.Dock="Right" Content="↩ Original" Click="OriginalClicked" ToolTip="Bring back this pattern as it was before its first surprise or second bar, with its own sounds and knobs. Back then returns the steps. (F8)" AutomationProperties.Name="Bring back the original pattern" />
                         <Button DockPanel.Dock="Right" Content="✨ Whole new groove" Click="WholeNewClicked" ToolTip="New drum and chord steps for the whole pattern, the first bar too. Back returns the old ones. (Shift+E)" AutomationProperties.Name="Whole new groove" />
                         <StackPanel x:Name="Bars" Orientation="Horizontal" />

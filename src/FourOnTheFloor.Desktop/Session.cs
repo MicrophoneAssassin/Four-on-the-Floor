@@ -251,6 +251,35 @@ public sealed class Session
         else Say(Chain.Count > 0 ? NotWhileChained("Original") : "This pattern has no saved original: it hasn't been surprised or had two bars.");
     }
 
+    /// <summary>Makes the pattern that's playing the ready-made one again.</summary>
+    public void SetToDefault()
+    {
+        var slot = Slot;
+        Say(_deck.SetToDefault(slot) ? $"Pattern {PatternBook.NumberOf(slot)} is back to its default. To undo it, open Defaults again." : NotWhileChained("Defaults for one pattern"));
+    }
+
+    /// <summary>Makes every pattern the ready-made one again, once the file is backed up.</summary>
+    public void SetAllToDefault()
+    {
+        try
+        {
+            var copy = _book.BackUp();
+            _deck.SetAllToDefault();
+            Say($"Everything is back to its default. To undo it, open Defaults again. Your old patterns are also kept in {Path.GetFileName(copy)}.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Say($"Nothing was changed, because your patterns couldn't be backed up first: {e.Message}");
+        }
+    }
+
+    public bool CanUndoDefaults => _deck.CanUndoDefaults;
+
+    public void UndoDefaults()
+    {
+        if (_deck.UndoDefaults()) Say("Your patterns are as they were before Defaults.");
+    }
+
     // Each finds the pattern from the slot, because a chain could move on between asking for one and then the other.
     public void Back()
     {
