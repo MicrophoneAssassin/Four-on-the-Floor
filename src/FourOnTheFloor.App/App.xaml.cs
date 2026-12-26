@@ -19,7 +19,7 @@ public partial class App : Application
             return;
         }
 
-        var file = e.Args is ["--patterns", var chosen] ? chosen : Session.DefaultFile;
+        var file = e.Args is ["--patterns", var chosen] ? chosen : null;
         Speakers speakers;
         try
         {
@@ -41,7 +41,7 @@ public partial class App : Application
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
-            Fail($"Couldn't open your patterns in {file}: {problem.Message}");
+            Fail($"Couldn't open your patterns{(file is null ? "" : $" in {file}")}: {problem.Message}");
         }
     }
 

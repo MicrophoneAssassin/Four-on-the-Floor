@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Reflection;
 using FourOnTheFloor.Core;
 using NAudio.Midi;
 using MidiMessage = FourOnTheFloor.Core.MidiMessage;
@@ -13,6 +14,21 @@ public sealed class Session
 {
     public static readonly string DefaultFile =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
+
+    /// <summary>
+    /// The patterns to use when nobody has named a file. A released app has the player's own, <see cref="DefaultFile"/>. One run
+    /// from the code has a file next to it that each new build starts afresh: see <see cref="TestBuild"/>.
+    /// Throws an IOException or UnauthorizedAccessException if it can't.
+    /// </summary>
+    public static string UsualFile()
+    {
+        Assembly?[] parts = [Assembly.GetEntryAssembly(), typeof(Session).Assembly, typeof(PatternBook).Assembly];
+#pragma warning disable IL3000 // Being empty in a single file is the point: only releases are published as one.
+        var isReleased = typeof(Session).Assembly.Location == "";
+#pragma warning restore IL3000
+        return isReleased ? DefaultFile : TestBuild.PatternsFor(Path.Combine(AppContext.BaseDirectory, "test-patterns"),
+            string.Join(' ', parts.Select(part => part?.ManifestModule.ModuleVersionId)));
+    }
 
     /// <summary>Where <see cref="SaveJam"/> puts its files.</summary>
     public static readonly string JamFolder =
@@ -33,10 +49,11 @@ public sealed class Session
     private Task _savingJam = Task.CompletedTask;
 
     /// <summary>Opens the patterns. Throws an IOException or UnauthorizedAccessException if it can't.</summary>
-    public Session(Speakers speakers, string patternFile)
+    /// <param name="patternFile">Left out, it's the <see cref="UsualFile"/>.</param>
+    public Session(Speakers speakers, string? patternFile = null)
     {
         _speakers = speakers;
-        _book = PatternBook.Open(patternFile, out _broken);
+        _book = PatternBook.Open(patternFile ?? UsualFile(), out _broken);
         _deck = new(Box, _book);
         _controls = new(Box);
     }

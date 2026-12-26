@@ -4,7 +4,7 @@ using FourOnTheFloor.QuickTest;
 using NAudio.Midi;
 
 var check = args.Contains("--check");
-var patternFile = Session.DefaultFile;
+string? patternFile = null;
 if (args is ["--patterns", var chosen]) patternFile = chosen;
 else if (args is not ([] or ["--check"]))
 {
@@ -66,7 +66,7 @@ async Task<int> Play()
     }
     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
     {
-        Console.WriteLine($"Couldn't open your patterns in {patternFile}: {e.Message}");
+        Console.WriteLine($"Couldn't open your patterns{(patternFile is null ? "" : $" in {patternFile}")}: {e.Message}");
         return 1;
     }
 

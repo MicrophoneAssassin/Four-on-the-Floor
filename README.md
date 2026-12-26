@@ -117,10 +117,12 @@ While a chain plays, turning a knob (in the window, on a phone or on the MPK Min
 
 Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back and undoing Defaults, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop, Aftershock and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y, U, I, O and P each switch on with one press and off with the next.
 
+Run from the code, the app is a test build instead: it keeps its patterns next to itself, not in Documents, and every new build starts with all the defaults. Patterns you want to keep need a file of their own.
+
 To use a different file, add `-- --patterns <file>` to the end of the command.
 
 ## Without the window
-The first version runs in a terminal, with the same keys and the same patterns. It also shows the last few MIDI messages instead of just one. Don't run both at once, because they would save over each other's patterns.
+The first version runs in a terminal, with the same keys. As a test build, it has its own patterns unless you name a file. It also shows the last few MIDI messages instead of just one. Don't run both at once with the same file, because they would save over each other's patterns.
 
 ```powershell
 dotnet run -c Release --project src/FourOnTheFloor.QuickTest
