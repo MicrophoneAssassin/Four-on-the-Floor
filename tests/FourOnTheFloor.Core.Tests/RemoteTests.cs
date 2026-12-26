@@ -15,6 +15,7 @@ public class RemoteTests
     {
         // Nothing here saves, so this file is never made.
         _deck = new(_box, PatternBook.Open(Path.Combine(Path.GetTempPath(), $"fotf-{Guid.NewGuid()}"), out _));
+        _deck.GoTo(Genre.House);
         _remote = new(_box, _deck);
     }
 
@@ -165,10 +166,14 @@ public class RemoteTests
     [Fact]
     public void GoesRoundAtEitherEnd()
     {
-        _deck.GoTo(-1);
-        Assert.Equal(7, _deck.Slot);
-        _deck.GoTo(8);
-        Assert.Equal(0, _deck.Slot);
+        foreach (var first in new[] { 0, 8, 16 })
+        {
+            _deck.GoTo(first);
+            _deck.Move(-1);
+            Assert.Equal(first + 7, _deck.Slot);
+            _deck.Move(1);
+            Assert.Equal(first, _deck.Slot);
+        }
     }
 
     [Theory]
@@ -181,24 +186,24 @@ public class RemoteTests
     [InlineData("chord x")]
     [InlineData("mute 0 5")]
     [InlineData("mute 0 -1")]
-    [InlineData("mute 8 0")]
-    [InlineData("go 8")]
+    [InlineData("mute 24 0")]
+    [InlineData("go 24")]
     [InlineData("go -1")]
-    [InlineData("copy 8")]
+    [InlineData("copy 24")]
     [InlineData("paste 0")] // Nothing has been copied.
-    [InlineData("clear 8")]
+    [InlineData("clear 24")]
     [InlineData("clear 0 5")]
-    [InlineData("clear 8 0")]
+    [InlineData("clear 24 0")]
     [InlineData("step 0 0 16")]
     [InlineData("step 0 0 -1")]
     [InlineData("step 0 5 0")]
     [InlineData("filter 0 99999999999")]
     [InlineData("echo 20")]
-    [InlineData("echo 8 20")]
-    [InlineData("tempo 8 120")]
+    [InlineData("echo 24 20")]
+    [InlineData("tempo 24 120")]
     [InlineData("swing 0")]
     [InlineData("surprise")]
-    [InlineData("surprise 8")]
+    [InlineData("surprise 24")]
     [InlineData("back 0")] // Nothing to go back to.
     [InlineData("forward 0")]
     [InlineData("back -1")]

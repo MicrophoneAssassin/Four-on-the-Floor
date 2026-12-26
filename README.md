@@ -20,15 +20,23 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-It opens with a different beat ready to go in each of the 8 patterns, from 118 to 130 BPM, and its own knob settings. Click Play, and change them while they play:
+The buttons at the top switch genre. Each has its own 8 patterns, ready to go with their own tempo and knob settings:
+
+- **90s house:** organ stabs, shuffled hats and offbeat open hats, from 120 to 127 BPM. A new pattern file opens here.
+- **Acid house:** a squelchy bass line in the style of a TB-303 instead of chords, from 118 to 130 BPM. In the bottom row of the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them. Here the filter knob moves only the bass line, so sweep it while the drums keep going.
+- **House:** the first patterns the app had, with saw chords. A pattern file from before there were genres opens here, with your patterns as you left them.
+
+Switching never changes a pattern, and works while playing. The app opens on the genre you used last. A copied pattern takes its sound with it, so you can paste an acid line among your 90s patterns. Clearing a pattern gives it back its own genre's sound.
+
+Click Play, and change the patterns while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
-- **Surprise me:** new drum and chord steps for the pattern, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
-- **Bottom row:** plays minor 9th chords.
+- **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
+- **Bottom row:** plays minor 9th chords, or single bass notes for acid.
 
 Everything has a key too:
 
@@ -37,6 +45,8 @@ Everything has a key too:
 | L | Play or stop the pattern |
 | Arrows | Move around the grid |
 | Enter | Add or remove a step |
+| W | On an acid note: accent, slide, both or neither |
+| / | Change genre |
 | 1 to 5 | Mute or unmute a row |
 | Backspace | Clear the row you're on |
 | Shift+Backspace | Clear the whole pattern |
@@ -47,7 +57,7 @@ Everything has a key too:
 | E | In the window: Surprise me |
 | Z and X | In the window: Back and Forward through a pattern's earlier steps |
 | + and - | Open or close the filter |
-| , and . | Go to the previous or next of 8 patterns, even while playing |
+| , and . | Go to the previous or next of the genre's 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
 | B | In the window: start picking a chain, press pattern numbers, then B again to play it. B once more stops it |
 | [ and ] | Slower or faster, from 100 to 140 BPM |
@@ -57,7 +67,7 @@ Everything has a key too:
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". Each plays for one bar, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
+To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". You can change genre while picking, to mix them: the button then shows H, N (90s) or A before each number. Each plays for one bar, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
 
 While a chain plays, turning a knob (in the window, on a phone or on the MPK Mini) changes that setting for every pattern in the chain, and isn't saved. When the chain stops, each pattern has its own settings back. Clear, Clear row and Paste are off until then, because the pattern changes every bar. Steps, row on/off and "Surprise me" still change whichever pattern is showing.
 
@@ -88,7 +98,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch between the 8 patterns, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter and build up are not on the page.
+The page plays chords and kicks, turns rows on and off, moves the filter, pump, echo and reverb, and edits the steps. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. Stutter, build up, and changing accents and slides are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 

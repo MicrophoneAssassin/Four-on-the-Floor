@@ -40,8 +40,11 @@ public sealed class Session
 
     public Groovebox Box => _speakers.Box;
 
-    /// <summary>Which of the saved patterns is playing, from 0.</summary>
+    /// <summary>Which of the saved patterns is playing, counting from 0 through every genre.</summary>
     public int Slot => _deck.Slot;
+
+    /// <summary>Whose eight patterns are showing.</summary>
+    public Genre Genre => PatternBook.GenreOf(Slot);
 
     public bool HasMidi => _opened.Count > 0;
 
@@ -142,8 +145,17 @@ public sealed class Session
         lock (_turn) _controls.StartAgain();
     }
 
-    /// <summary>Switches pattern, even while playing. Goes round at either end.</summary>
+    /// <summary>Switches pattern, even while playing.</summary>
     public void GoTo(int slot) => _deck.GoTo(slot);
+
+    /// <summary>Goes to the next pattern of the same genre, or the one before.</summary>
+    public void Move(int by) => _deck.Move(by);
+
+    /// <summary>Goes to the pattern with the same number in another genre. The other genre's patterns stay as they are.</summary>
+    public void GoTo(Genre genre) => _deck.GoTo(genre);
+
+    /// <summary>Goes round the genres.</summary>
+    public void NextGenre() => GoTo((Genre)(((int)Genre + 1) % Genres.All.Length));
 
     /// <summary>The patterns being played in turn, from 0, or none.</summary>
     public IReadOnlyList<int> Chain => _deck.Chain;
@@ -156,21 +168,21 @@ public sealed class Session
     public void Surprise()
     {
         var slot = Slot;
-        SurpriseHistory.For(_deck).Surprise(slot, _deck[slot], Box.LastChord);
-        Say($"Surprised pattern {slot + 1}. Back returns to what it was.");
+        SurpriseHistory.For(_deck).Surprise(_deck[slot], Box.LastChord);
+        Say($"Surprised pattern {PatternBook.NumberOf(slot)}. Back returns to what it was.");
     }
 
     // Each finds the pattern from the slot, because a chain could move on between asking for one and then the other.
     public void Back()
     {
         var slot = Slot;
-        SurpriseHistory.For(_deck).Back(slot, _deck[slot]);
+        SurpriseHistory.For(_deck).Back(_deck[slot]);
     }
 
     public void Forward()
     {
         var slot = Slot;
-        SurpriseHistory.For(_deck).Forward(slot, _deck[slot]);
+        SurpriseHistory.For(_deck).Forward(_deck[slot]);
     }
 
     /// <summary>Whether <see cref="Back"/> and <see cref="Forward"/> would do anything.</summary>
@@ -179,14 +191,14 @@ public sealed class Session
         get
         {
             var slot = Slot;
-            return SurpriseHistory.For(_deck).Ways(slot, _deck[slot]);
+            return SurpriseHistory.For(_deck).Ways(_deck[slot]);
         }
     }
 
     public void Copy()
     {
         _copied = Box.Pattern.Copy();
-        Say($"Copied pattern {Slot + 1}. Paste puts it over the pattern you're on.");
+        Say($"Copied pattern {PatternBook.NumberOf(Slot)}. Paste puts it over the pattern you're on.");
     }
 
     public void Paste()
@@ -197,14 +209,14 @@ public sealed class Session
             return;
         }
         var slot = Slot;
-        Say(_deck.Paste(slot, _copied) ? $"Pasted over pattern {slot + 1}." : NotWhileChained("Paste"));
+        Say(_deck.Paste(slot, _copied) ? $"Pasted over pattern {PatternBook.NumberOf(slot)}." : NotWhileChained("Paste"));
     }
 
     /// <summary>Empties every row of the pattern that's playing.</summary>
     public void Clear()
     {
         var slot = Slot;
-        Say(_deck.Clear(slot) ? $"Cleared pattern {slot + 1}." : NotWhileChained("Clear"));
+        Say(_deck.Clear(slot) ? $"Cleared pattern {PatternBook.NumberOf(slot)}." : NotWhileChained("Clear"));
     }
 
     /// <summary>Empties one row of the pattern that's playing.</summary>

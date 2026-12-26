@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Makes up house variations of a pattern.</summary>
+/// <summary>Makes up variations of a pattern, in its own genre.</summary>
 public static class Variation
 {
     // One character per step, where x is a hit.
@@ -39,6 +39,20 @@ public static class Variation
         "..x.......x..x..",
     ];
 
+    // Organ stabs that push against the beat.
+    private static readonly string[] OrganRhythms =
+    [
+        "x..x..x...x..x..",
+        "x..x...x..x..x..",
+        "x..x..x..x..x.x.",
+        "..x..x....x..x..",
+        "x.x..x..x.x..x..",
+        "...x..x...x...x.",
+    ];
+
+    // How far each note of an acid line is from the first: mostly the same note and its octave.
+    private static readonly int[] AcidNotes = [0, 0, 0, 0, 0, 12, 12, 3, 10, 7, -2, 1];
+
     // How far the end of the bar may move from the first chord, in semitones: mostly by fourths and fifths.
     private static readonly int[] Moves = [0, 5, -5, 7, -2, 3];
 
@@ -53,7 +67,7 @@ public static class Variation
     public static Pattern Of(Pattern current, int root, Random random)
     {
         for (var step = Pattern.Steps - 1; step >= 0; step--)
-            if (current[Track.Chord, step] != 0) root = current[Track.Chord, step];
+            if (current[Track.Chord, step] != 0) root = Pattern.NoteOf(current[Track.Chord, step]);
         // Every chord in the result is built from the first, so surprising again and again doesn't wander off key.
         while (root > HighestRoot) root -= 12;
         while (root < LowestRoot) root += 12;
@@ -68,7 +82,12 @@ public static class Variation
             Fill(Track.ClosedHat, Pick(ClosedHats));
             Fill(Track.OpenHat, Pick(OpenHats));
 
-            var rhythm = Pick(ChordRhythms);
+            if (current.Genre == Genre.Acid)
+            {
+                AcidLine();
+                continue;
+            }
+            var rhythm = Pick(current.Genre == Genre.Nineties ? OrganRhythms : ChordRhythms);
             var move = Pick(Moves);
             var moved = root + move;
             if (moved > HighestRoot) moved -= 12;
@@ -78,6 +97,18 @@ public static class Variation
         }
         while (next.Matches(current));
         return next;
+
+        void AcidLine()
+        {
+            for (var step = 0; step < Pattern.Steps; step++)
+            {
+                // It starts on the root, and about a quarter of the rest are gaps.
+                var note = step == 0 ? root : random.Next(4) == 0 ? 0 : root + Pick(AcidNotes);
+                if (note != 0 && random.Next(3) == 0) note += Pattern.Accent;
+                if (note != 0 && random.Next(4) == 0) note += Pattern.Slide;
+                next[Track.Chord, step] = note;
+            }
+        }
 
         T Pick<T>(T[] from) => from[random.Next(from.Length)];
 
@@ -106,17 +137,18 @@ public sealed class SurpriseHistory
         public int At;
     }
 
-    private readonly Line[] _lines = [.. Enumerable.Range(0, PatternBook.Slots).Select(_ => new Line())];
+    // Patterns are changed in place and never replaced, so each one is its own key.
+    private readonly Dictionary<Pattern, Line> _lines = [];
     private readonly Lock _turn = new();
 
     public static SurpriseHistory For(PatternDeck deck) => Shared.GetValue(deck, _ => new());
 
     /// <summary>Changes the pattern to a new variation, keeping what it was.</summary>
-    public void Surprise(int slot, Pattern pattern, int root)
+    public void Surprise(Pattern pattern, int root)
     {
         lock (_turn)
         {
-            var line = _lines[slot];
+            var line = LineOf(pattern);
             Keep(line, pattern);
             var next = Variation.Of(pattern, root, Random.Shared);
             Add(line, next);
@@ -125,11 +157,11 @@ public sealed class SurpriseHistory
     }
 
     /// <summary>Goes to the version before. Returns false if there isn't one.</summary>
-    public bool Back(int slot, Pattern pattern)
+    public bool Back(Pattern pattern)
     {
         lock (_turn)
         {
-            var line = _lines[slot];
+            var line = LineOf(pattern);
             if (!CanGoBack(line, pattern)) return false;
             Keep(line, pattern);
             Restore(pattern, line.Versions[--line.At]);
@@ -138,11 +170,11 @@ public sealed class SurpriseHistory
     }
 
     /// <summary>Returns to the version that <see cref="Back"/> left. Returns false if there isn't one.</summary>
-    public bool Forward(int slot, Pattern pattern)
+    public bool Forward(Pattern pattern)
     {
         lock (_turn)
         {
-            var line = _lines[slot];
+            var line = LineOf(pattern);
             if (line.At >= line.Versions.Count - 1) return false;
             Keep(line, pattern);
             Restore(pattern, line.Versions[++line.At]);
@@ -151,13 +183,19 @@ public sealed class SurpriseHistory
     }
 
     /// <summary>Whether <see cref="Back"/> and <see cref="Forward"/> would do anything.</summary>
-    public (bool Back, bool Forward) Ways(int slot, Pattern pattern)
+    public (bool Back, bool Forward) Ways(Pattern pattern)
     {
         lock (_turn)
         {
-            var line = _lines[slot];
+            var line = LineOf(pattern);
             return (CanGoBack(line, pattern), line.At < line.Versions.Count - 1);
         }
+    }
+
+    private Line LineOf(Pattern pattern)
+    {
+        if (!_lines.TryGetValue(pattern, out var line)) _lines[pattern] = line = new();
+        return line;
     }
 
     private static bool CanGoBack(Line line, Pattern pattern) =>

@@ -5,6 +5,7 @@ namespace FourOnTheFloor.Core;
 /// <summary>
 /// What one player's web page says to the groovebox, and what it's told back. Both are plain text. Each player has their own.
 /// Changes to a pattern say which one, from 0, so they land on the one the player saw even if someone has just switched.
+/// They count through every genre, so switching genre is only going to another pattern.
 /// While a chain plays, a setting is sent for pattern -1 instead: it's for the whole chain, and is ignored once that ends.
 /// </summary>
 public sealed class Remote(Groovebox box, PatternDeck deck)
@@ -39,9 +40,9 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("step", [var slot, var track, >= 0 and < Pattern.Steps and var step]) when IsSlot(slot) && IsTrack(track):
                 box.ToggleStep(deck[slot], (Track)track, step);
                 break;
-            case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(slot, deck[slot], box.LastChord); break;
-            case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(slot, deck[slot]);
-            case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(slot, deck[slot]);
+            case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord); break;
+            case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(deck[slot]);
+            case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(deck[slot]);
             case ("tempo", [var slot, var bpm]) when IsSlotOrChain(slot): return Change(slot, Setting.Bpm, pattern => pattern.Bpm = bpm);
             case ("swing", [var slot, var percent]) when IsSlotOrChain(slot):
                 // The page counts swing as the window shows it: from 0, straight, to 100, the most.
@@ -62,10 +63,11 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
         var slot = deck.Slot;
         var pattern = deck[slot];
         var tracks = Enum.GetValues<Track>();
-        var ways = _surprises.Ways(slot, pattern);
+        var ways = _surprises.Ways(pattern);
         return JsonSerializer.Serialize(new
         {
             slot,
+            acid = pattern.Genre == Genre.Acid,
             chained = box.IsChained,
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,
@@ -92,7 +94,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
 
     private static bool IsSlotOrChain(int slot) => slot == WholeChain || IsSlot(slot);
 
-    private static bool IsSlot(int slot) => slot is >= 0 and < PatternBook.Slots;
+    private static bool IsSlot(int slot) => slot >= 0 && slot < PatternBook.Count;
 
     private static bool IsTrack(int track) => track >= 0 && track < Pattern.TrackCount;
 }

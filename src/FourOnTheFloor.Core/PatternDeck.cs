@@ -10,17 +10,17 @@ public sealed class PatternDeck
     public PatternDeck(Groovebox box, PatternBook book)
     {
         (_box, _book) = (box, book);
-        GoTo(0);
+        GoTo((int)book.Genre * PatternBook.Slots);
     }
 
-    /// <summary>Which pattern is playing, from 0.</summary>
+    /// <summary>Which pattern is playing, counting from 0 through every genre.</summary>
     public int Slot
     {
         get
         {
             // Looked up each time, because a chain moves on by itself on the audio thread.
             var playing = _box.Pattern;
-            for (var slot = 0; slot < PatternBook.Slots; slot++)
+            for (var slot = 0; slot < PatternBook.Count; slot++)
                 if (_book[slot] == playing) return slot;
             return 0;
         }
@@ -31,12 +31,24 @@ public sealed class PatternDeck
     /// <summary>The patterns being played in turn, from 0, or none.</summary>
     public IReadOnlyList<int> Chain => _box.IsChained ? Volatile.Read(ref _chain) : [];
 
-    /// <summary>Switches pattern, even while playing, and ends any chain. Goes round at either end.</summary>
+    /// <summary>Switches pattern, even while playing, and ends any chain.</summary>
     public void GoTo(int slot)
     {
         _box.EndChain();
-        _box.Pattern = _book[(slot + PatternBook.Slots) % PatternBook.Slots];
+        _box.Pattern = _book[slot];
+        _book.Genre = PatternBook.GenreOf(slot);
     }
+
+    /// <summary>Goes to the next pattern of the same genre, or the one before. Goes round at either end.</summary>
+    public void Move(int by)
+    {
+        var slot = Slot;
+        var first = slot - slot % PatternBook.Slots;
+        GoTo(first + (slot - first + by + PatternBook.Slots) % PatternBook.Slots);
+    }
+
+    /// <summary>Goes to the pattern with the same number in another genre.</summary>
+    public void GoTo(Genre genre) => GoTo((int)genre * PatternBook.Slots + Slot % PatternBook.Slots);
 
     /// <summary>Plays these patterns one bar each, over and over. A number can be there more than once.</summary>
     public void PlayChain(IReadOnlyList<int> slots)
@@ -56,6 +68,8 @@ public sealed class PatternDeck
     {
         if (_box.IsChained) return false;
         _book[slot].Clear();
+        // One pasted from another genre leaves its sound behind.
+        _book[slot].Genre = PatternBook.GenreOf(slot);
         return true;
     }
 

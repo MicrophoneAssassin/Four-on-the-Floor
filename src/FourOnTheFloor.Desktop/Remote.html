@@ -27,7 +27,7 @@
   #chords button { min-height: 72px; }
   #surprise button:nth-child(2) { border-color: var(--accent); }
   button.last { border-color: #9D8BFF; }
-  #slots button, #edit button, #clear { min-height: 44px; }
+  #genres button, #slots button, #edit button, #clear { min-height: 44px; }
   #edit { margin-top: 8px; }
   #clear { width: 100%; margin-top: 8px; }
   #tabs button { min-height: 40px; font-size: 13px; }
@@ -46,11 +46,12 @@
 <body class="away">
 <header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
 <section><h2 id="about"></h2>
+  <div id="genres" class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px"></div>
   <div id="slots" class="grid" style="grid-template-columns:repeat(8,1fr)"></div>
   <div id="edit" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section><h2>New groove for this pattern. Back returns the old one</h2>
   <div id="surprise" class="grid" style="grid-template-columns:1fr 2fr 1fr"></div></section>
-<section><h2>Chords</h2><div id="chords" class="grid" style="grid-template-columns:repeat(4,1fr)"></div></section>
+<section><h2 id="chords-about">Chords</h2><div id="chords" class="grid" style="grid-template-columns:repeat(4,1fr)"></div></section>
 <section><h2>Turn rows on and off, or hit the kick</h2><div id="pads" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section id="sliders"></section>
 <section><h2>Steps: choose a row, then tap to add or remove</h2>
@@ -62,12 +63,25 @@ const $ = id => document.getElementById(id);
 const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 // The same order as the app's own list of rows.
 const rows = [["Kick", "#FF7A45"], ["Clap", "#FF5C93"], ["Hat", "#F5C542"], ["Open hat", "#4CD6A0"], ["Chord", "#9D8BFF"]];
+const rowName = track => track === 4 && state?.acid ? "Acid" : rows[track][0];
 const chordNotes = [57, 59, 60, 62, 64, 65, 67, 69];
 let socket, state, row = 4;
 // Tells this phone from the others, so each keeps its own copied pattern.
 const me = Math.random().toString(36).slice(2);
 
+// In the app's own order. A pattern's number counts through all of them.
+const genres = ["House", "90s house", "Acid house"];
+const number = slot => slot % 8 + 1;
+// An acid step also says if it has an accent or a slide.
+const noteName = value => notes[(value & 127) % 12] + (state.acid && value & 128 ? "!" : "") + (state.acid && value & 256 ? "~" : "");
+
 const send = text => { if (socket?.readyState === 1) socket.send(text); };
+
+// Remembered without waiting to hear back, so a genre and then a number tapped quickly go to that number in that genre.
+function go(slot) {
+  send("go " + slot);
+  state.slot = slot;
+}
 
 function add(parent, text, press, color, listen = onTap) {
   const button = document.createElement("button");
@@ -110,11 +124,12 @@ function onPress(button, press) {
 }
 
 onPress($("play"), () => send("play"));
-const slots = Array.from({ length: 8 }, (_, slot) => add("slots", slot + 1, () => send("go " + slot)));
+const slots = Array.from({ length: 8 }, (_, slot) => add("slots", slot + 1, () => go(state.slot - state.slot % 8 + slot)));
+const genreButtons = genres.map((name, genre) => add("genres", name, () => go(genre * 8 + state.slot % 8)));
 slots.forEach((button, slot) => button.setAttribute("aria-label", `Pattern ${slot + 1}`));
 add("edit", "Copy", () => send("copy " + state.slot));
-const paste = addCareful("edit", () => `Paste over ${state.slot + 1}`, () => "paste " + state.slot);
-const clearAll = addCareful("edit", () => `Clear ${state.slot + 1}`, () => "clear " + state.slot);
+const paste = addCareful("edit", () => `Paste over ${number(state.slot)}`, () => "paste " + state.slot);
+const clearAll = addCareful("edit", () => `Clear ${number(state.slot)}`, () => "clear " + state.slot);
 const back = add("surprise", "◀ Back", () => send("back " + state.slot));
 add("surprise", "🎲 Surprise me", () => send("surprise " + state.slot));
 const forward = add("surprise", "Forward ▶", () => send("forward " + state.slot));
@@ -123,7 +138,7 @@ const pads = [0, 1, 3, 2, 4].map(track => [track, add("pads", rows[track][0], ()
 add("pads", "Hit kick", () => send("kick"), null, onPress);
 const tabs = rows.map(([name, color], track) => add("tabs", name, () => { row = track; draw(); }, color));
 const steps = Array.from({ length: 16 }, (_, step) => add("steps", "", () => send(`step ${state.slot} ${row} ${step}`)));
-const clear = addCareful("clear-row", () => `Clear ${rows[row][0]} row`, () => `clear ${state.slot} ${row}`);
+const clear = addCareful("clear-row", () => `Clear ${rowName(row)} row`, () => `clear ${state.slot} ${row}`);
 clear.button.id = "clear";
 
 // Name, lowest, highest, step and unit. Swing only has these steps to give.
@@ -150,7 +165,9 @@ function draw() {
   const playing = state.playing >= 0;
   $("play").textContent = playing ? "■ Stop" : "▶ Play";
   $("play").classList.toggle("on", playing);
-  slots.forEach((button, slot) => press(button, slot === state.slot));
+  slots.forEach((button, slot) => press(button, slot === state.slot % 8));
+  genreButtons.forEach((button, genre) => press(button, genre === Math.floor(state.slot / 8)));
+  $("chords-about").textContent = state.acid ? "Bass notes" : "Chords";
   $("about").textContent = state.chained
     ? "Chain playing: a number stops it. Paste and Clear are off, and sliders go back when it stops"
     : "Pattern: switches for everyone";
@@ -161,17 +178,23 @@ function draw() {
   clear.show();
   back.disabled = !state.back;
   forward.disabled = !state.forward;
-  chords.forEach((button, i) => button.classList.toggle("last", chordNotes[i] === state.chord));
-  for (const [track, button] of pads) press(button, !state.muted[track]);
+  chords.forEach((button, i) => {
+    button.textContent = notes[chordNotes[i] % 12] + (state.acid ? "" : "m9");
+    button.classList.toggle("last", chordNotes[i] === state.chord);
+  });
+  for (const [track, button] of pads) {
+    press(button, !state.muted[track]);
+    button.textContent = rowName(track);
+  }
   tabs.forEach((button, track) => press(button, track === row));
-  tabs[4].textContent = "Chord " + notes[state.chord % 12];
+  tabs[4].textContent = rowName(4) + " " + notes[state.chord % 12];
   steps.forEach((button, step) => {
     const value = state.steps[row][step];
     press(button, value !== 0);
     button.classList.toggle("now", step === state.playing);
     button.style.setProperty("--color", rows[row][1]);
-    button.textContent = value && row === 4 ? notes[value % 12] : "";
-    button.setAttribute("aria-label", `${rows[row][0]} step ${step + 1}`);
+    button.textContent = value && row === 4 ? noteName(value) : "";
+    button.setAttribute("aria-label", `${rowName(row)} step ${step + 1}`);
   });
   sliders.forEach(show => show());
 }

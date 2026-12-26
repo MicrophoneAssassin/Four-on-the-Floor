@@ -130,7 +130,7 @@ internal sealed class ChordStab(int sampleRate)
     private const float Attack = 0.002f;
 
     /// <summary>A minor 9th, in semitones above the root.</summary>
-    private static readonly int[] Notes = [0, 3, 7, 10, 14];
+    internal static readonly int[] Notes = [0, 3, 7, 10, 14];
 
     private readonly float[] _phases = new float[Notes.Length * 2];
     private readonly float[] _steps = new float[Notes.Length * 2];
@@ -169,7 +169,7 @@ internal sealed class ChordStab(int sampleRate)
     }
 
     /// <summary>A saw wave with its jump smoothed (PolyBLEP), so high notes don't ring with false tones.</summary>
-    private static float Saw(float phase, float step)
+    internal static float Saw(float phase, float step)
     {
         var value = 2 * phase - 1;
         if (phase < step)
@@ -183,5 +183,47 @@ internal sealed class ChordStab(int sampleRate)
             value -= t * t + t + t + 1;
         }
         return value;
+    }
+}
+
+/// <summary>The same chord on a 90s house organ: a hollow tone with a knock at the front, held short.</summary>
+internal sealed class OrganStab(int sampleRate)
+{
+    private const float Length = 0.5f;
+    private const float Attack = 0.002f;
+
+    private readonly float[] _phases = new float[ChordStab.Notes.Length];
+    private readonly float[] _steps = new float[ChordStab.Notes.Length];
+    private float _time = Length;
+    private float _velocity;
+
+    public void Hit(int root, float velocity)
+    {
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            _steps[i] = 440 * MathF.Pow(2, (root + ChordStab.Notes[i] - 69) / 12f) / sampleRate;
+            _phases[i] = i * 0.37f % 1;
+        }
+        (_time, _velocity) = (0, velocity);
+    }
+
+    public float Next()
+    {
+        if (_time >= Length) return 0;
+        var knock = MathF.Exp(-_time / 0.035f);
+        var (second, third) = (0.35f + 0.5f * knock, 0.22f + 0.8f * knock);
+        var sum = 0f;
+        for (var i = 0; i < _phases.Length; i++)
+        {
+            var (sin, cos) = MathF.SinCos(MathF.Tau * _phases[i]);
+            // The octave above and the fifth above that, worked out from the note itself.
+            sum += sin + second * 2 * sin * cos + third * sin * (3 - 4 * sin * sin);
+            _phases[i] += _steps[i];
+            if (_phases[i] >= 1) _phases[i] -= 1;
+        }
+
+        var level = MathF.Min(1, _time / Attack) * MathF.Exp(-_time / 0.3f) * MathF.Min(1, (Length - _time) / 0.2f);
+        _time += 1f / sampleRate;
+        return sum / _phases.Length * level * _velocity;
     }
 }

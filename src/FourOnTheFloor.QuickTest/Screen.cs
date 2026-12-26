@@ -20,6 +20,7 @@ internal sealed class Screen : IDisposable
         O and P pump           U and I    echo
         N and M reverb         Q          quit
         T       stutter        Y          build up, then drop
+        /       change genre   W          accent (!) or slide (~) an acid note
         """;
 
     private static readonly string[] RowNames = ["Kick", "Clap", "Hat", "Open hat", "Chord"];
@@ -67,6 +68,15 @@ internal sealed class Screen : IDisposable
         lock (_turn)
         {
             _box.ToggleStep((Track)_row, _step);
+        }
+    }
+
+    /// <summary>Gives a note in the acid line an accent, a slide or both, in turn.</summary>
+    public void ChangeFeel()
+    {
+        lock (_turn)
+        {
+            if (_box.Pattern.Genre == Genre.Acid && (Track)_row == Track.Chord) _box.Pattern.ChangeFeel(_step);
         }
     }
 
@@ -121,6 +131,7 @@ internal sealed class Screen : IDisposable
         lock (_turn)
         {
             var playing = _box.PlayingStep;
+            var isAcid = _box.Pattern.Genre == Genre.Acid;
             var text = new StringBuilder(_heading).AppendLine().AppendLine();
 
             text.Append(' ', 14);
@@ -131,19 +142,21 @@ internal sealed class Screen : IDisposable
             for (var row = 0; row < Pattern.TrackCount; row++)
             {
                 var track = (Track)row;
-                text.Append($"{row + 1} {RowNames[row],-9}{(_box.Pattern.IsMuted(track) ? "M" : " ")}  ");
+                text.Append($"{row + 1} {(isAcid && track == Track.Chord ? "Acid" : RowNames[row]),-9}{(_box.Pattern.IsMuted(track) ? "M" : " ")}  ");
                 for (var step = 0; step < Pattern.Steps; step++)
                 {
                     var here = row == _row && step == _step;
                     var value = _box.Pattern[track, step];
-                    var mark = value == 0 ? "·" : track == Track.Chord ? NoteNames[value % 12] : "■";
-                    text.Append(step % 4 == 0 && step > 0 ? "|" : "").Append(here ? '[' : ' ').Append(mark).Append(here ? "]" : " ").Append(' ', 2 - mark.Length);
+                    var mark = value == 0 ? "·" : track == Track.Chord ? NoteNames[Pattern.NoteOf(value) % 12] : "■";
+                    // One mark is all that fits beside the note, so an accent with a slide is a double one.
+                    var feel = !isAcid || track != Track.Chord ? ' ' : (value / Pattern.Accent) switch { 1 => '!', 2 => '~', 3 => '‼', _ => ' ' };
+                    text.Append(step % 4 == 0 && step > 0 ? "|" : "").Append(here ? '[' : ' ').Append(mark).Append(here ? ']' : mark.Length == 1 ? ' ' : feel).Append(mark.Length == 1 ? $"{feel}" : "");
                 }
                 text.AppendLine();
             }
 
             text.AppendLine()
-                .AppendLine($"Pattern {_session.Slot + 1} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Chord: {NoteNames[_box.LastChord % 12]}m9")
+                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isAcid ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{(isAcid ? "" : "m9")}")
                 .AppendLine(_box.Build switch
                 {
                     BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",

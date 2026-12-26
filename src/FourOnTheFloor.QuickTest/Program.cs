@@ -142,6 +142,9 @@ async Task<int> Play()
                 case ConsoleKey.Enter:
                     screen.ToggleStep();
                     break;
+                case ConsoleKey.W:
+                    screen.ChangeFeel();
+                    break;
                 case ConsoleKey.Backspace when pressed.Modifiers == ConsoleModifiers.Shift:
                     session.Clear();
                     break;
@@ -181,7 +184,11 @@ async Task<int> Play()
                     }
                     else if (pressed.KeyChar is ',' or '<' or '.' or '>')
                     {
-                        session.GoTo(session.Slot + (pressed.KeyChar is ',' or '<' ? -1 : 1));
+                        session.Move(pressed.KeyChar is ',' or '<' ? -1 : 1);
+                    }
+                    else if (pressed.KeyChar is '/' or '?')
+                    {
+                        session.NextGenre();
                     }
                     var chord = chordKeys.IndexOf((char)key);
                     if (chord >= 0) box.PlayChord(chordNotes[chord], 0.8f);

@@ -13,6 +13,12 @@ public sealed class Pattern
     /// <summary>What a drum step holds when it's on. A chord step holds its root note instead.</summary>
     public const int On = 1;
 
+    /// <summary>
+    /// Added to a note on the chord row. They're only heard in <see cref="Genre.Acid"/>: an accent is louder and brighter, and
+    /// a slide holds the note until the next step, which it runs into if there's a note there.
+    /// </summary>
+    public const int Accent = 128, Slide = 256;
+
     public static readonly int TrackCount = Enum.GetValues<Track>().Length;
 
     private readonly int[] _cells = new int[TrackCount * Steps];
@@ -23,6 +29,7 @@ public sealed class Pattern
     private int _pump = Groovebox.DefaultPump;
     private int _echo;
     private int _reverb;
+    private int _genre;
 
     /// <summary>Starts with a kick on every beat.</summary>
     public Pattern()
@@ -30,7 +37,7 @@ public sealed class Pattern
         for (var step = 0; step < Steps; step += 4) this[Track.Kick, step] = On;
     }
 
-    /// <summary>0 is off. Otherwise <see cref="On"/>, or the root note on the chord track.</summary>
+    /// <summary>0 is off. Otherwise <see cref="On"/>, or the note on the chord track, with any <see cref="Accent"/> and <see cref="Slide"/>.</summary>
     public int this[Track track, int step]
     {
         get => Volatile.Read(ref _cells[(int)track * Steps + step]);
@@ -79,6 +86,23 @@ public sealed class Pattern
         set => Volatile.Write(ref _reverb, Math.Clamp(value, 0, 100));
     }
 
+    /// <summary>Whose sound the chord row has. Kept by the pattern, so a copy sounds the same wherever it's pasted.</summary>
+    public Genre Genre
+    {
+        get => (Genre)Volatile.Read(ref _genre);
+        set => Volatile.Write(ref _genre, (int)value);
+    }
+
+    /// <summary>The note in a chord step, without any accent or slide.</summary>
+    public static int NoteOf(int value) => value & 127;
+
+    /// <summary>Goes round plain, accent, slide and both for a step of the chord row. Does nothing to an empty step.</summary>
+    public void ChangeFeel(int step)
+    {
+        var value = this[Track.Chord, step];
+        if (value != 0) this[Track.Chord, step] = (value + Accent) % (4 * Accent);
+    }
+
     public bool IsMuted(Track track) => Volatile.Read(ref _muted[(int)track]);
 
     public void ToggleMute(Track track) => Volatile.Write(ref _muted[(int)track], !IsMuted(track));
@@ -93,7 +117,7 @@ public sealed class Pattern
     /// <summary>Changes every step, mute and setting to match another pattern.</summary>
     public void Become(Pattern other)
     {
-        (Bpm, Swing) = (other.Bpm, other.Swing);
+        (Genre, Bpm, Swing) = (other.Genre, other.Bpm, other.Swing);
         (FilterOpen, Pump, Echo, Reverb) = (other.FilterOpen, other.Pump, other.Echo, other.Reverb);
         foreach (var track in Enum.GetValues<Track>())
         {

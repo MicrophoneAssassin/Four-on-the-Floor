@@ -22,12 +22,15 @@ public sealed class PatternBookTests : IDisposable
     {
         var book = Open();
         Assert.Equal(Pattern.On, book[0][Track.Clap, 4]);
-        for (var slot = 0; slot < PatternBook.Slots; slot++)
-            for (var other = 0; other < slot; other++) 
+        for (var slot = 0; slot < PatternBook.Count; slot++)
+        {
+            Assert.Equal(PatternBook.GenreOf(slot), book[slot].Genre);
+            for (var other = 0; other < slot; other++)
             {
                 Assert.False(book[slot].Matches(book[other]));
-                Assert.NotEqual(book[slot].Pump, book[other].Pump);
+                if (book[slot].Genre == book[other].Genre) Assert.NotEqual(book[slot].Pump, book[other].Pump);
             }
+        }
     }
 
     [Fact]
@@ -155,6 +158,10 @@ public sealed class PatternBookTests : IDisposable
     [InlineData("[null]")]
     [InlineData("{}")]
     [InlineData("""[{"Steps":{"Kick":[1,2]},"Muted":[]}]""")]
+    [InlineData("""{"Patterns":[],"Genre":"Polka"}""")]
+    [InlineData("""{"Patterns":[],"Acid":[null]}""")]
+    [InlineData("""[{"Steps":{"Kick":[129,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")]
+    [InlineData("""[{"Steps":{"Chord":[128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")] // An accent on nothing.
     [InlineData("""[{"Steps":{"Chord":[999,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[]}]""")]
     public void KeepsAFileItCannotRead(string text)
     {

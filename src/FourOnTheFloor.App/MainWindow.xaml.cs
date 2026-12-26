@@ -44,6 +44,7 @@ public partial class MainWindow : Window
     private readonly Button[,] _cells = new Button[Pattern.TrackCount, Pattern.Steps];
     private readonly TextBlock[] _names = new TextBlock[Pattern.TrackCount];
     private readonly Button[] _pads = new Button[PadOrder.Length];
+    private readonly Button[] _genres = new Button[Genres.All.Length];
     private readonly Button[] _slots = new Button[PatternBook.Slots];
     private readonly Button[] _keys = new Button[ChordKeys.Length];
     private readonly List<Knob> _knobs = [];
@@ -65,6 +66,7 @@ public partial class MainWindow : Window
         (_speakers, _session, _box) = (speakers, session, session.Box);
         InitializeComponent();
         Output.Text = speakers.IsBluetooth ? $"{speakers.Name}  (Bluetooth: sound comes late)" : speakers.Name;
+        AddGenres();
         AddSlots();
         AddSteps();
         AddPads();
@@ -104,12 +106,23 @@ public partial class MainWindow : Window
         if (problem is not null) MessageBox.Show(this, $"Your latest changes weren't saved: {problem}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private void AddGenres()
+    {
+        for (var i = 0; i < _genres.Length; i++)
+        {
+            var genre = Genres.All[i];
+            _genres[i] = Add(GenreButtons, genre.Name(), genre.Name(), () => _session.GoTo(genre));
+            _genres[i].ToolTip = "Each genre has its own 8 patterns and sound, and switching keeps them all (/ goes round)";
+            _genres[i].FontWeight = FontWeights.SemiBold;
+        }
+    }
+
     private void AddSlots()
     {
         for (var i = 0; i < _slots.Length; i++)
         {
             var slot = i;
-            _slots[i] = Add(Slots, $"{i + 1}", $"Pattern {i + 1}", () => ChooseSlot(slot));
+            _slots[i] = Add(Slots, $"{i + 1}", $"Pattern {i + 1}", () => ChooseNumber(slot));
             _slots[i].ToolTip = ", and . go to the previous and next pattern";
             _slots[i].Width = 44;
             _slots[i].Height = 42;
@@ -144,6 +157,14 @@ public partial class MainWindow : Window
                 // A gap before each beat.
                 cell.Margin = new(step % 4 == 0 ? 8 : 2, 2, 2, 2);
                 _cells[i, j] = cell;
+                if (track == Track.Chord)
+                {
+                    cell.MouseRightButtonUp += (_, _) =>
+                    {
+                        (_row, _step) = (row, step);
+                        ChangeFeel();
+                    };
+                }
                 Grid.SetRow(cell, i);
                 Grid.SetColumn(cell, j + 1);
             }
@@ -181,7 +202,7 @@ public partial class MainWindow : Window
 
     private void AddKnobs()
     {
-        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -");
+        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -. For acid it moves only the bass line");
         AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
         AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "U and I");
         AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
@@ -232,9 +253,8 @@ public partial class MainWindow : Window
         for (var i = 0; i < ChordKeys.Length; i++)
         {
             var (key, note) = ChordKeys[i];
-            var name = $"{NoteNames[note % 12]}m9";
-            _keys[i] = Add(Keys, $"{name}\n{key}", $"Chord {name} {key}", () => PlayChord(note));
-            _keys[i].ToolTip = "Plays the chord, and chooses it for the chord row";
+            _keys[i] = Add(Keys, "", $"{NoteNames[note % 12]} {key}", () => PlayChord(note));
+            _keys[i].ToolTip = "Plays it, and chooses it for the bottom row of the grid";
             _keys[i].FontSize = 16;
         }
     }
@@ -258,12 +278,20 @@ public partial class MainWindow : Window
         (_back.IsEnabled, _forward.IsEnabled) = _session.Ways;
         (_back.Opacity, _forward.Opacity) = (_back.IsEnabled ? 1 : 0.35, _forward.IsEnabled ? 1 : 0.35);
 
-        for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == _session.Slot, Accent);
+        var slot = _session.Slot;
+        var isAcid = pattern.Genre == Genre.Acid;
+        for (var i = 0; i < _genres.Length; i++) Shine(_genres[i], Genres.All[i] == PatternBook.GenreOf(slot), Accent);
+        for (var i = 0; i < _slots.Length; i++) Shine(_slots[i], i == slot % PatternBook.Slots, Accent);
         var chain = _session.Chain;
         ChainButton.Content = _picking is not null ? $"Done {Numbers(_picking)}" : chain.Count > 0 ? $"Stop chain {Numbers(chain)}" : "Chain";
         Shine(ChainButton, _picking is not null || chain.Count > 0, Accent);
 
-        static string Numbers(IEnumerable<int> slots) => string.Join(" ", slots.Select(slot => slot + 1));
+        // With H, N (90s) or A for the genre if the chain has more than one.
+        static string Numbers(IReadOnlyList<int> slots)
+        {
+            var mixed = slots.Select(PatternBook.GenreOf).Distinct().Count() > 1;
+            return string.Join(" ", slots.Select(slot => (mixed ? PatternBook.GenreOf(slot).ToString()[..1] : "") + PatternBook.NumberOf(slot)));
+        }
 
         for (var row = 0; row < Rows.Length; row++)
         {
@@ -277,7 +305,10 @@ public partial class MainWindow : Window
                 cell.Foreground = Dark;
                 cell.Opacity = faded;
                 cell.BorderBrush = row == _row && step == _step ? Light : Brushes.Transparent;
-                ((TextBlock)cell.Content).Text = value != 0 && track == Track.Chord ? NoteNames[value % 12] : "";
+                ((TextBlock)cell.Content).Text = value == 0 || track != Track.Chord ? "" : NoteNames[Pattern.NoteOf(value) % 12]
+                    + (isAcid && (value & Pattern.Accent) != 0 ? "!" : "") + (isAcid && (value & Pattern.Slide) != 0 ? "~" : "");
+                if (track == Track.Chord)
+                    cell.ToolTip = isAcid ? "Right-click a note for an accent (!), a slide into the next step (~) or both (W)" : null;
             }
         }
 
@@ -301,8 +332,13 @@ public partial class MainWindow : Window
 
         // Also shows a chord from the MIDI keyboard that has no button here.
         var chord = _box.LastChord;
-        _names[(int)Track.Chord].Text = $"Chord {NoteNames[chord % 12]}";
-        for (var i = 0; i < _keys.Length; i++) _keys[i].BorderBrush = ChordKeys[i].Note == chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
+        _names[(int)Track.Chord].Text = $"{(isAcid ? "Acid" : "Chord")} {NoteNames[chord % 12]}";
+        ((TextBlock)_pads[Array.IndexOf(PadOrder, Track.Chord)].Content).Text = isAcid ? "Acid" : "Chord";
+        for (var i = 0; i < _keys.Length; i++)
+        {
+            ((TextBlock)_keys[i].Content).Text = $"{NoteNames[ChordKeys[i].Note % 12]}{(isAcid ? "" : "m9")}\n{ChordKeys[i].Key}";
+            _keys[i].BorderBrush = ChordKeys[i].Note == chord ? Rows[(int)Track.Chord].Color : Brushes.Transparent;
+        }
         foreach (var knob in _knobs) knob.Refresh();
 
         Prompt.Text = _session.Prompt;
@@ -323,8 +359,10 @@ public partial class MainWindow : Window
     private static void Shine(Button button, bool on, Brush color) =>
         (button.Background, button.Foreground) = on ? (color, Dark) : (Raised, Light);
 
-    private void ChooseSlot(int slot)
+    /// <param name="number">Which of the genre's patterns, from 0.</param>
+    private void ChooseNumber(int number)
     {
+        var slot = (int)_session.Genre * PatternBook.Slots + number;
         if (_picking is null) _session.GoTo(slot);
         else if (_picking.Count < LongestChain) _picking.Add(slot);
     }
@@ -353,6 +391,12 @@ public partial class MainWindow : Window
     private void ChainClicked(object sender, RoutedEventArgs e) => ToggleChain();
 
     private void ToggleStep() => _box.ToggleStep(Rows[_row].Track, _step);
+
+    /// <summary>Gives a note in the acid line an accent, a slide or both, in turn.</summary>
+    private void ChangeFeel()
+    {
+        if (_box.Pattern.Genre == Genre.Acid && Rows[_row].Track == Track.Chord) _box.Pattern.ChangeFeel(_step);
+    }
 
     private void PlayChord(int note) => _box.PlayChord(note, 0.8f);
 
@@ -429,6 +473,7 @@ public partial class MainWindow : Window
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.Enter => ToggleStep,
+            Key.W => ChangeFeel,
             Key.Back when Keyboard.Modifiers == ModifierKeys.Shift => _session.Clear,
             Key.Back => () => _session.Clear(Rows[_row].Track),
             Key.C => _session.Copy,
@@ -459,10 +504,11 @@ public partial class MainWindow : Window
                 case '[': _box.Bpm--; break;
                 case '}': _box.Swing++; break;
                 case '{': _box.Swing--; break;
-                case ',' or '<': _session.GoTo(_session.Slot - 1); break;
-                case '.' or '>': _session.GoTo(_session.Slot + 1); break;
+                case ',' or '<': _session.Move(-1); break;
+                case '.' or '>': _session.Move(1); break;
+                case '/' or '?': _session.NextGenre(); break;
                 // While picking a chain, numbers choose patterns instead of muting rows.
-                case >= '1' and <= '8' when _picking is not null: ChooseSlot(typed - '1'); break;
+                case >= '1' and <= '8' when _picking is not null: ChooseNumber(typed - '1'); break;
                 case >= '1' and <= '5': _box.Pattern.ToggleMute((Track)(typed - '1')); break;
             }
         }

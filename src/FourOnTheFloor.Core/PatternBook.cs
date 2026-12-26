@@ -3,10 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace FourOnTheFloor.Core;
 
-/// <summary>Eight patterns kept in one file. Never use it from the audio thread, because it works with files.</summary>
+/// <summary>Eight patterns for each <see cref="Genre"/>, kept in one file and numbered straight through from 0. Never use it from the audio thread, because it works with files.</summary>
 public sealed class PatternBook
 {
+    /// <summary>How many patterns each genre has.</summary>
     public const int Slots = 8;
+
+    /// <summary>How many patterns there are altogether.</summary>
+    public static readonly int Count = Slots * Genres.All.Length;
 
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
@@ -14,24 +18,40 @@ public sealed class PatternBook
     private readonly Lock _saving = new();
     private readonly Pattern[] _patterns;
     private string _saved = "";
+    private int _genre = (int)Genres.First;
 
     private sealed record SavedPattern(Dictionary<string, int[]> Steps, string[] Muted, int? Bpm = null, int? Swing = null,
-        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null);
+        float? FilterOpen = null, int? Pump = null, int? Echo = null, int? Reverb = null, string? Genre = null);
 
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
-    private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false);
+    // They also had only the House patterns, which is why those are the ones called just Patterns.
+    private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
+        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, string? Genre = null);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
     public Pattern this[int slot] => _patterns[slot];
+
+    /// <summary>Which genre's patterns a slot is among.</summary>
+    public static Genre GenreOf(int slot) => (Genre)(slot / Slots);
+
+    /// <summary>The number a slot is shown with, from 1 in each genre.</summary>
+    public static int NumberOf(int slot) => slot % Slots + 1;
+
+    /// <summary>The genre to open on next time.</summary>
+    public Genre Genre
+    {
+        get => (Genre)Volatile.Read(ref _genre);
+        set => Volatile.Write(ref _genre, (int)value);
+    }
 
     /// <summary>Opens the file, or starts a new book if there isn't one.</summary>
     /// <param name="problem">Set if the file couldn't be understood. It's kept under this name, and a new book is started.</param>
     public static PatternBook Open(string path, out string? problem)
     {
         problem = null;
-        var patterns = Enumerable.Range(0, Slots).Select(slot => StarterBeats.For(slot)).ToArray();
+        var patterns = Enumerable.Range(0, Count).Select(StarterBeats.For).ToArray();
         if (File.Exists(path))
         {
             var text = File.ReadAllText(path);
@@ -52,7 +72,15 @@ public sealed class PatternBook
                     var retired = saved.Patterns[slot].Bpm is null && StarterBeats.IsRetired(slot, read[slot]);
                     if (!plain && !retired) patterns[slot] = read[slot];
                 }
-                return new(path, patterns) { _saved = text };
+                Fill(Genre.Nineties, saved.Nineties);
+                Fill(Genre.Acid, saved.Acid);
+                // A file from before there were genres opens on the patterns that are in it.
+                return new(path, patterns) { _saved = text, Genre = ReadGenre(saved.Genre) };
+
+                void Fill(Genre genre, SavedPattern[]? from)
+                {
+                    foreach (var (at, pattern) in (from ?? []).Take(Slots).Index()) patterns[(int)genre * Slots + at] = Read(pattern, saved);
+                }
             }
             catch (JsonException)
             {
@@ -68,7 +96,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook([.. _patterns.Select(Write)], HasStarterBeats: true), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), Genre: Genre.ToString()), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.
@@ -77,6 +105,8 @@ public sealed class PatternBook
             File.Move(fresh, _path, overwrite: true);
             _saved = text;
         }
+
+        SavedPattern[] Of(Genre genre) => [.. _patterns.Skip((int)genre * Slots).Take(Slots).Select(Write)];
     }
 
     private static SavedPattern Write(Pattern pattern)
@@ -85,8 +115,11 @@ public sealed class PatternBook
         return new(
             tracks.ToDictionary(track => track.ToString(), track => Enumerable.Range(0, Pattern.Steps).Select(step => pattern[track, step]).ToArray()),
             [.. tracks.Where(pattern.IsMuted).Select(track => track.ToString())],
-            pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb);
+            pattern.Bpm, pattern.Swing, pattern.FilterOpen, pattern.Pump, pattern.Echo, pattern.Reverb, pattern.Genre.ToString());
     }
+
+    private static Genre ReadGenre(string? name) =>
+        name is null ? Genre.House : Genres.All.Any(genre => genre.ToString() == name) ? Enum.Parse<Genre>(name) : throw new JsonException();
 
     private static Pattern Read(SavedPattern? saved, SavedBook book)
     {
@@ -99,15 +132,20 @@ public sealed class PatternBook
             Pump = saved.Pump ?? book.Pump ?? Groovebox.DefaultPump,
             Echo = saved.Echo ?? 0,
             Reverb = saved.Reverb ?? 0,
+            Genre = ReadGenre(saved.Genre),
         };
         foreach (var track in Enum.GetValues<Track>())
         {
             pattern.Clear(track);
             if (saved.Muted.Contains(track.ToString())) pattern.ToggleMute(track);
             if (!saved.Steps.TryGetValue(track.ToString(), out var steps)) continue; // Saved before this track existed.
-            if (steps is not { Length: Pattern.Steps } || steps.Any(value => value is < 0 or > 127)) throw new JsonException();
+            if (steps is not { Length: Pattern.Steps } || !steps.All(value => IsStep(track, value))) throw new JsonException();
             for (var step = 0; step < Pattern.Steps; step++) pattern[track, step] = steps[step];
         }
         return pattern;
     }
+
+    private static bool IsStep(Track track, int value) => value is >= 0 and <= 127
+        // An accent or slide needs a note to be on.
+        || track == Track.Chord && value < 2 * Pattern.Slide && value > 0 && Pattern.NoteOf(value) != 0;
 }

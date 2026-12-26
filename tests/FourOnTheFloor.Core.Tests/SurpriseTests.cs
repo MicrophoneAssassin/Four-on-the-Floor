@@ -13,6 +13,7 @@ public class SurpriseTests
     {
         // Nothing here saves, so this file is never made.
         _deck = new(_box, PatternBook.Open(Path.Combine(Path.GetTempPath(), $"fotf-{Guid.NewGuid()}"), out _));
+        _deck.GoTo(Genre.House);
         _remote = new(_box, _deck);
     }
 
