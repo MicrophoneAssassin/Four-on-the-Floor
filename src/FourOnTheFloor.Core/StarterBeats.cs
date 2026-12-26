@@ -317,6 +317,67 @@ public static partial class StarterBeats
              bpm: 129, swing: 50, filter: 60, pump: 50, echo: 0, reverb: 10),
     ];
 
+    // Funky breakbeats at the speed of house, with a riff or an acid line over them. Written in the order they're shown.
+    private static readonly Beat[] BigBeats =
+    [
+        // Block party
+        Line("x.x.......x..x..",
+             "....x..x.x..x...",
+             "x.x.x.x.x.x.x.x.",
+             "..............x.",
+             "0! . . 0 . 3~ 0 . . 0 . -2~ 0 . 3!~ 5",
+             bpm: 112, swing: 56, filter: 40, pump: 15, echo: 0, reverb: 10),
+        // Acid on a break
+        Line("x..x..x...x.....",
+             "....x..x....x..x",
+             "xxxxxxxxxxxxxxxx",
+             "......x.........",
+             "0! 0 12~ 0 . 3! 0 0~ 12! . 0 10~ 0! . 3~ 0",
+             bpm: 122, swing: 53, filter: 52, pump: 10, echo: 0, reverb: 10),
+        // Strut: slow, with room for the echo
+        Line("x......x..x.....",
+             "....x.......x..x",
+             "x.x.x.x.x.x.x.x.",
+             "......x.........",
+             "0~ 0 . . . 0 3! . 5~ 3 0 . . . -2~ -2",
+             bpm: 104, swing: 59, filter: 40, pump: 25, echo: 25, reverb: 20),
+        // Wrecker: fast, with a big riff
+        Line("x.x...x...x..x..",
+             "....x..x.x..x...",
+             "x.x.x.x.x.x.x.x.",
+             "..............x.",
+             "0! 0 . 12! . 0 10! . 0 0 . 7! . 5 3!~ 0",
+             bpm: 134, swing: 51, filter: 52, pump: 5, echo: 0, reverb: 10),
+        // One note, all filter
+        Line("x.x.....x.x.....",
+             "....x.......x.x.",
+             "x.xxx.x.x.xxx.x.",
+             "......x.........",
+             "0 . 0 0 . 0 0 . 0 . 0 0 . 0 12! .",
+             bpm: 124, swing: 52, filter: 30, pump: 45, echo: 0, reverb: 15),
+        // Dark acid
+        Line("x.x...x...x.....",
+             "....x....x..x..x",
+             "x.x.x.x.x.x.x.x.",
+             "..............x.",
+             "0! . 1~ 0 . 0 12! . 0 . 0! 1~ 0 . -2~ 0",
+             bpm: 118, swing: 54, filter: 48, pump: 20, echo: 20, reverb: 15),
+        // Stomper: the kick is back on every beat
+        Line("x...x...x...x.x.",
+             "....x.......x..x",
+             "x.x.x.x.x.x.x.x.",
+             "..x...x...x...x.",
+             ". . 0! 0 . . 3 0 . . 0! 0 . 5~ 3! 0",
+             bpm: 128, swing: 52, filter: 43, pump: 50, echo: 0, reverb: 10),
+        // Last orders: everything at once
+        Line("x.x...x.x.x..x..",
+             "....x..x.x..x.xx",
+             "xxxxxxxxxxxxxxxx",
+             "......x.......x.",
+             "0! 0 12 0 3! . 0 12! 0 0 10!~ 12 0 7! 5~ 3",
+             bpm: 138, swing: 50, filter: 63, pump: 0, echo: 0, reverb: 10),
+    ];
+
     // Beats that don't use their genre's own sounds throughout.
     private static readonly Dictionary<(Genre, int), (Track, Sound)[]> Dressed = new()
     {
@@ -331,10 +392,15 @@ public static partial class StarterBeats
         [(Genre.Tech, 4)] = [(Track.ClosedHat, Sound.MetalHat)],
         [(Genre.Tech, 5)] = [(Track.Chord, Sound.SubBass), (Track.Clap, Sound.Rim)],
         [(Genre.Tech, 6)] = [(Track.Chord, Sound.FmBass)],
+        [(Genre.BigBeat, 1)] = [(Track.Chord, Sound.Acid)],
+        [(Genre.BigBeat, 2)] = [(Track.ClosedHat, Sound.Shaker)],
+        [(Genre.BigBeat, 4)] = [(Track.ClosedHat, Sound.Tambourine)],
+        [(Genre.BigBeat, 5)] = [(Track.Chord, Sound.SquareAcid)],
+        [(Genre.BigBeat, 7)] = [(Track.Chord, Sound.Acid), (Track.OpenHat, Sound.Ride)],
         [(Genre.Tech, 7)] = [(Track.Kick, Sound.HardKick), (Track.OpenHat, Sound.Ride)],
     };
 
-    private static readonly Beat[][] Beats = [House, Jungle, AcidHouse, FrenchHouse, TechHouse];
+    private static readonly Beat[][] Beats = [House, Jungle, AcidHouse, FrenchHouse, TechHouse, BigBeats];
 
     // What slots 2 to 8 held at first. They sounded bad, so saved books that still have them get the new ones.
     private static readonly Beat[] Retired =

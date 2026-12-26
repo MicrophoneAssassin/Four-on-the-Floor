@@ -5,24 +5,24 @@ public enum Sound
 {
     /// <summary>Whatever the pattern's genre starts with.</summary>
     Own,
-    Kick909, Kick808, HardKick, DeepKick, ThumpKick, TightKick, BreakKick,
-    Clap, Snare, Rim, BigClap, Crack, DustyClap, BreakSnare,
+    Kick909, Kick808, HardKick, DeepKick, ThumpKick, TightKick, BreakKick, FatKick,
+    Clap, Snare, Rim, BigClap, Crack, DustyClap, BreakSnare, FatSnare,
     Hat909, MetalHat, Shaker, Tick, Tambourine, Conga, DustyHat, BreakHat,
     Open909, OpenMetal, Ride, Splash,
     SawChord, Organ, Piano, Rave, LoopedChord, BigPiano, DiscoLoop, TalkBox,
-    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass, DarkOrgan, FuzzBass, WarpBass, FilterLoop, ReeseBass,
+    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass, DarkOrgan, FuzzBass, WarpBass, FilterLoop, ReeseBass, TwangBass,
 }
 
 public static class Sounds
 {
     private static readonly Sound[][] ByTrack =
     [
-        [Sound.Kick909, Sound.Kick808, Sound.HardKick, Sound.DeepKick, Sound.ThumpKick, Sound.TightKick, Sound.BreakKick],
-        [Sound.Clap, Sound.Snare, Sound.Rim, Sound.BigClap, Sound.Crack, Sound.DustyClap, Sound.BreakSnare],
+        [Sound.Kick909, Sound.Kick808, Sound.HardKick, Sound.DeepKick, Sound.ThumpKick, Sound.TightKick, Sound.BreakKick, Sound.FatKick],
+        [Sound.Clap, Sound.Snare, Sound.Rim, Sound.BigClap, Sound.Crack, Sound.DustyClap, Sound.BreakSnare, Sound.FatSnare],
         [Sound.Hat909, Sound.MetalHat, Sound.Shaker, Sound.Tick, Sound.Tambourine, Sound.Conga, Sound.DustyHat, Sound.BreakHat],
         [Sound.Open909, Sound.OpenMetal, Sound.Ride, Sound.Splash],
         [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.OrganBass, Sound.DarkOrgan, Sound.FuzzBass,
-            Sound.WarpBass, Sound.ReeseBass, Sound.FilterLoop, Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
+            Sound.WarpBass, Sound.ReeseBass, Sound.TwangBass, Sound.FilterLoop, Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
     ];
 
     // The best fits for each genre and row. The first is what the genre starts with.
@@ -43,6 +43,9 @@ public static class Sounds
         // Tech house
         [[Sound.DeepKick, Sound.Kick909, Sound.HardKick], [Sound.Clap, Sound.Rim, Sound.BigClap], [Sound.Tick, Sound.Hat909, Sound.Shaker, Sound.MetalHat], [Sound.Open909, Sound.Ride, Sound.OpenMetal],
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],
+        // Big beat
+        [[Sound.FatKick, Sound.BreakKick, Sound.ThumpKick, Sound.HardKick], [Sound.FatSnare, Sound.BreakSnare, Sound.Snare, Sound.BigClap], [Sound.BreakHat, Sound.Tambourine, Sound.Shaker, Sound.DustyHat], [Sound.Open909, Sound.Ride, Sound.Splash],
+            [Sound.TwangBass, Sound.Acid, Sound.SquareAcid, Sound.FuzzBass, Sound.Rave]],
     ];
 
     /// <summary>Every sound a row can have.</summary>
@@ -64,6 +67,7 @@ public static class Sounds
         Sound.ThumpKick => "Thump",
         Sound.TightKick => "Tight",
         Sound.BreakKick => "Break",
+        Sound.FatKick => "Fat",
         Sound.Clap => "Clap",
         Sound.Snare => "Snare",
         Sound.Rim => "Rim",
@@ -71,6 +75,7 @@ public static class Sounds
         Sound.Crack => "Crack",
         Sound.DustyClap => "Dusty",
         Sound.BreakSnare => "Break",
+        Sound.FatSnare => "Fat",
         Sound.Hat909 => "909",
         Sound.MetalHat => "Metal",
         Sound.Shaker => "Shaker",
@@ -102,13 +107,14 @@ public static class Sounds
         Sound.WarpBass => "Warp bass",
         Sound.FilterLoop => "Filter loop",
         Sound.ReeseBass => "Reese bass",
+        Sound.TwangBass => "Twang bass",
         _ => "",
     };
 
     /// <summary>Whether it plays single bass notes, which can have accents and slides, instead of chords.</summary>
     public static bool IsBass(this Sound sound) =>
         sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass or Sound.OrganBass
-            or Sound.DarkOrgan or Sound.FuzzBass or Sound.WarpBass or Sound.FilterLoop or Sound.ReeseBass;
+            or Sound.DarkOrgan or Sound.FuzzBass or Sound.WarpBass or Sound.FilterLoop or Sound.ReeseBass or Sound.TwangBass;
 
     /// <summary>Whether the filter knob is built into the sound, so it always leaves the drums alone.</summary>
     public static bool HasOwnFilter(this Sound sound) => sound.IsLoop() || sound.IsBass();
@@ -117,12 +123,12 @@ public static class Sounds
     internal static bool IsLoop(this Sound sound) => sound is Sound.LoopedChord or Sound.DiscoLoop or Sound.TalkBox;
 
     /// <summary>
-    /// How hard a drum hits on a step. Everything plays at full, except the pieces of a breakbeat: a break snare is a soft
+    /// How hard a drum hits on a step. Everything plays at full, except the pieces of a breakbeat: a break or fat snare is a soft
     /// ghost note off the second and fourth beats, and a break hat is softer between eighth notes, as a drummer plays them.
     /// </summary>
     internal static float VelocityOn(this Sound sound, int step) => sound switch
     {
-        Sound.BreakSnare when step % 8 != 4 => 0.42f,
+        Sound.BreakSnare or Sound.FatSnare when step % 8 != 4 => 0.42f,
         Sound.BreakHat when step % 2 != 0 => 0.5f,
         _ => 1,
     };

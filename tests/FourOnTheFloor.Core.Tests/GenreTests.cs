@@ -172,6 +172,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.BigBeat)]
     [InlineData(Genre.Nineties)]
     public void TheFilterKnobMovesTheLeadAndLeavesTheDrumsAlone(Genre genre)
     {
@@ -196,6 +197,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.BigBeat)]
     [InlineData(Genre.Nineties)]
     public void EveryBeatCanBeSweptAllTheWayAndDropped(Genre genre)
     {
@@ -262,6 +264,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.BigBeat)]
     public void ReadingDoesNotAllocate(Genre genre)
     {
         var box = new Groovebox(Rate, StarterBeats.For((int)genre * PatternBook.Slots));
@@ -297,6 +300,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.BigBeat)]
     public void SurprisesStayInTheGenreAndOnTheRoot(Genre genre)
     {
         var random = new Random(1);
@@ -327,6 +331,38 @@ public sealed class GenreTests : IDisposable
                 Assert.All(new[] { 4, 12 }, step => Assert.Equal(Pattern.On, pattern[Track.Clap, step]));
                 pattern = Variation.Of(pattern, 57, random, wholeNew: true);
             }
+        }
+    }
+
+    [Fact]
+    public void AFileFromBeforeBigBeatGetsItAsInANewBookAndKeepsTheRest()
+    {
+        var book = Open();
+        book[17].Bpm = 111;
+        book.Save();
+        var file = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        file.AsObject().Remove("BigBeat");
+        File.WriteAllText(FilePath, file.ToJsonString());
+        var again = Open();
+        Assert.Equal(111, again[17].Bpm);
+        for (var slot = (int)Genre.BigBeat * PatternBook.Slots; slot < PatternBook.Count; slot++)
+        {
+            Assert.Equal(Genre.BigBeat, again[slot].Genre);
+            Assert.Equal(2, again[slot].Bars);
+            Assert.True(again[slot].Matches(PatternBook.Default(slot)));
+        }
+    }
+
+    [Fact]
+    public void BigBeatKeepsItsSnareOnTwoAndFourWhenSurprised()
+    {
+        var random = new Random(1);
+        var pattern = StarterBeats.For((int)Genre.BigBeat * PatternBook.Slots);
+        for (var i = 0; i < 50; i++)
+        {
+            pattern = Variation.Of(pattern, 57, random, wholeNew: true);
+            Assert.All(new[] { 4, 12 }, step => Assert.Equal(Pattern.On, pattern[Track.Clap, step]));
+            Assert.Contains(new[] { 4, 8, 12 }, step => pattern[Track.Kick, step] == 0);
         }
     }
 

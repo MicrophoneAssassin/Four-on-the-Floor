@@ -90,6 +90,29 @@ public static class Variation
         "xxxxxxxxxxxxxxxx",
     ];
 
+    // Big beat's breaks are slower and simpler, so the kick has room to swing.
+    private static readonly (string Kick, string Clap)[] FatBreaks =
+    [
+        ("x.x.......x..x..", "....x..x.x..x..."),
+        ("x..x..x...x.....", "....x..x....x..x"),
+        ("x......x..x.....", "....x.......x..x"),
+        ("x.x...x...x..x..", "....x..x.x..x..."),
+        ("x.x.....x.x.....", "....x.......x.x."),
+        ("x.x...x...x.....", "....x....x..x..x"),
+    ];
+
+    // A riff that starts hard on the first step, then answers itself.
+    private static readonly string[] RiffRhythms =
+    [
+        "x..x.xx..x.xx.xx",
+        "xx.x.xx.xx.x.xx.",
+        "x.xx.xx.x.xx.x..",
+        "x..x..x.xx.x..xx",
+        "xx....xx.xx..xx.",
+    ];
+
+    private static readonly int[] RiffNotes = [0, 0, 0, 0, 12, 3, 5, 10, 7, -2];
+
     // Its bass comes in bunches, to be tied into long notes, with holes for the break to be heard through.
     private static readonly string[] JungleRhythms =
     [
@@ -126,7 +149,7 @@ public static class Variation
 
     /// <summary>
     /// A new pattern with different steps and the same tempo, swing, filter, pump, echo, reverb and mutes.
-    /// The kick stays on every beat and the clap on two and four, except in jungle, which gets another breakbeat. With two bars, the first is left
+    /// The kick stays on every beat and the clap on two and four, except in jungle and big beat, which get another breakbeat. With two bars, the first is left
     /// alone and only the second is new: see <see cref="Expand"/>.
     /// </summary>
     /// <param name="root">The chord to build on if the pattern has none.</param>
@@ -159,9 +182,9 @@ public static class Variation
 
         void Drums()
         {
-            if (current.Genre == Genre.Nineties)
+            if (current.Genre is Genre.Nineties or Genre.BigBeat)
             {
-                var (kick, clap) = Pick(Breaks);
+                var (kick, clap) = Pick(current.Genre == Genre.BigBeat ? FatBreaks : Breaks);
                 Fill(Track.Kick, kick);
                 Fill(Track.Clap, clap);
                 Fill(Track.ClosedHat, Pick(BreakHats));
@@ -179,7 +202,7 @@ public static class Variation
         void Lead()
         {
             if (!current.SoundOf(Track.Chord).IsBass()) Chords();
-            else if (current.Genre == Genre.Acid) AcidLine();
+            else if (current.Genre == Genre.Acid || current.Genre == Genre.BigBeat && current.SoundOf(Track.Chord) is Sound.Acid or Sound.SquareAcid) AcidLine();
             else if (current.Genre == Genre.Nineties) JungleLine();
             else BassLine();
         }
@@ -230,11 +253,12 @@ public static class Variation
 
         void BassLine()
         {
-            var rhythm = Pick(current.Genre == Genre.French ? FilterLoopRhythms : BassRhythms);
+            var rhythm = Pick(current.Genre switch { Genre.French => FilterLoopRhythms, Genre.BigBeat => RiffRhythms, _ => BassRhythms });
+            var notes = current.Genre == Genre.BigBeat ? RiffNotes : BassNotes;
             var started = false;
             for (var step = 0; step < Pattern.Steps; step++)
             {
-                var note = rhythm[step] != 'x' ? 0 : started ? root + Pick(BassNotes) : root;
+                var note = rhythm[step] != 'x' ? 0 : started ? root + Pick(notes) : root;
                 started |= note != 0;
                 if (note != 0 && random.Next(4) == 0) note += Pattern.Accent;
                 if (note != 0 && random.Next(6) == 0) note += Pattern.Slide;

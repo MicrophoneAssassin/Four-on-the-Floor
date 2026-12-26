@@ -30,7 +30,7 @@ public sealed class PatternBook
     // 7 from when 90s house was a warping bass instead of jungle.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
-        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, int? Edition = null);
+        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, SavedPattern[]? BigBeat = null, int? Edition = null);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -69,7 +69,7 @@ public sealed class PatternBook
                     if (!plain && !retired) patterns[slot] = read[slot];
                 }
                 // In the order of the genres.
-                SavedPattern[]?[] lists = [saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech];
+                SavedPattern[]?[] lists = [saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech, saved.BigBeat];
                 for (var slot = Slots; slot < Count; slot++)
                     if (lists[slot / Slots]?.Length > slot % Slots) patterns[slot] = Read(From(slot), saved);
                 // From before rows had a choice of sounds. Beats nobody has changed get the ones they start with now.
@@ -95,6 +95,9 @@ public sealed class PatternBook
                 }
                 if (saved.Edition is null or < 4) GiveSecondBars(patterns);
                 if (saved.Edition is null or < 5) patterns = MixUp(patterns);
+                // A genre newer than the file starts as it would in a new book.
+                for (var slot = Slots; slot < Count; slot++)
+                    if (lists[slot / Slots] is null) patterns[slot] = Default(slot);
                 return new(path, patterns) { _saved = text };
 
                 // What the file has for a slot, or null if it's from before that genre.
@@ -157,7 +160,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 8), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), BigBeat: Of(Genre.BigBeat), Edition: 8), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

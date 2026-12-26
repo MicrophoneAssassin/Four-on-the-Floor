@@ -23,6 +23,7 @@ internal sealed class Kick(int sampleRate)
             Sound.DeepKick => new(45, 110, 0.02f, 0.13f, 0.1f, 0),
             Sound.ThumpKick => new(52, 150, 0.04f, 0.15f, 0.2f, 1.6f),
             Sound.BreakKick => new(62, 130, 0.022f, 0.085f, 0.3f, 1.8f, 0.35f),
+            Sound.FatKick => new(51, 165, 0.03f, 0.13f, 0.4f, 2.8f, 0.5f),
             Sound.TightKick => new(54, 170, 0.018f, 0.1f, 0.3f, 2.2f, 0.4f),
             _ => new(48, 190, 0.028f, 0.17f, 0.35f, 0),
         };
@@ -77,7 +78,7 @@ internal sealed class Clap(int sampleRate)
     private float _velocity;
 
     public void Hit(Sound sound, float velocity) =>
-        (_sound, _length, _time, _velocity) = (sound, sound switch { Sound.BigClap => 0.7f, Sound.DustyClap => 0.35f, _ => 0.4f }, 0, velocity);
+        (_sound, _length, _time, _velocity) = (sound, sound switch { Sound.BigClap => 0.7f, Sound.DustyClap => 0.35f, Sound.FatSnare => 0.32f, _ => 0.4f }, 0, velocity);
 
     public float Next()
     {
@@ -106,6 +107,13 @@ internal sealed class Clap(int sampleRate)
                 _filter.Next(noise, 3400, 0.9f);
                 sound = MathF.Tanh(2.2f * ((0.55f * _filter.Band + 0.3f * _filter.High) * MathF.Exp(-_time / 0.06f)
                     + (0.6f * Tone(262) + 0.3f * Tone(431)) * MathF.Exp(-_time / 0.035f))) * 1.2f;
+                break;
+            case Sound.FatSnare:
+                // Low, with a burst of room behind it that's cut off instead of dying away, as if squashed on an old sampler.
+                _filter.Next(noise, 2100, 0.8f);
+                var room = _time < 0.13f ? 0.4f : 0.4f * MathF.Exp(-(_time - 0.13f) / 0.018f);
+                sound = MathF.Tanh(1.9f * ((0.5f * _filter.Band + 0.35f * _filter.High) * (MathF.Exp(-_time / 0.045f) + room)
+                    + (0.75f * Tone(192) + 0.3f * Tone(318)) * MathF.Exp(-_time / 0.05f))) * 1.15f;
                 break;
             case Sound.DustyClap:
                 // Held low and pushed, like a clap on a worn record.

@@ -17,6 +17,8 @@ public enum Genre
     French,
     /// <summary>Tech house: a growling, rolling bass of single notes.</summary>
     Tech,
+    /// <summary>Big beat: fat, funky breakbeats under a driven riff or an acid line.</summary>
+    BigBeat,
 }
 
 public static class Genres
@@ -24,7 +26,7 @@ public static class Genres
     public static readonly Genre[] All = Enum.GetValues<Genre>();
 
     /// <summary>The order players see them in. The app opens on the first.</summary>
-    public static readonly Genre[] Shown = [Genre.Acid, Genre.Tech, Genre.Nineties, Genre.French];
+    public static readonly Genre[] Shown = [Genre.Acid, Genre.Tech, Genre.Nineties, Genre.French, Genre.BigBeat];
 
     public static string Name(this Genre genre) => genre switch
     {
@@ -32,6 +34,7 @@ public static class Genres
         Genre.Acid => "Acid house",
         Genre.French => "French house",
         Genre.Tech => "Tech house",
+        Genre.BigBeat => "Big beat",
         _ => "House",
     };
 

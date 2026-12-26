@@ -28,25 +28,26 @@ The buttons at the top switch genre. Each has its own 8 patterns, mellow and squ
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
 - **Jungle:** chopped breakbeats over a deep, detuned Reese bass, from 160 to 172 BPM. The kick isn't on every beat here, and the snare plays quiet ghost hits between the loud ones.
 - **French house:** a heavy filtered loop of power chords, held long or chopped up, that pumps hard, from 112 to 130 BPM.
+- **Big beat:** fat, funky breakbeats with a squashed snare, from 104 to 138 BPM, in the spirit of Fatboy Slim. Some have a twanging, wah-pedal riff over them and some an acid line.
 
-All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
+All five are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 
-There used to be a fifth genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. Jungle was 90s house until it was rebuilt. Old 90s and French beats are replaced by the new ones, unless you had changed the first bar or the sounds: those keep their steps and sounds. Knob settings and second bars go with the old beats, so the file as it was is kept next to it, as `patterns.json.before-new-beats`, with a number on the end if there was one already.
+There used to be another genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. Jungle was 90s house until it was rebuilt. Old 90s and French beats are replaced by the new ones, unless you had changed the first bar or the sounds: those keep their steps and sounds. Knob settings and second bars go with the old beats, so the file as it was is kept next to it, as `patterns.json.before-new-beats`, with a number on the end if there was one already.
 
-All four play bass lines, one note at a time. On French house each note also sounds its fifth and octaves. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
+All five play bass lines, one note at a time. On French house each note also sounds its fifth and octaves. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
 
 Every row has a choice of sounds. Click its name to pick one; the ones that suit the genre are at the top of the list.
 
 | Row | Sounds |
 |---|---|
-| Kick | 909, 808 boom, Hard, Deep, Thump, Tight, Break |
-| Clap | Clap, Snare, Rim, Big clap, Crack, Dusty, Break |
+| Kick | 909, 808 boom, Hard, Deep, Thump, Tight, Break, Fat |
+| Clap | Clap, Snare, Rim, Big clap, Crack, Dusty, Break, Fat |
 | Hat | 909, Metal, Shaker, Tick, Tambourine, Congas, Dusty, Break |
 | Open hat | 909, Metal, Ride, Splash |
-| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Reese bass, Filter loop |
+| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Reese bass, Twang bass, Filter loop |
 | Bottom row, chords | Disco loop, Talk box, Big piano, Loop chord, Piano, Organ, Rave stab, Saw chord |
 
-The Break snare is loud on the second and fourth beats and soft everywhere else, and the Break hat is softer between eighth notes, so they sound like a drummer.
+The Break and Fat snares are loud on the second and fourth beats and soft everywhere else, and the Break hat is softer between eighth notes, so they sound like a drummer.
 
 Each pattern keeps its own choice. A row where you haven't chosen has the genre's own sound. Any sound works in any genre, and the filter sweeps whichever one is in the bottom row. On Talk box it moves the mouth, from "oo" through "ah" to "ee".
 
@@ -56,7 +57,7 @@ Click Play, and change the patterns while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **2 bars:** on for every pattern to start with. The second bar is made from the first: the same groove with a different ending, a drum fill or both. The first bar stays exactly as it was. "Bar 1" and "Bar 2" choose which one the grid shows, and ▶ marks the one playing. Click "2 bars" to play only the first; the second is kept for next time. Clearing the whole pattern also goes back to one bar: build your beat, then click "2 bars" to have it expanded.
-- **Defaults:** puts this pattern, or everything, back to how it came, with its steps, sounds, knobs and mutes. "Everything" is all 32 patterns; it also stops a chain, ends a build-up or effect, goes to the first pattern, and forgets the last chord, copied patterns, Back and Forward steps and your MIDI pad setup. Saved jams stay. It first keeps a copy of your patterns file next to it, with `before-defaults` in its name. Open Defaults again to get the patterns back, until the app closes. That also undoes anything you've changed in those patterns since.
+- **Defaults:** puts this pattern, or everything, back to how it came, with its steps, sounds, knobs and mutes. "Everything" is all 40 patterns; it also stops a chain, ends a build-up or effect, goes to the first pattern, and forgets the last chord, copied patterns, Back and Forward steps and your MIDI pad setup. Saved jams stay. It first keeps a copy of your patterns file next to it, with `before-defaults` in its name. Open Defaults again to get the patterns back, until the app closes. That also undoes anything you've changed in those patterns since.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click one for this pattern's default.
 - **Squelch pad:** the big square plays the filter. Drag right to open it and up to make it scream; the mouse wheel changes the squelch too. On the dashed line each sound is as it was made. FM bass and Sub bass get grittier instead of whistling.
@@ -165,7 +166,7 @@ Only the computer? Share it: one on the mouse for the grid and knobs, one on the
 - `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for other players. Both apps use it.
 - `src/FourOnTheFloor.App`: the window.
 - `src/FourOnTheFloor.QuickTest`: the terminal version.
-- `tests`: run them with `dotnet test`.
+- `tests`: run them with `dotnet test`. The `Locked` folder holds the Acid, Tech, Jungle and French patterns as they come, and how they sound. A test fails if any of them changes.
 
 ## First milestone
 Plug in the MPK Mini Mk2, launch the app, switch a kick, clap and hat groove on and off with Pads 1-4, play house chord stabs on the keys, and sweep a low-pass filter with Knob 1.

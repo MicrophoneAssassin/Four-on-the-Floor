@@ -103,6 +103,7 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.FuzzBass)]
     [InlineData(Sound.WarpBass)]
     [InlineData(Sound.ReeseBass)]
+    [InlineData(Sound.TwangBass)]
     [InlineData(Sound.FilterLoop)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
@@ -355,6 +356,7 @@ public sealed class SoundTests : IDisposable
     [Fact]
     public void BreakSnaresAreSoftOffTheSecondAndFourthBeats()
     {
+        Assert.InRange(Peak(Sound.FatSnare, 7) / Peak(Sound.FatSnare, 4), 0.2, 0.7);
         Assert.InRange(Peak(Sound.BreakSnare, 7) / Peak(Sound.BreakSnare, 4), 0.2, 0.7);
         Assert.InRange(Peak(Sound.Snare, 7) / Peak(Sound.Snare, 4), 0.9, 1.1);
 
