@@ -5,66 +5,146 @@ using NAudio.Wave;
 
 namespace FourOnTheFloor.Desktop;
 
-/// <summary>Plays a groovebox through Windows' default output with as little delay as it allows.</summary>
+/// <summary>
+/// Plays a groovebox through Windows' default output with as little delay as it allows.
+/// If the default changes, or its device goes away, the sound moves to the new one.
+/// </summary>
 public sealed class Speakers : IDisposable
 {
-    private readonly WasapiPlayer _player;
-    private readonly Source _source;
+    private readonly MMDeviceEnumerator _devices = new();
+    private readonly MMDeviceNotificationClient _notices;
+    private readonly AutoResetEvent _look = new(false); // Set when the output may need to change.
+    private readonly Thread _following;
+    private volatile bool _closing;
+    private volatile Output _output;
+    private readonly int _sampleRate; // The groovebox keeps the rate it was made with.
+    private long _frames;
 
     public Speakers()
     {
-        using var devices = new MMDeviceEnumerator();
-        var device = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-        IsBluetooth = Bluetooth(device);
-        _player = new WasapiPlayerBuilder()
-            .WithDevice(device)
-            .WithSharedMode()
-            .WithEventSync()
-            .WithLatency(20) // Only used if low latency is refused.
-            .WithLowLatency()
-            .WithMmcssThreadPriority("Pro Audio")
-            .Build();
-
+        var device = Default();
+        var player = Build(device);
         // Low latency is only granted at the device's own rate.
-        var mix = _player.DeviceMixFormat;
+        var mix = player.DeviceMixFormat;
+        _sampleRate = mix.SampleRate;
         WarmUp(mix.SampleRate, mix.Channels);
         Box = new(mix.SampleRate, StarterBeats.For(0));
         Tape = new(mix.SampleRate);
-        _source = new(Box, Tape, WaveFormat.CreateIeeeFloatWaveFormat(mix.SampleRate, mix.Channels));
-        _player.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
-        _player.Init(_source);
+        _output = new(this, device, player);
+
+        _notices = _devices.CreateNotificationClient(useSynchronizationContext: false);
+        // Windows is waiting for this to return, so the thread below does the work.
+        _notices.DefaultDeviceChanged += (_, e) =>
+        {
+            if (e.Flow == DataFlow.Render && e.Role == Role.Multimedia) _look.Set();
+        };
+        _following = new(Follow) { IsBackground = true, Name = "Follow the default output" };
     }
 
-    /// <summary>Raised if the sound stops, for example because the device was unplugged.</summary>
+    /// <summary>Raised if the sound stops and there's nothing to move it to yet. It keeps trying.</summary>
     public event Action<Exception?>? Stopped;
+
+    /// <summary>Raised when the sound has moved to another output, or come back.</summary>
+    public event Action? Moved;
 
     public Groovebox Box { get; }
 
     /// <summary>The last few minutes of what was played.</summary>
     public JamTape Tape { get; }
 
-    public bool IsBluetooth { get; }
+    public bool IsBluetooth => _output.IsBluetooth;
 
-    public string Name => _player.DeviceFriendlyName ?? "Unknown output";
+    /// <summary>The output's name, with a warning if it's Bluetooth.</summary>
+    public string Label => _output.Label;
+
+    /// <summary>Whether Windows has to convert the sound to the output's own rate, which adds delay.</summary>
+    public bool IsConverted => _output.IsConverted;
 
     /// <summary>How many moments of sound the device has asked for.</summary>
-    public long FramesPlayed => _source.Frames;
+    public long FramesPlayed => Interlocked.Read(ref _frames);
 
-    public string Describe() =>
-        $"""
-        Sound output: {_player.DeviceFriendlyName}
-          {_source.WaveFormat.SampleRate} Hz, {_source.WaveFormat.Channels} channels
-          Low latency: {(_player.LowLatencyActive ? "yes" : $"no ({_player.LowLatencyUnavailableReason})")}
-          Windows buffer: {_player.LatencyMilliseconds} ms
-        """;
+    public string Describe() => _output.Describe();
 
-    public void Play() => _player.Play();
+    /// <summary>Starts the sound. Call it once.</summary>
+    public void Play()
+    {
+        _output.Player.Play();
+        _look.Set(); // The default may have changed since this was made.
+        _following.Start();
+    }
 
     public void Dispose()
     {
+        _closing = true;
         Stopped = null;
-        _player.Dispose();
+        Moved = null;
+        _notices.Dispose();
+        _look.Set();
+        if (_following.IsAlive) _following.Join();
+        _output.Player.Dispose();
+        _devices.Dispose();
     }
+
+    private void Follow()
+    {
+        var (retry, told) = (false, false);
+        while (true)
+        {
+            // Nothing announces that a device is ready to try again, so that needs a timer.
+            _look.WaitOne(retry ? 1000 : Timeout.Infinite);
+            if (_closing) return;
+            try
+            {
+                if (MoveToDefault()) Moved?.Invoke();
+                (retry, told) = (false, false);
+            }
+            catch (Exception e)
+            {
+                retry = true;
+                // If only the new output failed, the old one is still playing.
+                if (_output.HasStopped && !told)
+                {
+                    told = true;
+                    Stopped?.Invoke(_output.Problem ?? e);
+                }
+            }
+        }
+    }
+
+    /// <returns>False if the sound was already playing there.</returns>
+    private bool MoveToDefault()
+    {
+        var device = Default();
+        var old = _output;
+        if (device.ID == old.Id && !old.HasStopped) return false;
+
+        var next = new Output(this, device, Build(device));
+        // The groovebox can only be played by one audio thread at a time. This waits for the old one to end.
+        old.Player.Dispose();
+        old.HasStopped = true;
+        _output = next;
+        try
+        {
+            next.Player.Play();
+        }
+        catch
+        {
+            next.HasStopped = true;
+            throw;
+        }
+        return true;
+    }
+
+    private MMDevice Default() => _devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+
+    private static WasapiPlayer Build(MMDevice device) => new WasapiPlayerBuilder()
+        .WithDevice(device)
+        .WithSharedMode()
+        .WithEventSync()
+        .WithLatency(20) // Only used if low latency is refused.
+        .WithLowLatency()
+        .WithMmcssThreadPriority("Pro Audio")
+        .Build();
 
     /// <summary>.NET compiles code the first time it runs. This gets that done before the first real hit.</summary>
     private static void WarmUp(int sampleRate, int channels)
@@ -115,21 +195,82 @@ public sealed class Speakers : IDisposable
             && bus.StartsWith("BTH", StringComparison.OrdinalIgnoreCase);
     }
 
-    private sealed class Source(Groovebox box, JamTape tape, WaveFormat format) : IWaveProvider
+    /// <summary>One device, ready to play. Its details are read once, because asking a device that has gone fails.</summary>
+    private sealed class Output
     {
-        private long _frames;
+        private readonly WaveFormat _format;
+        private volatile bool _stopped;
+
+        public Output(Speakers speakers, MMDevice device, WasapiPlayer player)
+        {
+            Player = player;
+            try
+            {
+                Id = device.ID;
+                IsBluetooth = Bluetooth(device);
+                var name = player.DeviceFriendlyName ?? "Unknown output";
+                Label = IsBluetooth ? $"{name}  (Bluetooth: sound comes late)" : name;
+                var mix = player.DeviceMixFormat;
+                // Windows converts the sound if this device has a rate of its own.
+                IsConverted = mix.SampleRate != speakers._sampleRate;
+                _format = WaveFormat.CreateIeeeFloatWaveFormat(speakers._sampleRate, mix.Channels);
+                player.PlaybackStopped += (_, e) =>
+                {
+                    Problem = e.Exception;
+                    _stopped = true;
+                    speakers._look.Set();
+                };
+                player.Init(new Source(speakers, _format));
+            }
+            catch
+            {
+                player.Dispose();
+                throw;
+            }
+        }
+
+        public WasapiPlayer Player { get; }
+
+        public string Id { get; }
+
+        public string Label { get; }
+
+        public bool IsBluetooth { get; }
+
+        public bool IsConverted { get; }
+
+        /// <summary>Why it stopped, if there was a reason.</summary>
+        public Exception? Problem { get; private set; }
+
+        public bool HasStopped
+        {
+            get => _stopped;
+            set => _stopped = value;
+        }
+
+        public string Describe() =>
+            $"""
+            Sound output: {Player.DeviceFriendlyName}
+              {_format.SampleRate} Hz, {_format.Channels} channels
+              Low latency: {(Player.LowLatencyActive ? "yes" : $"no ({Player.LowLatencyUnavailableReason})")}
+              Windows buffer: {Player.LatencyMilliseconds} ms
+            """;
+    }
+
+    private sealed class Source(Speakers speakers, WaveFormat format) : IWaveProvider
+    {
+        private readonly Groovebox _box = speakers.Box;
+        private readonly JamTape _tape = speakers.Tape;
 
         public WaveFormat WaveFormat => format;
-
-        public long Frames => Interlocked.Read(ref _frames);
 
         // Runs on the audio thread: must not allocate, lock or write to the console.
         public int Read(Span<byte> buffer)
         {
             var sound = MemoryMarshal.Cast<byte, float>(buffer);
-            box.Read(sound, format.Channels);
-            tape.Write(sound, format.Channels);
-            Interlocked.Add(ref _frames, buffer.Length / format.BlockAlign);
+            _box.Read(sound, format.Channels);
+            _tape.Write(sound, format.Channels);
+            Interlocked.Add(ref speakers._frames, buffer.Length / format.BlockAlign);
             return buffer.Length;
         }
     }

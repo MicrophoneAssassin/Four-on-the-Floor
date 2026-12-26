@@ -126,7 +126,7 @@ dotnet run -c Release --project src/FourOnTheFloor.QuickTest
 To check the sound output and MIDI inputs without making a sound, add `-- --check` to the end of that command.
 
 ## With the MPK Mini
-1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
+1. Plug it in before starting. Use wired headphones or speakers, because Bluetooth adds a long delay of its own. You can change the Windows default output while playing, and the sound moves to it.
 2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, turn a knob for the filter, then hit a pad for the build-up and another for the stutter. For the build-up you can try pushing the stick up instead: that works if the stick sends a control (CC) message, not pitch bend. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again.
 3. Judge the feel: does the sound happen as you hit the pad?
 

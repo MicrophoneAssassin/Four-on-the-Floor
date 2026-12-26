@@ -82,7 +82,6 @@ public partial class MainWindow : Window
     {
         (_speakers, _session, _box) = (speakers, session, session.Box);
         InitializeComponent();
-        Output.Text = speakers.IsBluetooth ? $"{speakers.Name}  (Bluetooth: sound comes late)" : speakers.Name;
         SquelchPlace.Child = _squelch = new(_box) { ToolTip = "Drag right to open the filter, up for more squelch. The wheel changes squelch. Keys: + and - for the filter, ; and ' for squelch" };
         AutomationProperties.SetName(_squelch, "Squelch pad");
         AddGenres();
@@ -322,6 +321,7 @@ public partial class MainWindow : Window
     {
         // Setting a property to what it already is costs almost nothing, so there's no need to track changes.
         var (pattern, playing) = (_box.Pattern, _box.PlayingStep);
+        Output.Text = _speakers.Label;
         PlayButton.Content = playing < 0 ? "▶  Play" : "■  Stop";
         PlayButton.Background = playing < 0 ? Raised : Accent;
         PlayButton.Foreground = playing < 0 ? Light : Dark;

@@ -3,8 +3,8 @@
 ## Preflight (do this before he arrives)
 
 **Sound**
-- [ ] Plug in wired headphones or speakers and make them the Windows default output **before** starting the app. On 24 December the default was a Bose QC45 over Bluetooth, which adds a long delay.
-- [ ] Start the app and check the output named in the top corner. It warns you if it's Bluetooth. If you change device, restart the app.
+- [ ] Plug in wired headphones or speakers and make them the Windows default output. On 24 December the default was a Bose QC45 over Bluetooth, which adds a long delay.
+- [ ] Start the app and check the output named in the top corner. It warns you if it's Bluetooth. If you change the Windows default, the sound moves to it.
 - [ ] Two players need to hear it, so speakers beat one pair of headphones.
 
 ```powershell

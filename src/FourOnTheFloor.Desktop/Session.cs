@@ -83,7 +83,9 @@ public sealed class Session
     /// <summary>Turns on the sound, the saving and every MIDI keyboard. Listen to <see cref="Said"/> first.</summary>
     public async Task Start()
     {
-        _speakers.Stopped += e => Say($"The sound stopped: {e?.Message ?? "no reason given"}. Close the app, then start it again.");
+        _speakers.Stopped += e => Say($"The sound stopped: {e?.Message ?? "no reason given"}. It comes back when Windows has an output that works.");
+        _speakers.Moved += () => Say($"Now playing through {_speakers.Label}."
+            + (_speakers.IsConverted ? " Windows is converting the sound, which adds a delay. To avoid that, close the app and start it again." : ""));
         if (_broken is not null) Say($"Your patterns couldn't be read, so these are new. The old file is {_broken}");
         _speakers.Play();
         // Saves soon after each change, so a crash doesn't lose much.

@@ -32,7 +32,7 @@ internal sealed class Screen : IDisposable
 
     private readonly Session _session;
     private readonly Groovebox _box;
-    private readonly string _heading;
+    private readonly Func<string> _heading;
     private readonly Lock _turn = new();
     private readonly Queue<string> _messages = new();
     private readonly CancellationTokenSource _closing = new();
@@ -40,7 +40,7 @@ internal sealed class Screen : IDisposable
     private int _row;
     private int _step;
 
-    public Screen(Session session, string heading)
+    public Screen(Session session, Func<string> heading)
     {
         (_session, _box, _heading) = (session, session.Box, heading);
         Console.OutputEncoding = Encoding.UTF8;
@@ -146,7 +146,7 @@ internal sealed class Screen : IDisposable
             var bars = _box.Pattern.Bars;
             if (_step >= bars * Pattern.Steps) _step %= Pattern.Steps;
             var first = _step / Pattern.Steps * Pattern.Steps; // Shows the bar the cursor is in.
-            var text = new StringBuilder(_heading).AppendLine().AppendLine();
+            var text = new StringBuilder(_heading()).AppendLine().AppendLine();
 
             text.Append(' ', 14);
             for (var step = 0; step < Pattern.Steps; step++)

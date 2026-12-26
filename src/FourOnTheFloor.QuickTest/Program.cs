@@ -71,8 +71,7 @@ async Task<int> Play()
     }
 
     var box = session.Box;
-    var warning = speakers.IsBluetooth ? "  (Bluetooth: sound comes late)" : "";
-    using var screen = new Screen(session, $"FOUR ON THE FLOOR   {speakers.Name}{warning}");
+    using var screen = new Screen(session, () => $"FOUR ON THE FLOOR   {speakers.Label}");
     session.Said += screen.Say;
     await session.Start();
 
