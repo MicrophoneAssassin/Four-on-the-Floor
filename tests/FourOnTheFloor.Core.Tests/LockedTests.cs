@@ -8,13 +8,13 @@ namespace FourOnTheFloor.Core.Tests;
 /// <summary>
 /// The patterns the app comes with are finished: Ryan likes them as they are. These tests fail if a default pattern, or how it
 /// sounds, changes by accident. To change one on purpose, delete its genre's file in the Locked folder and run the tests: they fail
-/// once, and write it again. Big beat isn't here because he hasn't settled on it yet.
+/// once, and write it again.
 /// </summary>
 public class LockedTests
 {
     private const int Rate = 48000;
 
-    public static TheoryData<Genre> Finished => [Genre.Acid, Genre.Tech, Genre.Nineties, Genre.French];
+    public static TheoryData<Genre> Finished => [Genre.Acid, Genre.Tech, Genre.Nineties, Genre.French, Genre.BigBeat];
 
     [Theory]
     [MemberData(nameof(Finished))]
