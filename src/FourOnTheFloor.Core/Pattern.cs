@@ -65,12 +65,13 @@ public sealed class Pattern
     /// Changes how many bars it plays, for a player. An empty second bar is written from the first, which stays as it
     /// was: see <see cref="Variation.Expand"/>. Going back to one bar only hides the second.
     /// </summary>
-    public void ChangeBars(int bars)
+    /// <param name="random">What the second bar is made up from. Left out, it's different every time.</param>
+    public void ChangeBars(int bars, Random? random = null)
     {
         if (bars > Bars)
         {
             KeepOriginal();
-            if (!HasSecondBar) Variation.Expand(this, Random.Shared, canRepeat: false);
+            if (!HasSecondBar) Variation.Expand(this, random ?? Random.Shared, canRepeat: false);
         }
         Bars = bars;
     }
@@ -87,6 +88,8 @@ public sealed class Pattern
 
     /// <summary>Remembers the pattern as its <see cref="Original"/>, unless it already has one.</summary>
     internal void KeepOriginal() => Original ??= Copy();
+
+    internal bool IsEmpty => Enum.GetValues<Track>().All(track => Enumerable.Range(0, MostSteps).All(step => this[track, step] == 0));
 
     /// <summary>Whether there's anything in the second bar, even if it isn't being played.</summary>
     internal bool HasSecondBar => Enum.GetValues<Track>().Any(track => Enumerable.Range(Steps, Steps).Any(step => this[track, step] != 0));
@@ -208,7 +211,8 @@ public sealed class Pattern
         for (var step = 0; step < MostSteps; step++) this[track, step] = 0;
     }
 
-    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the settings, such as tempo, and how many bars it has.</summary>
+    /// <summary>Empties every row and turns them all on, so whatever is added next can be heard. Keeps the settings, such as tempo.
+    /// It goes back to one bar, so a new beat goes round without gaps until it's given a second.</summary>
     public void Clear()
     {
         foreach (var track in Enum.GetValues<Track>())
@@ -216,6 +220,7 @@ public sealed class Pattern
             Clear(track);
             if (IsMuted(track)) ToggleMute(track);
         }
+        Bars = 1;
     }
 
     /// <summary>Whether every step that plays and every mute is the same as another pattern's, whatever their settings.</summary>

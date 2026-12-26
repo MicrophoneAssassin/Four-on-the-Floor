@@ -194,7 +194,7 @@ public class RemoteTests
     [InlineData("clear 40")]
     [InlineData("clear 0 5")]
     [InlineData("clear 40 0")]
-    [InlineData("step 0 0 16")]
+    [InlineData("step 0 0 32")]
     [InlineData("step 0 0 -1")]
     [InlineData("step 0 5 0")]
     [InlineData("filter 0 99999999999")]
@@ -346,6 +346,6 @@ public class RemoteTests
         Assert.Equal(Effects.All.Length, state.GetProperty("effects").GetArrayLength());
         Assert.True(state.GetProperty("muted")[1].GetBoolean());
         Assert.Equal(1, state.GetProperty("steps")[0][4].GetInt32());
-        Assert.Equal(16, state.GetProperty("steps")[4].GetArrayLength());
+        Assert.Equal(32, state.GetProperty("steps")[4].GetArrayLength());
     }
 }

@@ -148,10 +148,15 @@ public sealed class SoundTests : IDisposable
         var book = PatternBook.Open(FilePath, out _);
         book[33][Track.Kick, 1] = Pattern.On;
         book.Save();
-        // As it was saved before there were sounds.
+        // As it was saved before there were sounds or second bars.
         var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
         foreach (var list in new[] { "Patterns", "Nineties", "Acid", "French", "Tech" })
-            foreach (var pattern in old[list]!.AsArray()) pattern!.AsObject().Remove("Sounds");
+            foreach (var pattern in old[list]!.AsArray())
+            {
+                foreach (var newer in new[] { "Sounds", "Bars", "Original" }) pattern!.AsObject().Remove(newer);
+                foreach (var (_, steps) in pattern!["Steps"]!.AsObject())
+                    while (steps!.AsArray().Count > Pattern.Steps) steps.AsArray().RemoveAt(Pattern.Steps);
+            }
         File.WriteAllText(FilePath, old.ToJsonString());
         var again = PatternBook.Open(FilePath, out _);
         Assert.Equal(Sound.RollingBass, again[33].SoundOf(Track.Chord));
@@ -177,7 +182,7 @@ public sealed class SoundTests : IDisposable
         Write(Old(0, ""));
         var book = PatternBook.Open(FilePath, out var problem);
         Assert.Null(problem);
-        Assert.True(book[first].Matches(StarterBeats.For(first)));
+        Assert.True(book[first].Original!.Matches(StarterBeats.For(first)));
         Assert.Equal((StarterBeats.For(first).Bpm, Sound.DiscoLoop), (book[first].Bpm, book[first].SoundOf(Track.Chord)));
 
         Write(Old(1, ""));
@@ -210,7 +215,7 @@ public sealed class SoundTests : IDisposable
         const int third = (int)Genre.French * PatternBook.Slots + 2;
 
         var fresh = Read(0);
-        Assert.True(fresh.Matches(StarterBeats.For(third)));
+        Assert.True(fresh.Original!.Matches(StarterBeats.For(third)));
         Assert.Equal((StarterBeats.For(third).Bpm, Sound.LoopedChord), (fresh.Bpm, fresh.SoundOf(Track.Chord)));
         var edited = Read(1);
         Assert.Equal((119, Pattern.On, 60, Sound.TalkBox), (edited.Bpm, edited[Track.Kick, 1], edited[Track.Chord, 6], edited.SoundOf(Track.Chord)));

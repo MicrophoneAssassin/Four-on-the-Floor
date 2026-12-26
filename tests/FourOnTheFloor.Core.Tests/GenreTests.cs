@@ -92,7 +92,7 @@ public sealed class GenreTests : IDisposable
         File.WriteAllText(FilePath, """{"Patterns":[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[],"Bpm":119}],"HasStarterBeats":true}""");
         var book = Open();
         Assert.Equal((Genre.House, 119, Pattern.On), (book[0].Genre, book[0].Bpm, book[0][Track.Clap, 1]));
-        for (var slot = 8; slot < PatternBook.Count; slot++) Assert.True(book[slot].Matches(StarterBeats.For(slot)));
+        for (var slot = 8; slot < PatternBook.Count; slot++) Assert.True(book[slot].Original!.Matches(StarterBeats.For(slot)));
     }
 
     [Fact]
@@ -323,9 +323,10 @@ public sealed class GenreTests : IDisposable
         Assert.True(remote.Handle("go 16"));
         var state = JsonDocument.Parse(remote.Describe()).RootElement;
         Assert.Equal((16, true), (state.GetProperty("slot").GetInt32(), state.GetProperty("bass").GetBoolean()));
+        var before = deck[16].Copy();
         Assert.True(remote.Handle("surprise 16"));
         Assert.False(remote.Handle("back 0"));
         Assert.True(remote.Handle("back 16"));
-        Assert.True(deck[16].Matches(StarterBeats.For(16)));
+        Assert.True(deck[16].Matches(before));
     }
 }

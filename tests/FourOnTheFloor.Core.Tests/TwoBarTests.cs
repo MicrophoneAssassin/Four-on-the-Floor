@@ -149,16 +149,59 @@ public sealed class TwoBarTests : IDisposable
         Assert.Equal(second, Bar(pattern, 1));
     }
 
-    [Theory]
-    [InlineData("bars 16 2")]
-    [InlineData("surprise 16")]
-    public void TheOriginalIsSavedAndComesBackAfterARestart(string change)
+    [Fact]
+    public void PatternsStartWithTwoBarsThatAreTheSameInEveryNewBook()
     {
-        var original = _book[16].Copy();
-        Assert.False(_remote.Handle("original 16"));
-        Assert.True(_remote.Handle(change));
+        var again = Open();
+        for (var slot = 0; slot < PatternBook.Count; slot++)
+        {
+            Assert.Equal(2, _book[slot].Bars);
+            Assert.True(_book[slot].Matches(again[slot]));
+            Assert.Equal(Bar(StarterBeats.For(slot), 0), Bar(_book[slot], 0));
+            Assert.True(_book[slot].Original!.Matches(StarterBeats.For(slot)));
+        }
+    }
+
+    [Fact]
+    public void SavedPatternsGetASecondBarOnce()
+    {
+        // As the version before saved them: one never given a second bar, one put back to one bar, and an empty one.
+        const string kick = "1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0", clap = "0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1", none = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
+        File.WriteAllText(Path.Combine(_folder, "patterns.json"), $$"""
+            {"Patterns":[],"HasStarterBeats":true,"Edition":3,"Acid":[
+            {"Steps":{"Kick":[{{kick}}],"Clap":[{{clap}}]},"Muted":["Clap"],"Bpm":111,"Genre":"Acid"},
+            {"Steps":{"Kick":[{{kick}},{{clap}}]},"Muted":[],"Genre":"Acid"},
+            {"Steps":{"Kick":[{{none}}]},"Muted":[],"Genre":"Acid"}]}
+            """);
+        var book = Open();
+        Assert.Equal((2, 111, true), (book[16].Bars, book[16].Bpm, book[16].IsMuted(Track.Clap)));
+        Assert.Equal(Bar(book[16].Original!, 0), Bar(book[16], 0));
+        Assert.Equal((1, 111), (book[16].Original!.Bars, book[16].Original!.Bpm));
+        Assert.Equal((1, 1), (book[17].Bars, book[18].Bars));
+
+        var second = Bar(book[16], 1);
+        book[19].ChangeBars(1);
+        book.Save();
+        book = Open();
+        Assert.Equal(second, Bar(book[16], 1));
+        Assert.Equal(1, book[19].Bars);
+    }
+
+    [Fact]
+    public void ClearingGoesBackToOneBarSoANewBeatHasNoGap()
+    {
+        Assert.True(_remote.Handle("clear 16"));
+        Assert.Equal(1, _book[16].Bars);
+        _book[16][Track.Kick, 0] = Pattern.On;
+        _book[16].ChangeBars(2);
+        Assert.Equal(Pattern.On, _book[16][Track.Kick, 16]);
+    }
+
+    [Fact]
+    public void TheOriginalIsSavedAndComesBackAfterARestart()
+    {
+        var original = StarterBeats.For(16);
         Assert.True(_remote.Handle("surprise 16"));
-        Assert.True(_remote.Handle("bars 16 2"));
         _book[16].Choose(Track.Kick, Sound.Own);
         _book[16].Bpm = 101;
         var changed = _book[16].Copy();
@@ -182,6 +225,7 @@ public sealed class TwoBarTests : IDisposable
     public void ThePageCanEditTheSecondBarOnlyWhenThereIsOne()
     {
         var slot = _deck.Slot;
+        Assert.True(_remote.Handle($"bars {slot} 1"));
         Assert.False(_remote.Handle($"step {slot} 1 20"));
         Assert.False(_remote.Handle($"bars {slot} 3"));
         Assert.True(_remote.Handle($"bars {slot} 2"));

@@ -45,7 +45,7 @@ public sealed class PatternBookTests : IDisposable
 
         var book = Open();
         Assert.Equal(Pattern.On, book[0][Track.Clap, 0]);
-        Assert.True(book[1].Matches(StarterBeats.For(1)));
+        Assert.True(book[1].Original!.Matches(StarterBeats.For(1)));
         Assert.True(book[2].IsMuted(Track.Kick));
         Assert.Equal(0, book[2][Track.Clap, 4]);
 
@@ -73,7 +73,7 @@ public sealed class PatternBookTests : IDisposable
 
         Write(clap: 0);
         var book = Open();
-        Assert.True(book[5].Matches(StarterBeats.For(5)));
+        Assert.True(book[5].Original!.Matches(StarterBeats.For(5)));
         Assert.Equal(StarterBeats.For(5).Bpm, book[5].Bpm);
         Assert.Equal(57, book[4][Track.Chord, 3]); // Pasted into another slot, so someone wanted it.
         Assert.Equal((121, 52), (book[4].Bpm, book[4].Swing));

@@ -20,7 +20,7 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-The buttons at the top switch genre. Each has its own 8 patterns, ready to go with their own tempo and knob settings:
+The buttons at the top switch genre. Each has its own 8 patterns, two bars long and ready to go with their own tempo and knob settings:
 
 - **Acid house:** a squelchy bass line in the style of a TB-303, from 118 to 130 BPM. The app always opens here.
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
@@ -51,8 +51,8 @@ Switching never changes a pattern, and works while playing. A copied pattern tak
 Click Play, and change the patterns while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
-- **2 bars:** adds a second bar made from the first: the same groove with a different ending, a drum fill or both. The first bar stays exactly as it was. "Bar 1" and "Bar 2" choose which one the grid shows, and ▶ marks the one playing. Click "2 bars" again to play only the first; the second is kept for next time.
-- **Original:** brings back the pattern as it was before its first surprise or second bar, with its sounds and knobs. It's saved in the patterns file, so it still works after a restart, and later changes never replace it. Back returns the steps you had, but not their sounds or knobs. It's off during a chain.
+- **2 bars:** on for every pattern to start with. The second bar is made from the first: the same groove with a different ending, a drum fill or both. The first bar stays exactly as it was. "Bar 1" and "Bar 2" choose which one the grid shows, and ▶ marks the one playing. Click "2 bars" to play only the first; the second is kept for next time. Clearing the whole pattern also goes back to one bar: build your beat, then click "2 bars" to have it expanded.
+- **Original:** brings back the pattern as it was before its first surprise or second bar, with its sounds and knobs. It's saved in the patterns file, so it still works after a restart, and later changes never replace it. Patterns you saved before there were two bars are kept this way too. Back returns the steps you had, but not their sounds or knobs. It's off during a chain.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
 - **Knobs:** drag up or down, or use the mouse wheel. Double-click to reset one.
 - **Squelch pad:** the big square plays the filter. Drag right to open it and up to make it scream; the mouse wheel changes the squelch too. On the dashed line each sound is as it was made. FM bass and Sub bass get grittier instead of whistling.
@@ -64,7 +64,7 @@ Click Play, and change the patterns while they play:
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.
 - **Crush:** hold it and the sound breaks up like an old games console, getting worse over a bar. Let go and it's clean at once.
 - **Save that!:** keeps up to the last 5 minutes as a WAV file in `Documents\Four on the Floor\Jams`, even though you weren't recording. Pauses are shortened to 2 seconds.
-- **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. With 2 bars, it leaves the first alone and writes a new second one, which is sometimes a plain repeat. **Back** and **Forward** step through its earlier versions until the app closes.
+- **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. With 2 bars, it leaves the first alone and writes a new second one, which is sometimes a plain repeat. For a whole new groove, go to one bar first, then back to two. **Back** and **Forward** step through its earlier versions until the app closes.
 - **Bottom row:** plays chords, or single notes for a bass. Big piano plays major chords, Disco loop minor 7ths, Talk box and Rave stab minor chords, and the rest minor 9ths.
 
 Everything has a key too:
@@ -79,7 +79,7 @@ Everything has a key too:
 | / | Change genre |
 | 1 to 5 | Mute or unmute a row |
 | Backspace | Clear the row you're on, in both bars |
-| Shift+Backspace | Clear the whole pattern |
+| Shift+Backspace | Clear the whole pattern, and go back to one bar |
 | A to K | Play a minor 9th chord. Enter on the chord row adds the last one played |
 | Space | Kick |
 | T | Stutter, while held |
