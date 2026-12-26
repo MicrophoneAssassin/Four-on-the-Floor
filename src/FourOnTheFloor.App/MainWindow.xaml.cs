@@ -20,12 +20,13 @@ public partial class MainWindow : Window
 {
     private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+    // Beside R, T and Y, so everything held while playing is in one row.
     private static readonly (Key Key, HeldEffect Effect, string Tip)[] EffectKeys =
     [
-        (Key.F1, HeldEffect.TapeStop, "Hold to slow everything to a stop. Let go and the beat is back on the next beat."),
-        (Key.F2, HeldEffect.EchoOut, "Hold to cut the beat and let it echo away. Let go and it's back on the next beat."),
-        (Key.F3, HeldEffect.Jet, "Hold for a whoosh that sweeps down and up each bar and takes the bass out"),
-        (Key.F4, HeldEffect.Crush, "Hold to break the sound up, more and more over a bar"),
+        (Key.U, HeldEffect.TapeStop, "Hold to slow everything to a stop. Let go and the beat is back on the next beat."),
+        (Key.I, HeldEffect.EchoOut, "Hold to cut the beat and let it echo away. Let go and it's back on the next beat."),
+        (Key.O, HeldEffect.Jet, "Hold for a whoosh that sweeps down and up each bar and takes the bass out"),
+        (Key.P, HeldEffect.Crush, "Hold to break the sound up, more and more over a bar"),
     ];
 
     // The white notes from A below middle C.
@@ -241,8 +242,8 @@ public partial class MainWindow : Window
     private void AddKnobs()
     {
         AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -. It leaves the drums alone");
-        AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "O and P");
-        AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "U and I");
+        AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "F3 and F4");
+        AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "F1 and F2");
         AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
         AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), _ => Percent(_box.SwingPercent), "{ and }");
         AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, Groovebox.DefaultBpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
@@ -269,7 +270,7 @@ public partial class MainWindow : Window
         _build = Held(Party, "Build up", down => _box.HoldBuild(Hand.Window, down));
         _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
         _bigBuild = Held(Party, "Big drop", down => _box.HoldBigBuild(Hand.Window, down));
-        _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go to drop on the beat. Or click once to start and again to drop. (F5)";
+        _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go to drop on the beat. Or click once to start and again to drop. (R)";
         var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
         surprise.ToolTip = "New drum and chord steps for this pattern. With 2 bars, only the second changes. Back returns to the old ones. (E)";
         _back = Add(Party, "◀ Back", "Back", _session.Back);
@@ -397,7 +398,7 @@ public partial class MainWindow : Window
         {
             BuildState.Building when _box.IsBigBuild => $"DROP IT!  {_box.BuildLevel * 100:0}%",
             BuildState.Dropping when _box.IsBigBuild => "Here it comes...",
-            _ => "Big drop  (F5)",
+            _ => "Big drop  (R)",
         };
         var buildColor = build == BuildState.Dropping ? Light : Accent;
         Shine(_build, build != BuildState.Off && !_box.IsBigBuild, buildColor);
@@ -543,7 +544,7 @@ public partial class MainWindow : Window
         // Even with Ctrl or Alt down by now, or the effect would stay on.
         if (e.Key == Key.T) _box.HoldStutter(Hand.Keys, false);
         if (e.Key == Key.Y) _box.HoldBuild(Hand.Keys, false);
-        if (e.Key == Key.F5) _box.HoldBigBuild(Hand.Keys, false);
+        if (e.Key == Key.R) _box.HoldBigBuild(Hand.Keys, false);
         foreach (var (key, effect, _) in EffectKeys)
             if (e.Key == key) _box.HoldEffect(effect, Hand.Keys, false);
     }
@@ -557,10 +558,10 @@ public partial class MainWindow : Window
             case Key.Down: Move(1, 0); return true;
             case Key.Left: Move(0, -1); return true;
             case Key.Right: Move(0, 1); return true;
-            case Key.O: _box.Pump -= 5; return true;
-            case Key.P: _box.Pump += 5; return true;
-            case Key.U: _box.Echo -= 5; return true;
-            case Key.I: _box.Echo += 5; return true;
+            case Key.F3: _box.Pump -= 5; return true;
+            case Key.F4: _box.Pump += 5; return true;
+            case Key.F1: _box.Echo -= 5; return true;
+            case Key.F2: _box.Echo += 5; return true;
             case Key.N: _box.Reverb -= 5; return true;
             case Key.M: _box.Reverb += 5; return true;
             default: return false;
@@ -581,7 +582,6 @@ public partial class MainWindow : Window
             Key.X => _session.Forward,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
-            Key.F5 => () => _box.HoldBigBuild(Hand.Keys, true),
             Key.F6 => _session.SaveJam,
             Key.F7 => _session.ToggleBars,
             Key.F8 => _session.BringBackOriginal,
@@ -592,8 +592,8 @@ public partial class MainWindow : Window
             Key.C => _session.Copy,
             Key.V => _session.Paste,
             Key.Tab => _session.SkipSetupStep,
-            // Needs Shift after setup, so a slip while playing chords doesn't undo someone else's pads.
-            Key.R when _session.Step != SetupStep.Done || Keyboard.Modifiers == ModifierKeys.Shift => _session.SetUpAgain,
+            Key.R when Keyboard.Modifiers == ModifierKeys.Shift => _session.SetUpAgain,
+            Key.R => () => _box.HoldBigBuild(Hand.Keys, true),
             _ => null,
         };
         foreach (var chord in ChordKeys)

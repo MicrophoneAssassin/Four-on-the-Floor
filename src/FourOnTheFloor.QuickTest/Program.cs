@@ -109,8 +109,8 @@ async Task<int> Play()
                     box.HoldBuild(Hand.Keys, true);
                     box.HoldBuild(Hand.Keys, false);
                     break;
-                case >= ConsoleKey.F1 and <= ConsoleKey.F4:
-                    var effect = Effects.All[key - ConsoleKey.F1];
+                case ConsoleKey.U or ConsoleKey.I or ConsoleKey.O or ConsoleKey.P:
+                    var effect = Effects.All["UIOP".IndexOf((char)key)];
                     box.HoldEffect(effect, Hand.Keys, !box.IsOn(effect));
                     break;
                 case ConsoleKey.F7:
@@ -119,16 +119,16 @@ async Task<int> Play()
                 case ConsoleKey.F8:
                     session.BringBackOriginal();
                     break;
-                case ConsoleKey.O:
+                case ConsoleKey.F3:
                     box.Pump -= 5;
                     break;
-                case ConsoleKey.P:
+                case ConsoleKey.F4:
                     box.Pump += 5;
                     break;
-                case ConsoleKey.U:
+                case ConsoleKey.F1:
                     box.Echo -= 5;
                     break;
-                case ConsoleKey.I:
+                case ConsoleKey.F2:
                     box.Echo += 5;
                     break;
                 case ConsoleKey.N:
@@ -170,8 +170,8 @@ async Task<int> Play()
                 case ConsoleKey.Tab when session.HasMidi:
                     session.SkipSetupStep();
                     break;
-                // Needs Shift after setup, so a slip while playing chords doesn't undo someone else's pads.
-                case ConsoleKey.R when session.HasMidi && (session.Step != SetupStep.Done || pressed.Modifiers == ConsoleModifiers.Shift):
+                // Needs Shift, as in the window, where R alone is Big drop.
+                case ConsoleKey.R when session.HasMidi && pressed.Modifiers == ConsoleModifiers.Shift:
                     session.SetUpAgain();
                     break;
                 default:

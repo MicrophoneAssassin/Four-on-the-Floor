@@ -17,11 +17,11 @@ internal sealed class Screen : IDisposable
         A to K  chords         + and -    open / close the filter
         , and . change pattern C and V    copy / paste a pattern
         [ and ] tempo          { and }    swing
-        O and P pump           U and I    echo
+        F1, F2  echo           F3, F4     pump
         N and M reverb         Q          quit
         T       stutter        Y          build up, then drop
-        F1      tape stop      F2         echo out
-        F3      jet sweep      F4         crush
+        U       tape stop      I          echo out
+        O       jet sweep      P          crush
         F7      1 or 2 bars    F8         original pattern
         9 and 0 change a row's sound
         /       change genre   W          accent (!) or slide (~) a bass note

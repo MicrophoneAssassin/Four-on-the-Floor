@@ -86,13 +86,13 @@ Everything has a key too:
 | Space | Kick |
 | T | Stutter, while held |
 | Y | Build up. Hold and let go to drop, or tap to start and tap again to drop |
-| F1 to F4 | Tape stop, Echo out, Jet sweep and Crush, while held. Some laptops need Fn held too |
+| U, I, O and P | Tape stop, Echo out, Jet sweep and Crush, while held |
+| R | In the window: Big drop. Works like Y |
 | E | In the window: Surprise me |
 | Shift+E | In the window: Whole new groove |
 | Z and X | In the window: Back and Forward through a pattern's earlier steps |
 | F7 | One bar or two. The arrows move from one bar into the other |
 | F8 | Bring back the pattern's original |
-| F5 | In the window: Big drop. Works like Y |
 | F6 | In the window: Save that! |
 | ; and ' | In the window: less or more squelch |
 | + and - | Open or close the filter |
@@ -101,8 +101,8 @@ Everything has a key too:
 | B | In the window: start picking a chain, press pattern numbers, then B again to play it. B once more stops it |
 | [ and ] | Slower or faster, from 100 to 140 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 0% is straight |
-| O and P | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
-| U and I | Less or more echo on the chords, in time with the beat. A new chord fades out the old repeats |
+| F3 and F4 | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
+| F1 and F2 | Less or more echo on the chords, in time with the beat. A new chord fades out the old repeats. Some laptops need Fn held for the F keys |
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
@@ -110,7 +110,7 @@ To make a longer tune, click "Chain", click up to 8 pattern numbers in order (re
 
 While a chain plays, turning a knob (in the window, on a phone or on the MPK Mini) changes that setting for every pattern in the chain, and isn't saved. When the chain stops, each pattern has its own settings back. Clear, Clear row and Paste are off until then, because the pattern keeps changing. Steps, row on/off and "Surprise me" still change whichever pattern is showing.
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back and Original, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y and F1 to F4 each switch on with one press and off with the next.
+Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back and Original, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y, U, I, O and P each switch on with one press and off with the next.
 
 To use a different file, add `-- --patterns <file>` to the end of the command.
 
@@ -125,7 +125,7 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 ## With the MPK Mini
 1. Plug it in before starting, along with wired headphones or speakers. Bluetooth adds a long delay of its own.
-2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, turn a knob for the filter, then hit a pad for the build-up and another for the stutter. For the build-up you can try pushing the stick up instead: that works if the stick sends a control (CC) message, not pitch bend. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again, or just R before it is finished.
+2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, turn a knob for the filter, then hit a pad for the build-up and another for the stutter. For the build-up you can try pushing the stick up instead: that works if the stick sends a control (CC) message, not pitch bend. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again.
 3. Judge the feel: does the sound happen as you hit the pad?
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
