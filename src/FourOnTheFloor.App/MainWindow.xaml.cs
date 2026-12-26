@@ -252,7 +252,7 @@ public partial class MainWindow : Window
         _build = Held(Party, "Build up", down => _box.HoldBuild(Hand.Window, down));
         _build.ToolTip = "Hold, then let go to drop on the beat. Or click once to start and again to drop. (Y)";
         _bigBuild = Held(Party, "Big drop", down => _box.HoldBigBuild(Hand.Window, down));
-        _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go for a beat of silence, then the drop. Or click once to start and again to drop. (F5)";
+        _bigBuild.ToolTip = "The longer you hold it, up to 4 bars, the bigger the drop. Let go to drop on the beat. Or click once to start and again to drop. (F5)";
         var surprise = Add(Party, "🎲 Surprise me", "Surprise me", _session.Surprise);
         surprise.ToolTip = "New drum and chord steps for this pattern. Back returns to the old ones. (E)";
         _back = Add(Party, "◀ Back", "Back", _session.Back);
@@ -365,7 +365,7 @@ public partial class MainWindow : Window
         ((TextBlock)_bigBuild.Content).Text = build switch
         {
             BuildState.Building when _box.IsBigBuild => $"DROP IT!  {_box.BuildLevel * 100:0}%",
-            BuildState.Dropping when _box.IsBigBuild => _box.IsSilence ? "..." : "Here it comes...",
+            BuildState.Dropping when _box.IsBigBuild => "Here it comes...",
             _ => "Big drop  (F5)",
         };
         var buildColor = build == BuildState.Dropping ? Light : Accent;

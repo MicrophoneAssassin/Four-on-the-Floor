@@ -56,7 +56,7 @@ Click Play, and change the patterns while they play:
 - **Squelch pad:** the big square plays the filter. Drag right to open it and up to make it scream; the mouse wheel changes the squelch too. On the dashed line each sound is as it was made. FM bass and Sub bass get grittier instead of whistling.
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
-- **Big drop:** a separate, bigger build-up. Hold it for up to four bars while a snare roll speeds up. Let go for a beat of silence, then the drop: a deep boom, the filter thrown open and, on a bass, a changed line for up to two bars. The longer you hold it, the bigger it is. Or click once to start it and again to drop.
+- **Big drop:** a separate, bigger build-up. Hold it for up to four bars while a snare roll speeds up. Let go to drop on the next beat, with a deep boom, the filter thrown open and, on a bass, a changed line for up to two bars. The longer you hold it, the bigger it is. Or click once to start it and again to drop.
 - **Tape stop:** hold it and everything slows to a stop over one beat, like a record with the power cut. Let go and the beat comes back on the next beat.
 - **Echo out:** hold it and the beat cuts out while its last moments echo away. Let go and it comes back on the next beat.
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.

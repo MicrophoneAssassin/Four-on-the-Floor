@@ -158,8 +158,7 @@ public enum BuildState { Off, Building, Dropping }
 /// <summary>
 /// The build-up and its drop: over two bars a high-pass filter sweeps up, taking the bass away, while hiss rises.
 /// The drop takes all of it off at once with a crash. The groovebox decides when, so it lands on the beat.
-/// A big one is the same idea over four bars, with a snare roll, a beat of silence before the drop, and a drop that's
-/// bigger the longer it built.
+/// A big one is the same idea over four bars, with a snare roll and a drop that's bigger the longer it built.
 /// </summary>
 internal sealed class BuildUp(int sampleRate)
 {
@@ -182,18 +181,14 @@ internal sealed class BuildUp(int sampleRate)
     private float _crashTime = CrashLength;
     private float _crashLoudness = 0.25f;
     private volatile bool _big;
-    private volatile bool _pausing;
 
     public BuildState State => _state;
 
     /// <summary>Whether the build going on now is a big one.</summary>
     public bool IsBig => _big;
 
-    /// <summary>Whether it's in the beat of silence before a big drop.</summary>
-    public bool Pausing => _pausing;
-
     /// <summary>How many snare hits the roll has in each beat now: 0 when there's no roll.</summary>
-    public int RollsPerBeat => !_big || _state == BuildState.Off || _pausing ? 0 : _beatsBuilt < 4 ? 1 : _beatsBuilt < 8 ? 2 : _beatsBuilt < 12 ? 4 : 8;
+    public int RollsPerBeat => !_big || _state == BuildState.Off ? 0 : _beatsBuilt < 4 ? 1 : _beatsBuilt < 8 ? 2 : _beatsBuilt < 12 ? 4 : 8;
 
     public float Level => Volatile.Read(ref _level);
 
@@ -220,8 +215,6 @@ internal sealed class BuildUp(int sampleRate)
         if (_state == BuildState.Building && _beatsBuilt >= 1) _state = BuildState.Dropping;
     }
 
-    public void Pause() => _pausing = true;
-
     /// <summary>Returns how big the drop is: 0 for the usual one, or up to 1 for a big one, by how long it built.</summary>
     public float Drop()
     {
@@ -234,7 +227,7 @@ internal sealed class BuildUp(int sampleRate)
     /// <summary>Ends it without a drop.</summary>
     public void Cancel()
     {
-        _held = _big = _pausing = false;
+        _held = _big = false;
         _state = BuildState.Off;
         Volatile.Write(ref _level, 0);
     }

@@ -74,7 +74,6 @@ public sealed class Groovebox
     private readonly BuildUp _build;
     private readonly Clap _roll;
     private readonly Boom _boom;
-    private readonly Fade _silence;
     private readonly Glide _squelching;
     private readonly Stutter _stutter;
     private readonly Holding[] _effects = [.. Effects.All.Select(_ => new Holding())];
@@ -134,7 +133,6 @@ public sealed class Groovebox
         _build = new(sampleRate);
         _roll = new(sampleRate);
         _boom = new(sampleRate);
-        _silence = new(sampleRate, 0.004f);
         _squelching = new(sampleRate, 0.015f);
         _stutter = new(sampleRate, SlowestBpm);
         _tapeStop = new(sampleRate, SlowestBpm);
@@ -268,8 +266,8 @@ public sealed class Groovebox
     public void HoldBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.Build, (int)hand, down ? 1 : 0));
 
     /// <summary>
-    /// The same for a big one. It builds over four bars with a snare roll that speeds up. Letting go gives a beat of
-    /// silence from the next beat, then the drop: a boom, the filter thrown open, and the bass line changed for up to
+    /// The same for a big one. It builds over four bars with a snare roll that speeds up. Letting go drops
+    /// on the beat as usual, with a boom, the filter thrown open, and the bass line changed for up to
     /// two bars, all bigger the longer it was held. Only one build-up goes on at a time, so pressing either drops it.
     /// </summary>
     public void HoldBigBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.BigBuild, (int)hand, down ? 1 : 0));
@@ -294,9 +292,6 @@ public sealed class Groovebox
 
     /// <summary>Whether the build-up going on is a big one.</summary>
     public bool IsBigBuild => _build.IsBig;
-
-    /// <summary>Whether it's the beat of silence before a big drop.</summary>
-    public bool IsSilence => _build.Pausing;
 
     /// <summary>How many drops there have been, so a screen can tell when there's a new one.</summary>
     public int Drops => Volatile.Read(ref _drops);
@@ -405,7 +400,6 @@ public sealed class Groovebox
             // Rounds off peaks instead of clipping them.
             sound = _stutter.Next(MathF.Tanh(sound), _stutterHands != 0);
             sound = _tapeStop.Next(sound, _effects[(int)Effect.TapeStop].IsOn, beat);
-            sound *= 1 - _silence.Next(_build.Pausing);
 
             var frame = buffer.Slice(i, channels);
             frame.Clear();
@@ -442,9 +436,7 @@ public sealed class Groovebox
                 if (request.Amount > 0) _build.Press((Hand)request.Note, request.Kind == Kind.BigBuild);
                 else _build.Release((Hand)request.Note);
                 // With no beat to wait for, or one only just missed, it drops now.
-                if (_build.State != BuildState.Dropping) break;
-                if (!_looping) Drop();
-                else if (_lateLeft > 0 && !_build.Pausing) DropOrPause();
+                if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
@@ -470,13 +462,6 @@ public sealed class Groovebox
     }
 
     private void StartStutter() => _stutter.Start((int)(_samplesPerMinute / Bpm / 4));
-
-    /// <summary>Drops, or starts the beat of silence that a big drop has first.</summary>
-    private void DropOrPause()
-    {
-        if (_build.IsBig && !_build.Pausing) _build.Pause();
-        else Drop();
-    }
 
     private void Drop()
     {
@@ -521,7 +506,7 @@ public sealed class Groovebox
         if (step % 4 == 0)
         {
             _lateLeft = (int)(_samplesPerMinute / 60 * LateDrop);
-            if (_build.State == BuildState.Dropping) DropOrPause();
+            if (_build.State == BuildState.Dropping) Drop();
             foreach (var effect in _effects) effect.Beat();
         }
         var rolls = _build.RollsPerBeat;

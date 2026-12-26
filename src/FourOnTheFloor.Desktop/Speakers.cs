@@ -95,7 +95,7 @@ public sealed class Speakers : IDisposable
             if (i == 60) box.HoldBuild(Hand.Keys, false); // Over a beat in, so it drops.
             box.Read(buffer, channels);
         }
-        // The usual drop is over by now. This is over a beat too, then the silence and the big drop.
+        // The usual drop is over by now. This is over a beat too, then the big drop.
         var tape = new JamTape(sampleRate, 1);
         box.HoldBigBuild(Hand.Keys, true);
         for (var i = 0; i < 250; i++)

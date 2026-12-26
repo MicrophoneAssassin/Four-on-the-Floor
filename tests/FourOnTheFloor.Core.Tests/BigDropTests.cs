@@ -35,36 +35,24 @@ public class BigDropTests
     }
 
     [Fact]
-    public void ItGoesSilentForABeatAndThenDrops()
+    public void ItDropsOnTheNextBeatWithNoGap()
     {
         var box = Building(4.5);
         box.HoldBigBuild(Hand.Keys, false);
-        Play(box, Beat * 0.4);
+        Assert.True(Loudness(Play(box, Beat * 0.45)) > 0.01); // Still building up to it.
         Assert.Equal(BuildState.Dropping, box.Build);
-        Assert.False(box.IsSilence);
-        Play(box, Beat * 0.2); // Into the next beat.
-        Assert.True(box.IsSilence);
-        Assert.Equal(0, Loudness(Play(box, Beat * 0.85)));
-        Assert.Equal(0, box.Drops);
         var drop = Play(box, Beat * 0.5);
-        Assert.Equal(1, box.Drops);
-        Assert.Equal(BuildState.Off, box.Build);
-        Assert.False(box.IsSilence);
+        Assert.Equal((BuildState.Off, 1), (box.Build, box.Drops));
         Assert.True(Loudness(drop) > 0.1);
     }
 
     [Fact]
-    public void LettingGoJustAfterABeatIsSilentStraightAway()
+    public void LettingGoJustAfterABeatDropsStraightAway()
     {
         var box = Building(4 + 0.03 / Beat);
         box.HoldBigBuild(Hand.Keys, false);
         Play(box, 0.01);
-        Assert.True(box.IsSilence);
-        box.HoldBigBuild(Hand.Window, true); // Pressing during it changes nothing.
-        Play(box, 0.01);
-        Assert.True(box.IsSilence);
-        Play(box, Beat);
-        Assert.Equal(1, box.Drops);
+        Assert.Equal((BuildState.Off, 1), (box.Build, box.Drops));
     }
 
     [Fact]
@@ -82,7 +70,7 @@ public class BigDropTests
     }
 
     [Fact]
-    public void TheUsualDropHasNoSilenceOrSize()
+    public void TheUsualDropHasNoSize()
     {
         var box = new Groovebox(Rate);
         box.ToggleLoop();
@@ -91,7 +79,7 @@ public class BigDropTests
         Assert.False(box.IsBigBuild);
         box.HoldBuild(Hand.Keys, false);
         Play(box, Beat * 0.6);
-        Assert.Equal((1, 0f, false), (box.Drops, box.DropSize, box.IsSilence));
+        Assert.Equal((1, 0f), (box.Drops, box.DropSize));
     }
 
     [Fact]
@@ -139,11 +127,11 @@ public class BigDropTests
     {
         var box = Building(4.5);
         box.HoldBigBuild(Hand.Keys, false);
-        Play(box, Beat);
-        Assert.True(box.IsSilence);
+        Play(box, Beat * 0.3);
+        Assert.Equal(BuildState.Dropping, box.Build);
         box.ToggleLoop();
         Play(box, 0.01);
-        Assert.Equal((BuildState.Off, false, 0), (box.Build, box.IsSilence, box.Drops));
+        Assert.Equal((BuildState.Off, 0), (box.Build, box.Drops));
     }
 
     [Fact]
