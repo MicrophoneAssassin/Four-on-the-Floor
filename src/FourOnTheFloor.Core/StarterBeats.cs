@@ -317,7 +317,7 @@ public static partial class StarterBeats
              bpm: 129, swing: 50, filter: 60, pump: 50, echo: 0, reverb: 10),
     ];
 
-    // Funky breakbeats at the speed of house, with a riff or an acid line over them. Written in the order they're shown.
+    // Funky breakbeats at the speed of house, with a surf guitar riff over them. Written in the order they're shown.
     private static readonly Beat[] BigBeats =
     [
         // Block party
@@ -327,7 +327,7 @@ public static partial class StarterBeats
              "..............x.",
              "0! . . 0 . 3~ 0 . . 0 . -2~ 0 . 3!~ 5",
              bpm: 112, swing: 56, filter: 40, pump: 15, echo: 0, reverb: 10),
-        // Acid on a break
+        // Runaway: busy, over a break
         Line("x..x..x...x.....",
              "....x..x....x..x",
              "xxxxxxxxxxxxxxxx",
@@ -355,7 +355,7 @@ public static partial class StarterBeats
              "......x.........",
              "0 . 0 0 . 0 0 . 0 . 0 0 . 0 12! .",
              bpm: 124, swing: 52, filter: 30, pump: 45, echo: 0, reverb: 15),
-        // Dark acid
+        // Dark, with a flat second
         Line("x.x...x...x.....",
              "....x....x..x..x",
              "x.x.x.x.x.x.x.x.",
@@ -392,11 +392,9 @@ public static partial class StarterBeats
         [(Genre.Tech, 4)] = [(Track.ClosedHat, Sound.MetalHat)],
         [(Genre.Tech, 5)] = [(Track.Chord, Sound.SubBass), (Track.Clap, Sound.Rim)],
         [(Genre.Tech, 6)] = [(Track.Chord, Sound.FmBass)],
-        [(Genre.BigBeat, 1)] = [(Track.Chord, Sound.Acid)],
         [(Genre.BigBeat, 2)] = [(Track.ClosedHat, Sound.Shaker)],
         [(Genre.BigBeat, 4)] = [(Track.ClosedHat, Sound.Tambourine)],
-        [(Genre.BigBeat, 5)] = [(Track.Chord, Sound.SquareAcid)],
-        [(Genre.BigBeat, 7)] = [(Track.Chord, Sound.Acid), (Track.OpenHat, Sound.Ride)],
+        [(Genre.BigBeat, 7)] = [(Track.OpenHat, Sound.Ride)],
         [(Genre.Tech, 7)] = [(Track.Kick, Sound.HardKick), (Track.OpenHat, Sound.Ride)],
     };
 

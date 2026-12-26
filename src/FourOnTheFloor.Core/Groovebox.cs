@@ -73,6 +73,7 @@ public sealed class Groovebox
     private readonly FilterLoop _filterLoop;
     private readonly ReeseBass _reese;
     private readonly TwangBass _twang;
+    private readonly SurfGuitar _guitar;
     private readonly DiscoLoop _disco;
     private readonly TalkBox _talk;
     private readonly LowPass _chordFilter;
@@ -137,6 +138,7 @@ public sealed class Groovebox
         _filterLoop = new(sampleRate);
         _reese = new(sampleRate);
         _twang = new(sampleRate);
+        _guitar = new(sampleRate);
         _disco = new(sampleRate);
         _talk = new(sampleRate);
         _chordFilter = new(sampleRate, 2.5f);
@@ -397,6 +399,7 @@ public sealed class Groovebox
         if (lead == Sound.FilterLoop) _filterLoop.Open = open;
         if (lead == Sound.ReeseBass) _reese.Open = open;
         if (lead == Sound.TwangBass) _twang.Open = open;
+        if (lead == Sound.SurfGuitar) _guitar.Open = open;
         if (lead == Sound.DiscoLoop) _disco.Open = open;
         if (lead == Sound.TalkBox) _talk.Open = open;
 
@@ -430,7 +433,7 @@ public sealed class Groovebox
             foreach (var rave in _raves) chords += 0.5f * rave.Next();
             chords = _chordFilter.Next(chords, squelch) + _acid.Next(squelch) + _loop.Next(squelch) + _bass.Next(squelch) + _fm.Next(squelch)
                 + _organBass.Next(squelch) + _disco.Next(squelch) + _talk.Next(squelch) + _darkOrgan.Next(squelch) + _fuzz.Next(squelch)
-                + _warp.Next(squelch) + _filterLoop.Next(squelch) + _reese.Next(squelch) + _twang.Next(squelch);
+                + _warp.Next(squelch) + _filterLoop.Next(squelch) + _reese.Next(squelch) + _twang.Next(squelch) + _guitar.Next(squelch);
             var echo = _echoing.Next(chords, Echo / 100f, Bpm);
             var riser = _build.Riser(Bpm);
             var reverb = _reverbing.Next(chords + echo + 0.5f * clap + riser, MathF.Max(Reverb / 100f, 0.9f * _build.Level));
@@ -659,6 +662,7 @@ public sealed class Groovebox
             case Sound.FilterLoop: _filterLoop.Hit(note, accented, (int)samples); break;
             case Sound.ReeseBass: _reese.Hit(note, accented, (int)samples); break;
             case Sound.TwangBass: _twang.Hit(note, accented, (int)samples); break;
+            case Sound.SurfGuitar: _guitar.Hit(note, accented, (int)samples); break;
             case Sound.LoopedChord or Sound.DiscoLoop or Sound.TalkBox:
                 if (lead == Sound.LoopedChord) _loop.Hit(note, velocity, (int)samples);
                 else if (lead == Sound.DiscoLoop) _disco.Hit(note, velocity, (int)samples);

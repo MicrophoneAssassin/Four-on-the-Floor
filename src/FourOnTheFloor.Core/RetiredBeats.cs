@@ -642,5 +642,15 @@ public static partial class StarterBeats
         return true;
     }
 
+    /// <summary>Three big beat patterns had an acid line at first, which was too much like acid house. They get the genre's own lead.</summary>
+    internal static void DropAcid(int slot, Pattern pattern)
+    {
+        if (PatternBook.GenreOf(slot) != Genre.BigBeat || pattern.Genre != Genre.BigBeat) return;
+        var old = (slot % PatternBook.Slots) switch { 1 or 7 => Sound.Acid, 5 => Sound.SquareAcid, _ => Sound.Own };
+        if (old == Sound.Own) return;
+        if (pattern.ChosenSound(Track.Chord) == old) pattern.Choose(Track.Chord, Sound.Own);
+        if (pattern.Original?.ChosenSound(Track.Chord) == old) pattern.Original.Choose(Track.Chord, Sound.Own);
+    }
+
     private static bool SameSounds(Pattern a, Pattern b) => Enum.GetValues<Track>().All(track => a.ChosenSound(track) == b.ChosenSound(track));
 }

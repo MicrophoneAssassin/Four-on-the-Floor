@@ -27,7 +27,7 @@ public sealed class PatternBook
     // Edition is missing from before 90s and French house got their own sounds, 2 from when French house was a disco record,
     // 3 from when patterns started with one bar, 4 from when the beats were in the order they're written, 5 from when
     // 90s and French house were about chords, 6 from when they were an organ bass and a fuzzed riff, and
-    // 7 from when 90s house was a warping bass instead of jungle.
+    // 7 from when 90s house was a warping bass instead of jungle, and 8 from when some big beat patterns had an acid line.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
         SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, SavedPattern[]? BigBeat = null, int? Edition = null);
@@ -95,6 +95,8 @@ public sealed class PatternBook
                 }
                 if (saved.Edition is null or < 4) GiveSecondBars(patterns);
                 if (saved.Edition is null or < 5) patterns = MixUp(patterns);
+                if (saved.Edition == 8)
+                    for (var slot = 0; slot < Count; slot++) StarterBeats.DropAcid(slot, patterns[slot]);
                 // A genre newer than the file starts as it would in a new book.
                 for (var slot = Slots; slot < Count; slot++)
                     if (lists[slot / Slots] is null) patterns[slot] = Default(slot);
@@ -160,7 +162,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), BigBeat: Of(Genre.BigBeat), Edition: 8), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), BigBeat: Of(Genre.BigBeat), Edition: 9), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

@@ -104,6 +104,7 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.WarpBass)]
     [InlineData(Sound.ReeseBass)]
     [InlineData(Sound.TwangBass)]
+    [InlineData(Sound.SurfGuitar)]
     [InlineData(Sound.FilterLoop)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
@@ -368,6 +369,52 @@ public sealed class SoundTests : IDisposable
             pattern.Choose(Track.Clap, sound);
             return Loop(pattern, 1.5).Max(Math.Abs);
         }
+    }
+
+    [Fact]
+    public void TheSurfGuitarIsInTune()
+    {
+        // By itself, because the bass note under it blurs a reading this fine.
+        foreach (var note in new[] { 36, 45, 57 })
+        {
+            var guitar = new PluckedString(Rate);
+            guitar.Pluck(1);
+            var step = 440 * MathF.Pow(2, (note - 69) / 12f) / Rate;
+            var sound = Enumerable.Range(0, Rate).Select(_ => guitar.Next(step)).ToArray()[(Rate / 20)..];
+            var best = Enumerable.Range(-50, 101).MaxBy(hundredth => Strength(sound, note + hundredth / 100.0));
+            Assert.InRange(best, -8, 8);
+        }
+
+        static double Strength(float[] sound, double note)
+        {
+            var angle = Math.Tau * 440 * Math.Pow(2, (note - 69) / 12) / Rate;
+            var (re, im) = (0.0, 0.0);
+            for (var i = 0; i < sound.Length; i++)
+            {
+                var window = Math.Sin(Math.PI * i / sound.Length);
+                (re, im) = (re + window * sound[i] * Math.Cos(angle * i), im + window * sound[i] * Math.Sin(angle * i));
+            }
+            return re * re + im * im;
+        }
+    }
+
+    [Fact]
+    public void BigBeatPatternsLoseTheirFirstAcidLinesAndKeepTheirSteps()
+    {
+        PatternBook.Open(FilePath, out _).Save();
+        var file = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        file["Edition"] = 8;
+        file["BigBeat"]![1]!["Sounds"]!["Chord"] = "Acid";
+        file["BigBeat"]![1]!["Bpm"] = 111;
+        file["BigBeat"]![1]!["Steps"]!["Kick"]![1] = 1;
+        file["BigBeat"]![2]!["Sounds"]!["Chord"] = "Acid"; // Someone's own choice.
+        File.WriteAllText(FilePath, file.ToJsonString());
+        var book = PatternBook.Open(FilePath, out var problem);
+        Assert.Null(problem);
+        const int first = (int)Genre.BigBeat * PatternBook.Slots;
+        Assert.Equal((Sound.SurfGuitar, 111, Pattern.On), (book[first + 1].SoundOf(Track.Chord), book[first + 1].Bpm, book[first + 1][Track.Kick, 1]));
+        Assert.Equal(Sound.Acid, book[first + 2].SoundOf(Track.Chord));
+        Assert.Equal(Sound.Acid, book[16].SoundOf(Track.Chord));
     }
 
     [Fact]
