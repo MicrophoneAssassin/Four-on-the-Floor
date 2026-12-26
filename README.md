@@ -166,7 +166,7 @@ Only the computer? Share it: one on the mouse for the grid and knobs, one on the
 - `src/FourOnTheFloor.Desktop`: connects it to Windows sound and MIDI, saves the patterns, and serves the web page for other players. Both apps use it.
 - `src/FourOnTheFloor.App`: the window.
 - `src/FourOnTheFloor.QuickTest`: the terminal version.
-- `tests`: run them with `dotnet test`. The `Locked` folder holds the Acid, Tech, Jungle and French patterns as they come, and how they sound. A test fails if any of them changes.
+- `tests`: run them with `dotnet test`. The `Locked` folder holds the patterns of all five genres as they come, and how they sound. A test fails if any of them changes.
 
 ## First milestone
 Plug in the MPK Mini Mk2, launch the app, switch a kick, clap and hat groove on and off with Pads 1-4, play house chord stabs on the keys, and sweep a low-pass filter with Knob 1.
