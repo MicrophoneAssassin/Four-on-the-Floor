@@ -24,6 +24,9 @@ public sealed class Groovebox
 
     public const int DefaultPump = 50;
 
+    /// <summary>The <see cref="LastChord"/> before any is played: the A below middle C.</summary>
+    public const int FirstChord = 57;
+
     public const int DefaultSquelch = 50;
 
     /// <summary>How many <see cref="Hand"/>s can be told apart.</summary>
@@ -44,7 +47,7 @@ public sealed class Groovebox
     /// <summary>The ways a big drop can change the bass line for a while.</summary>
     private enum Twist { OctaveJumps, Threes, Rolling }
 
-    private enum Kind { Kick, Loop, Chord, Build, BigBuild, Stutter, Effect }
+    private enum Kind { Kick, Loop, Chord, Build, BigBuild, Stutter, Effect, Reset }
 
     private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default);
 
@@ -95,7 +98,7 @@ public sealed class Groovebox
     private int _lateLeft; // Samples left in which a drop still counts as on the last beat.
     private Pattern _pattern;
     private Chain? _chain;
-    private int _lastChord = 57;
+    private int _lastChord = FirstChord;
     private double _untilRoll; // Samples until the snare that falls between two steps, if there is one.
     private Twist _twist;
     private int _twistLeft; // Steps left of it.
@@ -289,6 +292,16 @@ public sealed class Groovebox
     /// </summary>
     public void HoldEffect(Effect effect, Hand hand, bool down) => _requests.Enqueue(new(Kind.Effect, (int)hand, down ? 1 : 0, effect));
 
+    /// <summary>
+    /// Ends any build-up, without a drop, and every effect, even ones still held, and forgets the <see cref="LastChord"/>. The loop
+    /// carries on, and the <see cref="Pattern"/> stays as it is.
+    /// </summary>
+    public void Reset()
+    {
+        Volatile.Write(ref _lastChord, FirstChord);
+        _requests.Enqueue(new(Kind.Reset, 0, 0));
+    }
+
     /// <summary>Whether an effect can be heard, which can be until the beat after it's let go.</summary>
     public bool IsOn(Effect effect) => (Volatile.Read(ref _effectsOn) & 1 << (int)effect) != 0;
 
@@ -445,6 +458,12 @@ public sealed class Groovebox
                 else _build.Release((Hand)request.Note);
                 // With no beat to wait for, or one only just missed, it drops now.
                 if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
+                break;
+            case Kind.Reset:
+                BringTheBeatBack();
+                foreach (var held in _effects) held.End();
+                _build.Cancel();
+                (_untilRoll, _twistLeft, _twistNote, _burst) = (0, 0, 0, 0);
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);

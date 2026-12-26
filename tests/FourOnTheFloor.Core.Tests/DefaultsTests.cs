@@ -79,6 +79,41 @@ public sealed class DefaultsTests : IDisposable
     }
 
     [Fact]
+    public void APhoneCanSetOneToDefaultAndGoBackToItsSteps()
+    {
+        var before = Saved();
+        Mess(_book[17]);
+        var messy = _book[17].Copy();
+        var remote = new Remote(_box, _deck);
+        Assert.True(remote.Handle("default 17"));
+        Assert.Equal(before, Saved());
+        Assert.True(remote.Handle("back 17"));
+        for (var step = 0; step < Pattern.MostSteps; step++) Assert.Equal(messy[Track.Chord, step], _book[17][Track.Chord, step]);
+        _deck.PlayChain([17, 18]);
+        Assert.False(remote.Handle("default 17"));
+    }
+
+    [Fact]
+    public void EverythingAlsoEndsABuildUpAndEffectsAndForgetsTheChordButKeepsPlaying()
+    {
+        var buffer = new float[4800];
+        _box.ToggleLoop();
+        _box.PlayChord(64, 1);
+        _box.HoldBuild(Hand.Window, true);
+        _box.HoldBuild(Hand.Window, false); // A tap, which leaves it building.
+        foreach (var effect in Effects.All) _box.HoldEffect(effect, Hand.Window, true);
+        _box.Read(buffer, 1);
+        Assert.Equal(BuildState.Building, _box.Build);
+        Assert.Contains(Effects.All, _box.IsOn);
+
+        _deck.SetAllToDefault();
+        _box.Read(buffer, 1);
+        Assert.Equal((BuildState.Off, 0, Groovebox.FirstChord), (_box.Build, _box.Drops, _box.LastChord));
+        Assert.DoesNotContain(Effects.All, _box.IsOn);
+        Assert.True(_box.PlayingStep >= 0);
+    }
+
+    [Fact]
     public void BackUpsHoldTheLatestChangesAndNeverReplaceEachOther()
     {
         _book[16].Bpm = 111;

@@ -241,23 +241,24 @@ public partial class MainWindow : Window
 
     private void AddKnobs()
     {
-        AddKnob("Filter", 0, 100, 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -. It leaves the drums alone");
-        AddKnob("Pump", 0, 100, Groovebox.DefaultPump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "F3 and F4");
-        AddKnob("Echo", 0, 100, 0, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "F1 and F2");
-        AddKnob("Reverb", 0, 100, 0, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
-        AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, Groovebox.Straight, 1, () => _box.Swing, value => _box.Swing = Whole(value), _ => Percent(_box.SwingPercent), "{ and }");
-        AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, Groovebox.DefaultBpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
+        AddKnob("Filter", 0, 100, pattern => pattern.FilterOpen * 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -. It leaves the drums alone");
+        AddKnob("Pump", 0, 100, pattern => pattern.Pump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "F3 and F4");
+        AddKnob("Echo", 0, 100, pattern => pattern.Echo, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "F1 and F2");
+        AddKnob("Reverb", 0, 100, pattern => pattern.Reverb, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
+        AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, pattern => pattern.Swing, 1, () => _box.Swing, value => _box.Swing = Whole(value), _ => Percent(_box.SwingPercent), "{ and }");
+        AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, pattern => pattern.Bpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
 
         static string Percent(double value) => $"{value:0}%";
         static int Whole(double value) => (int)Math.Round(value);
     }
 
-    private void AddKnob(string name, double least, double most, double start, double notch,
+    /// <param name="start">Reads the setting from the default pattern, for a double-click.</param>
+    private void AddKnob(string name, double least, double most, Func<Pattern, double> start, double notch,
         Func<double> read, Action<double> write, Func<double, string> show, string keys)
     {
-        var knob = new Knob(name, least, most, start, notch, read, write, show)
+        var knob = new Knob(name, least, most, () => start(PatternBook.Default(_session.Slot)), notch, read, write, show)
         {
-            ToolTip = $"Drag up or down, or use the wheel. Double-click resets it. Keys: {keys}",
+            ToolTip = $"Drag up or down, or use the wheel. Double-click for this pattern's default. Keys: {keys}",
         };
         _knobs.Add(knob);
         Knobs.Children.Add(knob);
@@ -353,8 +354,6 @@ public partial class MainWindow : Window
             ((TextBlock)_bars[i].Content).Text = $"{(playing >= 0 && playing / Pattern.Steps == i ? "▶ " : "")}Bar {i + 1}";
             _bars[i].Visibility = bars > 1 ? Visibility.Visible : Visibility.Hidden;
         }
-        OriginalButton.IsEnabled = pattern.Original is not null && chain.Count == 0;
-        OriginalButton.Opacity = OriginalButton.IsEnabled ? 1 : 0.35;
 
         for (var row = 0; row < Rows.Length; row++)
         {
@@ -516,8 +515,6 @@ public partial class MainWindow : Window
 
     private void WholeNewClicked(object sender, RoutedEventArgs e) => _session.SurpriseWhole();
 
-    private void OriginalClicked(object sender, RoutedEventArgs e) => _session.BringBackOriginal();
-
     private void DefaultsClicked(object sender, RoutedEventArgs e) => ChooseDefaults();
 
     private void ChooseDefaults() => DefaultsMenu().IsOpen = true;
@@ -526,7 +523,12 @@ public partial class MainWindow : Window
     {
         var menu = new ContextMenu { PlacementTarget = DefaultsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FontSize = 15 };
         Add($"This pattern ({_session.Genre.Name()} {PatternBook.NumberOf(_session.Slot)})", _session.SetToDefault);
-        Add("Everything: all patterns, sounds and knobs", _session.SetAllToDefault);
+        Add("Everything: all patterns, sounds and knobs", () =>
+        {
+            _picking = null;
+            (_row, _step) = (0, 0);
+            _session.SetAllToDefault();
+        });
         if (_session.CanUndoDefaults)
         {
             menu.Items.Add(new Separator());
@@ -608,7 +610,6 @@ public partial class MainWindow : Window
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
             Key.F6 => _session.SaveJam,
             Key.F7 => _session.ToggleBars,
-            Key.F8 => _session.BringBackOriginal,
             Key.F9 => ChooseDefaults,
             Key.Enter => ToggleStep,
             Key.W => ChangeFeel,

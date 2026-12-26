@@ -116,8 +116,8 @@ async Task<int> Play()
                 case ConsoleKey.F7:
                     session.ToggleBars();
                     break;
-                case ConsoleKey.F8:
-                    session.BringBackOriginal();
+                case ConsoleKey.F9:
+                    session.SetToDefault();
                     break;
                 case ConsoleKey.F3:
                     box.Pump -= 5;

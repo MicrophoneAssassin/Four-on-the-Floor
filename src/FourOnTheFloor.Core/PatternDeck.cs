@@ -85,9 +85,6 @@ public sealed class PatternDeck
         return true;
     }
 
-    /// <summary>Returns a pattern to its <see cref="Pattern.Original"/>, unless it has none or a chain is playing.</summary>
-    public bool BringBackOriginal(int slot) => !_box.IsChained && SurpriseHistory.For(this).BringBackOriginal(_book[slot]);
-
     /// <summary>Makes a pattern the ready-made one again, with its steps, sounds, knobs and mutes, unless a chain is playing.</summary>
     public bool SetToDefault(int slot)
     {
@@ -96,10 +93,11 @@ public sealed class PatternDeck
         return true;
     }
 
-    /// <summary>Makes every pattern of every genre that's shown the ready-made one again, and ends any chain.</summary>
+    /// <summary>Makes every pattern of every genre that's shown the ready-made one again, ends any chain or build-up, and forgets the last chord played.</summary>
     public void SetAllToDefault()
     {
         _box.EndChain();
+        _box.Reset();
         SetToDefault([.. Genres.Shown.SelectMany(genre => Enumerable.Range((int)genre * PatternBook.Slots, PatternBook.Slots))]);
     }
 
@@ -109,7 +107,7 @@ public sealed class PatternDeck
         foreach (var slot in slots)
         {
             var fresh = PatternBook.Default(slot);
-            _book[slot].Become(fresh);
+            SurpriseHistory.For(this).Replace(_book[slot], fresh);
             _book[slot].Original = fresh.Original;
         }
     }

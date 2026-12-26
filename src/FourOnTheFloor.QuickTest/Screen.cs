@@ -22,7 +22,7 @@ internal sealed class Screen : IDisposable
         T       stutter        Y          build up, then drop
         U       tape stop      I          echo out
         O       jet sweep      P          crush
-        F7      1 or 2 bars    F8         original pattern
+        F7      1 or 2 bars    F9         default pattern
         9 and 0 change a row's sound
         /       change genre   W          accent (!) or slide (~) a bass note
         """;

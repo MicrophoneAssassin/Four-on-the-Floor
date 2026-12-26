@@ -6,10 +6,11 @@ using System.Windows.Media;
 namespace FourOnTheFloor.App;
 
 /// <summary>
-/// A knob for one setting. Drag up or down, or use the mouse wheel. Double-click puts it back to the start.
+/// A knob for one setting. Drag up or down, or use the mouse wheel. Double-click puts it back to its default.
 /// </summary>
+/// <param name="start">Gets the default, which depends on the pattern.</param>
 /// <param name="read">Gets the setting, which can also be changed by MIDI or a key.</param>
-internal sealed class Knob(string name, double least, double most, double start, double notch,
+internal sealed class Knob(string name, double least, double most, Func<double> start, double notch,
     Func<double> read, Action<double> write, Func<double, string> show) : FrameworkElement
 {
     private const double FullDrag = 180; // How far to drag for the whole range.
@@ -54,7 +55,7 @@ internal sealed class Knob(string name, double least, double most, double start,
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2) Set(start);
+        if (e.ClickCount == 2) Set(start());
         (_dragFrom, _dragValue) = (e.GetPosition(this).Y, read());
         CaptureMouse();
         e.Handled = true;

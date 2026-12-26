@@ -304,19 +304,16 @@ public sealed class SurpriseHistory
     }
 
     /// <summary>
-    /// Returns the pattern to its <see cref="Pattern.Original"/>, with its sounds and settings. <see cref="Back"/> then
-    /// returns the steps it had. Returns false if there isn't one.
+    /// Changes the pattern to match another, with its sounds and settings. <see cref="Back"/> then returns the steps it had.
     /// </summary>
-    public bool BringBackOriginal(Pattern pattern)
+    public void Replace(Pattern pattern, Pattern with)
     {
         lock (_turn)
         {
-            if (pattern.Original is not { } original) return false;
             var line = LineOf(pattern);
             Keep(line, pattern);
-            if (!SameSteps(pattern, original)) Add(line, original.Copy());
-            pattern.Become(original);
-            return true;
+            if (!SameSteps(pattern, with)) Add(line, with.Copy());
+            pattern.Become(with);
         }
     }
 

@@ -130,7 +130,7 @@ public sealed class PatternBook
     }
 
     /// <summary>A fresh copy of what a slot holds in a new book.</summary>
-    internal static Pattern Default(int slot)
+    public static Pattern Default(int slot)
     {
         var beat = StarterBeats.Written(slot);
         var pattern = StarterBeats.For(beat);

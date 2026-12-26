@@ -243,14 +243,6 @@ public sealed class Session
             : "Two bars: the first is as it was. For a different second bar, use Surprise me (E in the window).");
     }
 
-    /// <summary>Returns the pattern to how it was before its first surprise or second bar.</summary>
-    public void BringBackOriginal()
-    {
-        var slot = Slot;
-        if (_deck.BringBackOriginal(slot)) Say($"Pattern {PatternBook.NumberOf(slot)} is its original again.");
-        else Say(Chain.Count > 0 ? NotWhileChained("Original") : "This pattern has no saved original: it hasn't been surprised or had two bars.");
-    }
-
     /// <summary>Makes the pattern that's playing the ready-made one again.</summary>
     public void SetToDefault()
     {

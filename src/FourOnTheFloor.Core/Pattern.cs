@@ -78,7 +78,7 @@ public sealed class Pattern
 
     /// <summary>
     /// How it was before its first surprise or second bar, or null if it hasn't had either. It's saved with the pattern
-    /// and never replaced. A copy doesn't take it along.
+    /// and never replaced. A copy doesn't take it along. Players can't bring it back: they have Defaults instead.
     /// </summary>
     public Pattern? Original
     {

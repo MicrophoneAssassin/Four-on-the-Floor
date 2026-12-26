@@ -238,30 +238,6 @@ public sealed class TwoBarTests : IDisposable
     }
 
     [Fact]
-    public void TheOriginalIsSavedAndComesBackAfterARestart()
-    {
-        var original = StarterBeats.For(StarterBeats.Written(16));
-        Assert.True(_remote.Handle("surprise 16"));
-        _book[16].Choose(Track.Kick, Sound.Own);
-        _book[16].Bpm = 101;
-        var changed = _book[16].Copy();
-        _book.Save();
-
-        var book = Open();
-        var remote = new Remote(_box, new(_box, book));
-        Assert.True(book[16].Matches(changed));
-        Assert.Equal(2, book[16].Bars);
-        Assert.True(remote.Handle("original 16"));
-        Assert.True(book[16].Matches(original));
-        Assert.Equal((original.Bpm, original.SoundOf(Track.Kick)), (book[16].Bpm, book[16].SoundOf(Track.Kick)));
-        Assert.True(remote.Handle("back 16"));
-        Assert.True(book[16].Matches(changed));
-        // Still there for next time.
-        Assert.True(remote.Handle("original 16"));
-        Assert.True(book[16].Matches(original));
-    }
-
-    [Fact]
     public void ThePageCanEditTheSecondBarOnlyWhenThereIsOne()
     {
         var slot = _deck.Slot;
@@ -275,16 +251,6 @@ public sealed class TwoBarTests : IDisposable
         Assert.False(_remote.Handle($"step {slot} 1 32"));
         var state = JsonDocument.Parse(_remote.Describe()).RootElement;
         Assert.Equal(2, state.GetProperty("bars").GetInt32());
-        Assert.True(state.GetProperty("original").GetBoolean());
         Assert.All(state.GetProperty("steps").EnumerateArray(), row => Assert.Equal(32, row.GetArrayLength()));
-    }
-
-    [Fact]
-    public void AChainTurnsOriginalOff()
-    {
-        _deck[16].ChangeBars(2);
-        _deck.PlayChain([16, 17]);
-        Assert.False(_deck.BringBackOriginal(16));
-        Assert.Equal(2, _deck[16].Bars);
     }
 }

@@ -61,7 +61,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("effect", [>= 0 and var effect, (0 or 1) and var down]) when effect < Effects.All.Length: Hold(FirstEffect + effect, down == 1); break;
             case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord); break;
             case ("new", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord, wholeNew: true); break;
-            case ("original", [var slot]) when IsSlot(slot): return deck.BringBackOriginal(slot);
+            case ("default", [var slot]) when IsSlot(slot): return deck.SetToDefault(slot);
             case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(deck[slot]);
             case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(deck[slot]);
             case ("tempo", [var slot, var bpm]) when IsSlotOrChain(slot): return Change(slot, Setting.Bpm, pattern => pattern.Bpm = bpm);
@@ -153,7 +153,6 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             copied = Volatile.Read(ref _copied) is not null,
             playing = box.PlayingStep,
             chord = box.LastChord,
-            original = pattern.Original is not null,
             back = ways.Back,
             forward = ways.Forward,
             tempo = box.Bpm,
