@@ -20,7 +20,7 @@ Needs Windows 11 and a .NET SDK that can build for .NET 10. In the project folde
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-The buttons at the top switch genre. Each has its own 8 patterns, two bars long and ready to go with their own tempo and knob settings:
+The buttons at the top switch genre. Each has its own 8 patterns, mellow and squelchy ones taking turns, two bars long and ready to go with their own tempo and knob settings:
 
 - **Acid house:** a squelchy bass line in the style of a TB-303, from 118 to 130 BPM. The app always opens here.
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.

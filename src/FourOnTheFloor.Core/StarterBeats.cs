@@ -367,7 +367,21 @@ public static partial class StarterBeats
             [(0, 62), (6, 65), (9, 64), (12, 60)]),
     ];
 
-    /// <summary>A fresh copy of the beat for a slot, counting from 0 through every genre.</summary>
+    // Which beat each slot holds, numbered from 1 as they're written above. Mellow and squelchy ones take turns, starting
+    // with a mellow one, going by how loud the whistle of the filter came out when each was measured.
+    private static readonly Dictionary<Genre, int[]> Order = new()
+    {
+        [Genre.Acid] = [4, 1, 2, 3, 8, 7, 5, 6],
+        [Genre.Tech] = [1, 7, 3, 8, 2, 5, 4, 6],
+        [Genre.Nineties] = [1, 5, 8, 7, 6, 4, 2, 3],
+        [Genre.French] = [8, 3, 6, 7, 1, 4, 2, 5],
+    };
+
+    /// <summary>Which beat, as <see cref="For"/> counts them, a slot of the book holds.</summary>
+    internal static int Written(int slot) =>
+        Order.TryGetValue(PatternBook.GenreOf(slot), out var order) ? slot - slot % PatternBook.Slots + order[slot % PatternBook.Slots] - 1 : slot;
+
+    /// <summary>A fresh copy of a beat, counting from 0 through every genre in the order they're written.</summary>
     public static Pattern For(int slot)
     {
         var (genre, at) = (PatternBook.GenreOf(slot), slot % PatternBook.Slots);

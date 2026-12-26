@@ -3,6 +3,12 @@ using FourOnTheFloor.Core;
 
 namespace FourOnTheFloor.Core.Tests;
 
+/// <summary>Finds the slot a beat is in now, from the one it had when each genre was in the order it's written.</summary>
+internal static class Slot
+{
+    public static int Of(int beat) => Enumerable.Range(0, PatternBook.Count).Single(slot => StarterBeats.Written(slot) == beat);
+}
+
 public sealed class TwoBarTests : IDisposable
 {
     private const int Rate = 48000;
@@ -174,8 +180,9 @@ public sealed class TwoBarTests : IDisposable
         {
             Assert.Equal(2, _book[slot].Bars);
             Assert.True(_book[slot].Matches(again[slot]));
-            Assert.Equal(Bar(StarterBeats.For(slot), 0), Bar(_book[slot], 0));
-            Assert.True(_book[slot].Original!.Matches(StarterBeats.For(slot)));
+            var beat = StarterBeats.For(StarterBeats.Written(slot));
+            Assert.Equal(Bar(beat, 0), Bar(_book[slot], 0));
+            Assert.True(_book[slot].Original!.Matches(beat));
         }
     }
 
@@ -191,17 +198,33 @@ public sealed class TwoBarTests : IDisposable
             {"Steps":{"Kick":[{{none}}]},"Muted":[],"Genre":"Acid"}]}
             """);
         var book = Open();
-        Assert.Equal((2, 111, true), (book[16].Bars, book[16].Bpm, book[16].IsMuted(Track.Clap)));
-        Assert.Equal(Bar(book[16].Original!, 0), Bar(book[16], 0));
-        Assert.Equal((1, 111), (book[16].Original!.Bars, book[16].Original!.Bpm));
-        Assert.Equal((1, 1), (book[17].Bars, book[18].Bars));
+        Assert.Equal((2, 111, true), (book[Slot.Of(16)].Bars, book[Slot.Of(16)].Bpm, book[Slot.Of(16)].IsMuted(Track.Clap)));
+        Assert.Equal(Bar(book[Slot.Of(16)].Original!, 0), Bar(book[Slot.Of(16)], 0));
+        Assert.Equal((1, 111), (book[Slot.Of(16)].Original!.Bars, book[Slot.Of(16)].Original!.Bpm));
+        Assert.Equal((1, 1), (book[Slot.Of(17)].Bars, book[Slot.Of(18)].Bars));
 
-        var second = Bar(book[16], 1);
-        book[19].ChangeBars(1);
+        var second = Bar(book[Slot.Of(16)], 1);
+        book[Slot.Of(19)].ChangeBars(1);
         book.Save();
         book = Open();
-        Assert.Equal(second, Bar(book[16], 1));
-        Assert.Equal(1, book[19].Bars);
+        Assert.Equal(second, Bar(book[Slot.Of(16)], 1));
+        Assert.Equal(1, book[Slot.Of(19)].Bars);
+    }
+
+    [Fact]
+    public void SavedPatternsMoveWholeIntoTheNewOrderJustOnce()
+    {
+        static string Saved(int bpm) => $$"""{"Steps":{"Kick":[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]},"Muted":["Clap"],"Genre":"Acid","Squelch":{{bpm - 90}},"Bpm":{{bpm}},"Original":{"Steps":{},"Muted":[],"Bpm":{{bpm + 10}} } }""";
+        File.WriteAllText(Path.Combine(_folder, "patterns.json"),
+            $$"""{"Patterns":[],"HasStarterBeats":true,"Edition":4,"Acid":[{{string.Join(",", Enumerable.Range(101, 8).Select(Saved))}}]}""");
+        for (var time = 0; time < 2; time++)
+        {
+            var book = Open();
+            var acid = Enumerable.Range(16, 8).Select(slot => book[slot]).ToArray();
+            Assert.Equal([104, 101, 102, 103, 108, 107, 105, 106], acid.Select(pattern => pattern.Bpm));
+            Assert.All(acid, pattern => Assert.Equal((pattern.Bpm - 90, pattern.Bpm + 10, true), (pattern.Squelch, pattern.Original!.Bpm, pattern.IsMuted(Track.Clap))));
+            book.Save();
+        }
     }
 
     [Fact]
@@ -217,7 +240,7 @@ public sealed class TwoBarTests : IDisposable
     [Fact]
     public void TheOriginalIsSavedAndComesBackAfterARestart()
     {
-        var original = StarterBeats.For(16);
+        var original = StarterBeats.For(StarterBeats.Written(16));
         Assert.True(_remote.Handle("surprise 16"));
         _book[16].Choose(Track.Kick, Sound.Own);
         _book[16].Bpm = 101;

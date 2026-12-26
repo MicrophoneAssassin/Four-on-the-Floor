@@ -92,7 +92,7 @@ public sealed class GenreTests : IDisposable
         File.WriteAllText(FilePath, """{"Patterns":[{"Steps":{"Clap":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"Muted":[],"Bpm":119}],"HasStarterBeats":true}""");
         var book = Open();
         Assert.Equal((Genre.House, 119, Pattern.On), (book[0].Genre, book[0].Bpm, book[0][Track.Clap, 1]));
-        for (var slot = 8; slot < PatternBook.Count; slot++) Assert.True(book[slot].Original!.Matches(StarterBeats.For(slot)));
+        for (var slot = 8; slot < PatternBook.Count; slot++) Assert.True(book[slot].Original!.Matches(StarterBeats.For(StarterBeats.Written(slot))));
     }
 
     [Fact]

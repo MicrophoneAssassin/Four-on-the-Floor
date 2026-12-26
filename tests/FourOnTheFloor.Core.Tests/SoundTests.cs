@@ -146,9 +146,9 @@ public sealed class SoundTests : IDisposable
     public void OnlyUntouchedBeatsFromOlderFilesGetNewSounds()
     {
         var book = PatternBook.Open(FilePath, out _);
-        book[33][Track.Kick, 1] = Pattern.On;
+        book[Slot.Of(33)][Track.Kick, 1] = Pattern.On;
         book.Save();
-        // As it was saved before there were sounds or second bars.
+        // As it was saved before there were sounds or second bars, in the order of the time.
         var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
         foreach (var list in new[] { "Patterns", "Nineties", "Acid", "French", "Tech" })
             foreach (var pattern in old[list]!.AsArray())
@@ -157,14 +157,17 @@ public sealed class SoundTests : IDisposable
                 foreach (var (_, steps) in pattern!["Steps"]!.AsObject())
                     while (steps!.AsArray().Count > Pattern.Steps) steps.AsArray().RemoveAt(Pattern.Steps);
             }
+        foreach (var (genre, list) in new[] { "Patterns", "Nineties", "Acid", "French", "Tech" }.Index())
+            old[list] = new System.Text.Json.Nodes.JsonArray([.. Enumerable.Range(0, PatternBook.Slots).Select(at => old[list]![Slot.Of(genre * PatternBook.Slots + at) % PatternBook.Slots]!.DeepClone())]);
+        old["Edition"] = 3;
         File.WriteAllText(FilePath, old.ToJsonString());
         var again = PatternBook.Open(FilePath, out _);
-        Assert.Equal(Sound.RollingBass, again[33].SoundOf(Track.Chord));
-        Assert.Equal(Sound.SubBass, again[37].SoundOf(Track.Chord));
+        Assert.Equal(Sound.RollingBass, again[Slot.Of(33)].SoundOf(Track.Chord));
+        Assert.Equal(Sound.SubBass, again[Slot.Of(37)].SoundOf(Track.Chord));
         // Once chosen, the genre's own sounds stay.
-        again[37].Choose(Track.Chord, Sound.Own);
+        again[Slot.Of(37)].Choose(Track.Chord, Sound.Own);
         again.Save();
-        Assert.Equal(Sound.RollingBass, PatternBook.Open(FilePath, out _)[37].SoundOf(Track.Chord));
+        Assert.Equal(Sound.RollingBass, PatternBook.Open(FilePath, out _)[Slot.Of(37)].SoundOf(Track.Chord));
     }
 
     [Fact]
@@ -182,22 +185,22 @@ public sealed class SoundTests : IDisposable
         Write(Old(0, ""));
         var book = PatternBook.Open(FilePath, out var problem);
         Assert.Null(problem);
-        Assert.True(book[first].Original!.Matches(StarterBeats.For(first)));
-        Assert.Equal((StarterBeats.For(first).Bpm, Sound.DiscoLoop), (book[first].Bpm, book[first].SoundOf(Track.Chord)));
+        Assert.True(book[Slot.Of(first)].Original!.Matches(StarterBeats.For(first)));
+        Assert.Equal((StarterBeats.For(first).Bpm, Sound.DiscoLoop), (book[Slot.Of(first)].Bpm, book[Slot.Of(first)].SoundOf(Track.Chord)));
 
         Write(Old(1, ""));
         book = PatternBook.Open(FilePath, out _);
-        Assert.Equal((119, Pattern.On), (book[first].Bpm, book[first][Track.Kick, 1]));
+        Assert.Equal((119, Pattern.On), (book[Slot.Of(first)].Bpm, book[Slot.Of(first)][Track.Kick, 1]));
         Assert.Equal((Sound.LoopedChord, Sound.Kick909, Sound.BigClap),
-            (book[first].SoundOf(Track.Chord), book[first].SoundOf(Track.Kick), book[first].SoundOf(Track.Clap)));
+            (book[Slot.Of(first)].SoundOf(Track.Chord), book[Slot.Of(first)].SoundOf(Track.Kick), book[Slot.Of(first)].SoundOf(Track.Clap)));
         // Only once: after that, going back to the genre's own sound sticks.
-        book[first].Choose(Track.Chord, Sound.Own);
+        book[Slot.Of(first)].Choose(Track.Chord, Sound.Own);
         book.Save();
-        Assert.Equal(Sound.DiscoLoop, PatternBook.Open(FilePath, out _)[first].SoundOf(Track.Chord));
+        Assert.Equal(Sound.DiscoLoop, PatternBook.Open(FilePath, out _)[Slot.Of(first)].SoundOf(Track.Chord));
 
         Write(Old(0, "\"Chord\":\"Piano\""));
         book = PatternBook.Open(FilePath, out _);
-        Assert.Equal((119, Sound.Piano), (book[first].Bpm, book[first].SoundOf(Track.Chord)));
+        Assert.Equal((119, Sound.Piano), (book[Slot.Of(first)].Bpm, book[Slot.Of(first)].SoundOf(Track.Chord)));
     }
 
     [Fact]
@@ -227,7 +230,7 @@ public sealed class SoundTests : IDisposable
             File.WriteAllText(FilePath, file.ToJsonString());
             var book = PatternBook.Open(FilePath, out var problem);
             Assert.Null(problem);
-            return book[third];
+            return book[Slot.Of(third)];
         }
     }
 
