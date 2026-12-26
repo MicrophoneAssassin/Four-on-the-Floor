@@ -102,6 +102,7 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.DarkOrgan)]
     [InlineData(Sound.FuzzBass)]
     [InlineData(Sound.WarpBass)]
+    [InlineData(Sound.ReeseBass)]
     [InlineData(Sound.FilterLoop)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
@@ -280,7 +281,7 @@ public sealed class SoundTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Nineties", Genre.Nineties, "[185,0,0,57,0,0,185,0,0,57,0,60,0,0,55,57]", Sound.DarkOrgan, Sound.Kick909, Sound.WarpBass)]
+    [InlineData("Nineties", Genre.Nineties, "[185,0,0,57,0,0,185,0,0,57,0,60,0,0,55,57]", Sound.DarkOrgan, Sound.Kick909, Sound.ReeseBass)]
     [InlineData("French", Genre.French, "[185,0,57,0,57,0,0,57,185,0,57,0,60,0,313,69]", Sound.FuzzBass, Sound.HardKick, Sound.FilterLoop)]
     public void OrganAndFuzzBeatsAreReplacedUnlessEdited(string list, Genre genre, string notes, Sound lead, Sound kick, Sound now)
     {
@@ -310,6 +311,60 @@ public sealed class SoundTests : IDisposable
             var book = PatternBook.Open(FilePath, out var problem);
             Assert.Null(problem);
             return book[slot];
+        }
+    }
+
+    [Fact]
+    public void WarpBeatsBecomeJungleUnlessEditedAndFrenchOnesStay()
+    {
+        PatternBook.Open(FilePath, out _).Save();
+        var file = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        const int slot = (int)Genre.Nineties * PatternBook.Slots, french = (int)Genre.French * PatternBook.Slots;
+        file["French"]![0]!["Bpm"] = 111;
+
+        var fresh = Read(0);
+        Assert.True(fresh[slot].Matches(PatternBook.Default(slot)));
+        Assert.Equal((PatternBook.Default(slot).Bpm, Sound.ReeseBass), (fresh[slot].Bpm, fresh[slot].SoundOf(Track.Chord)));
+        Assert.True(File.Exists(FilePath + ".before-new-beats"));
+        // An edited one stays, and sounds as it did.
+        var edited = Read(1);
+        Assert.Equal((111, Pattern.On), (edited[slot].Bpm, edited[slot][Track.Kick, 1]));
+        Assert.Equal([Sound.ThumpKick, Sound.Crack, Sound.Shaker, Sound.Open909, Sound.WarpBass], Enum.GetValues<Track>().Select(edited[slot].SoundOf));
+        Assert.All([fresh, edited], book =>
+        {
+            Assert.Equal((111, Sound.FilterLoop), (book[french].Bpm, book[french].SoundOf(Track.Chord)));
+            Assert.True(book[french].Matches(PatternBook.Default(french)));
+        });
+
+        PatternBook Read(int extra)
+        {
+            file["Edition"] = 7;
+            // The first 90s beat, as it was but for its second kick.
+            file["Nineties"]![0] = System.Text.Json.Nodes.JsonNode.Parse($$"""
+                {"Steps":{"Kick":[1,{{extra}},0,0,1,0,0,0,1,0,0,0,1,0,0,0],"Clap":[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+                "ClosedHat":[1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1],"OpenHat":[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+                "Chord":[313,313,57,0,0,57,0,0,316,60,0,57,0,0,311,55]},"Muted":[],"Bpm":111,"Genre":"Nineties","Sounds":{} }
+                """);
+            File.WriteAllText(FilePath, file.ToJsonString());
+            var book = PatternBook.Open(FilePath, out var problem);
+            Assert.Null(problem);
+            return book;
+        }
+    }
+
+    [Fact]
+    public void BreakSnaresAreSoftOffTheSecondAndFourthBeats()
+    {
+        Assert.InRange(Peak(Sound.BreakSnare, 7) / Peak(Sound.BreakSnare, 4), 0.2, 0.7);
+        Assert.InRange(Peak(Sound.Snare, 7) / Peak(Sound.Snare, 4), 0.9, 1.1);
+
+        static double Peak(Sound sound, int step)
+        {
+            var pattern = new Pattern { Pump = 0 };
+            pattern.Clear();
+            pattern[Track.Clap, step] = Pattern.On;
+            pattern.Choose(Track.Clap, sound);
+            return Loop(pattern, 1.5).Max(Math.Abs);
         }
     }
 

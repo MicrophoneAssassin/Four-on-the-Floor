@@ -22,6 +22,7 @@ internal sealed class Kick(int sampleRate)
             Sound.HardKick => new(50, 240, 0.03f, 0.17f, 0.45f, 3.5f),
             Sound.DeepKick => new(45, 110, 0.02f, 0.13f, 0.1f, 0),
             Sound.ThumpKick => new(52, 150, 0.04f, 0.15f, 0.2f, 1.6f),
+            Sound.BreakKick => new(62, 130, 0.022f, 0.085f, 0.3f, 1.8f, 0.35f),
             Sound.TightKick => new(54, 170, 0.018f, 0.1f, 0.3f, 2.2f, 0.4f),
             _ => new(48, 190, 0.028f, 0.17f, 0.35f, 0),
         };
@@ -100,6 +101,12 @@ internal sealed class Clap(int sampleRate)
                 sound = (0.8f * _filter.Band + 0.35f * _filter.High) * (MathF.Exp(-_time / 0.03f) + (_time < 0.013f ? 0 : 0.7f * MathF.Exp(-(_time - 0.013f) / 0.045f)))
                     + 0.55f * Tone(240) * MathF.Exp(-_time / 0.025f);
                 break;
+            case Sound.BreakSnare:
+                // Tuned high and pushed, like one from an old funk record played too fast.
+                _filter.Next(noise, 3400, 0.9f);
+                sound = MathF.Tanh(2.2f * ((0.55f * _filter.Band + 0.3f * _filter.High) * MathF.Exp(-_time / 0.06f)
+                    + (0.6f * Tone(262) + 0.3f * Tone(431)) * MathF.Exp(-_time / 0.035f))) * 1.2f;
+                break;
             case Sound.DustyClap:
                 // Held low and pushed, like a clap on a worn record.
                 var hands = MathF.Min(2, MathF.Floor(_time / Gap));
@@ -134,7 +141,7 @@ internal sealed class Hat(int sampleRate)
     private Sound _sound;
     private bool _high;
     private float _phase;
-    private float _held; // The noise DustyHat is holding.
+    private float _held; // The noise DustyHat or BreakHat is holding.
     private float _length;
     private float _time = 2;
     private float _decay;
@@ -151,6 +158,7 @@ internal sealed class Hat(int sampleRate)
             Sound.Tambourine => (0.05f, 0.35f),
             Sound.Conga => (0.075f, 0.45f),
             Sound.DustyHat => (0.028f, 0.25f),
+            Sound.BreakHat => (0.04f, 0.3f),
             Sound.OpenMetal => (0.15f, 0.6f),
             Sound.Ride => (0.32f, 1.2f),
             Sound.Splash => (0.28f, 1.2f),
@@ -195,6 +203,12 @@ internal sealed class Hat(int sampleRate)
             case Sound.Splash:
                 _filter.Next(noise, 4200, 0.8f);
                 sound = _filter.High * 0.75f;
+                break;
+            case Sound.BreakHat:
+                // Loose cymbals, held for a moment like DustyHat but brighter, with a little metal in them.
+                if ((_phase += 22000f / sampleRate) >= 1) (_phase, _held) = (_phase - 1, noise);
+                _filter.Next(_held + 0.4f * Clang(1.4f), 7000, 0.9f);
+                sound = _filter.Band * 1.2f;
                 break;
             case Sound.DustyHat:
                 // Each bit of noise is held for a moment, which gives it the grain of an old sampler.

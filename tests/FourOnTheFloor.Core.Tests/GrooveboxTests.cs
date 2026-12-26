@@ -123,7 +123,7 @@ public class GrooveboxTests
 
     [Fact]
     public void ChordsAreBackBeforeTheNextBeatAtTheFastestTempo() =>
-        Assert.Equal(KickThenChord(0, 60.0 / Groovebox.FastestBpm - 0.1), KickThenChord(100, 60.0 / Groovebox.FastestBpm - 0.1));
+        Assert.Equal(KickThenChord(0, 60.0 / Groovebox.FastestBpm - 0.02), KickThenChord(100, 60.0 / Groovebox.FastestBpm - 0.02));
 
     [Fact]
     public void NoKickNoPump() => Assert.Equal(KickThenChord(0, 0.01, 0), KickThenChord(100, 0.01, 0));

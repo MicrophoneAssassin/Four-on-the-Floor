@@ -26,7 +26,8 @@ public sealed class PatternBook
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
     // Edition is missing from before 90s and French house got their own sounds, 2 from when French house was a disco record,
     // 3 from when patterns started with one bar, 4 from when the beats were in the order they're written, 5 from when
-    // 90s and French house were about chords, and 6 from when they were an organ bass and a fuzzed riff.
+    // 90s and French house were about chords, 6 from when they were an organ bass and a fuzzed riff, and
+    // 7 from when 90s house was a warping bass instead of jungle.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
         SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, int? Edition = null);
@@ -87,13 +88,13 @@ public sealed class PatternBook
                 }
                 if (saved.Edition == 2)
                     for (var slot = 0; slot < Count; slot++) StarterBeats.RenewDisco(slot, patterns[slot]);
-                if (saved.Edition is null or < 7)
+                if (saved.Edition is null or < 8)
                 {
                     var lists = new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech };
                     var replaced = false;
                     for (var slot = 0; slot < Count; slot++)
                         if (lists[slot / Slots]?.Length > slot % Slots)
-                            replaced |= StarterBeats.Replace(saved.Edition is 5 or 6 ? StarterBeats.Written(slot) : slot, patterns[slot], saved.Edition is null or < 6);
+                            replaced |= StarterBeats.Replace(saved.Edition >= 5 ? StarterBeats.Written(slot) : slot, patterns[slot], saved.Edition);
                     // Someone may have wanted a second bar that went with an old beat.
                     if (replaced) File.Copy(path, Unused($"{path}.before-new-beats"));
                 }
@@ -163,7 +164,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 7), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 8), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

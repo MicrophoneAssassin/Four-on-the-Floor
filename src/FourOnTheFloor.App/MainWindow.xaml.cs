@@ -337,11 +337,11 @@ public partial class MainWindow : Window
         ChainButton.Content = _picking is not null ? $"Done {Numbers(_picking)}" : chain.Count > 0 ? $"Stop chain {Numbers(chain)}" : "Chain";
         Shine(ChainButton, _picking is not null || chain.Count > 0, Accent);
 
-        // With the first letter of the genre (N for 90s) if the chain has more than one.
+        // With the first letter of the genre if the chain has more than one.
         static string Numbers(IReadOnlyList<int> slots)
         {
             var mixed = slots.Select(PatternBook.GenreOf).Distinct().Count() > 1;
-            return string.Join(" ", slots.Select(slot => (mixed ? PatternBook.GenreOf(slot).ToString()[..1] : "") + PatternBook.NumberOf(slot)));
+            return string.Join(" ", slots.Select(slot => (mixed ? PatternBook.GenreOf(slot).Name()[..1] : "") + PatternBook.NumberOf(slot)));
         }
 
         // The pattern may have changed to one with only one bar.

@@ -26,12 +26,12 @@ The buttons at the top switch genre. Each has its own 8 patterns, mellow and squ
 
 - **Acid house:** a squelchy bass line in the style of a TB-303, from 118 to 130 BPM. The app always opens here.
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
-- **90s house:** a dark, churning speed garage bass over skippy, swinging drums, from 120 to 132 BPM. Each accent swoops down into its note.
+- **Jungle:** chopped breakbeats over a deep, detuned Reese bass, from 160 to 172 BPM. The kick isn't on every beat here, and the snare plays quiet ghost hits between the loud ones.
 - **French house:** a heavy filtered loop of power chords, held long or chopped up, that pumps hard, from 112 to 130 BPM.
 
 All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter moves only the bottom row of the grid, so the drums keep going.
 
-There used to be a fifth genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. 90s and French beats are replaced by the new ones, unless you had changed the first bar or the sounds: those keep their steps and sounds. Knob settings and second bars go with the old beats, so the file as it was is kept next to it, as `patterns.json.before-new-beats`, with a number on the end if there was one already.
+There used to be a fifth genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. Jungle was 90s house until it was rebuilt. Old 90s and French beats are replaced by the new ones, unless you had changed the first bar or the sounds: those keep their steps and sounds. Knob settings and second bars go with the old beats, so the file as it was is kept next to it, as `patterns.json.before-new-beats`, with a number on the end if there was one already.
 
 All four play bass lines, one note at a time. On French house each note also sounds its fifth and octaves. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
 
@@ -39,16 +39,18 @@ Every row has a choice of sounds. Click its name to pick one; the ones that suit
 
 | Row | Sounds |
 |---|---|
-| Kick | 909, 808 boom, Hard, Deep, Thump, Tight |
-| Clap | Clap, Snare, Rim, Big clap, Crack, Dusty |
-| Hat | 909, Metal, Shaker, Tick, Tambourine, Congas, Dusty |
+| Kick | 909, 808 boom, Hard, Deep, Thump, Tight, Break |
+| Clap | Clap, Snare, Rim, Big clap, Crack, Dusty, Break |
+| Hat | 909, Metal, Shaker, Tick, Tambourine, Congas, Dusty, Break |
 | Open hat | 909, Metal, Ride, Splash |
-| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Filter loop |
+| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass, Dark organ, Fuzz bass, Warp bass, Reese bass, Filter loop |
 | Bottom row, chords | Disco loop, Talk box, Big piano, Loop chord, Piano, Organ, Rave stab, Saw chord |
+
+The Break snare is loud on the second and fourth beats and soft everywhere else, and the Break hat is softer between eighth notes, so they sound like a drummer.
 
 Each pattern keeps its own choice. A row where you haven't chosen has the genre's own sound. Any sound works in any genre, and the filter sweeps whichever one is in the bottom row. On Talk box it moves the mouth, from "oo" through "ah" to "ee".
 
-Switching never changes a pattern, and works while playing. A copied pattern takes its sounds with it, so you can paste an acid line among your 90s patterns. Clearing a pattern you pasted from another genre gives it back its own genre's sounds.
+Switching never changes a pattern, and works while playing. A copied pattern takes its sounds with it, so you can paste an acid line among your jungle patterns. Clearing a pattern you pasted from another genre gives it back its own genre's sounds.
 
 Click Play, and change the patterns while they play:
 
@@ -99,14 +101,14 @@ Everything has a key too:
 | , and . | Go to the previous or next of the genre's 8 patterns, even while playing |
 | C and V | Copy the pattern, or paste it over the one you're on |
 | B | In the window: start picking a chain, press pattern numbers, then B again to play it. B once more stops it |
-| [ and ] | Slower or faster, from 100 to 140 BPM |
+| [ and ] | Slower or faster, from 100 to 175 BPM |
 | { and } | Less or more swing (Shift with the tempo keys). 0% is straight |
 | F3 and F4 | Less or more pump: how far each kick turns the chords down, from 0% to 100% |
 | F1 and F2 | Less or more echo on the chords, in time with the beat. A new chord fades out the old repeats. Some laptops need Fn held for the F keys |
 | N and M | Less or more reverb on the chords and clap |
 | Q or Esc | Quit (terminal version only) |
 
-To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". You can change genre while picking, to mix them: the button then shows the first letter of the genre (N for 90s) before each number. Each plays once, for its one or two bars, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
+To make a longer tune, click "Chain", click up to 8 pattern numbers in order (repeats are fine), then "Done". You can change genre while picking, to mix them: the button then shows the first letter of the genre (J for Jungle) before each number. Each plays once, for its one or two bars, with its own tempo and knob settings, round and round. Choosing a pattern by hand, on the computer or a phone, stops the chain. Chains aren't saved when you close the app.
 
 While a chain plays, turning a knob (in the window, on a phone or on the MPK Mini) changes that setting for every pattern in the chain, and isn't saved. When the chain stops, each pattern has its own settings back. Clear, Clear row and Paste are off until then, because the pattern keeps changing. Steps, row on/off and "Surprise me" still change whichever pattern is showing.
 

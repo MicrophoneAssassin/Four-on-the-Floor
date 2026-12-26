@@ -291,6 +291,7 @@ public static partial class StarterBeats
     [
         (Genre.Nineties, Track.Kick, Sound.Kick909),
         (Genre.Nineties, Track.Clap, Sound.Clap),
+        (Genre.Nineties, Track.ClosedHat, Sound.Shaker),
         (Genre.Nineties, Track.Chord, Sound.BigPiano),
         (Genre.French, Track.Kick, Sound.DeepKick),
         (Genre.French, Track.Clap, Sound.BigClap),
@@ -357,6 +358,67 @@ public static partial class StarterBeats
              "......x.......x.",
              "0! . 0 . -2~ 0 . . 0! . 0 . . 1~ 0 .",
              bpm: 121, swing: 61, filter: 40, pump: 25, echo: 25, reverb: 20),
+    ];
+
+    // 90s house as speed garage: a warping bass under skippy, swinging drums. Each accent swoops down into its note, and notes tied by slides hang on.
+    private static readonly Beat[] WarpNineties =
+    [
+        // Undertow
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x..xx.xx.x.xx.xx",
+             "..x...x...x...x.",
+             "0~ 0~ 0 . . 0 . . 3~ 3 . 0 . . -2~ -2",
+             bpm: 125, swing: 58, filter: 38, pump: 35, echo: 0, reverb: 15),
+        // Dub plate: room for the echo
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "...x..xx...x..x.",
+             "..............x.",
+             "0~ 0~ 0 . . . 3~ 0 . . . . . . -5~ -2",
+             bpm: 120, swing: 61, filter: 34, pump: 40, echo: 45, reverb: 35),
+        // Peak time
+        Line("x...x...x...x...",
+             "....x.......x..x",
+             "x.xxx.xxx.xxx.xx",
+             "..x...x...x...x.",
+             "0! 0 . 0 12!~ 0 . 0 0! 0 . 3 12!~ 10~ 7 3",
+             bpm: 132, swing: 54, filter: 56, pump: 20, echo: 0, reverb: 10),
+        // Siren
+        Line("x...x...x...x...",
+             "....x..x....x...",
+             "x.x.x.xxx.x.x.x.",
+             "..x...x...x...x.",
+             "12!~ 0~ 0 . 12!~ 3~ 3 . 12!~ 0~ 0 . 10!~ 5~ 3 0",
+             bpm: 129, swing: 55, filter: 58, pump: 45, echo: 0, reverb: 15),
+        // Warp
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "xx.xx.xx.xxxx.xx",
+             "..x...x...x...x.",
+             "0! . . 12!~ 0~ 0 . 0 . 0! . 12!~ 0 . 3~ 5",
+             bpm: 128, swing: 59, filter: 54, pump: 25, echo: 0, reverb: 10),
+        // Threes, on one note
+        Line("x...x...x...x...",
+             "............x...",
+             "x.xx.xx.x.xx.xx.",
+             "..x...x...x...x.",
+             "0 . . 0 . . 0 . . 0 . . 0~ 0 . 12",
+             bpm: 126, swing: 56, filter: 36, pump: 30, echo: 15, reverb: 15),
+        // Skipping
+        Line("x...x...x..xx...",
+             "....x..x....x..x",
+             ".xxx.xx..xxx.xx.",
+             "..x...x...x...x.",
+             "0! . 0 . . 12!~ 7~ 0 . . 0! . 15!~ 12 . 10",
+             bpm: 130, swing: 62, filter: 55, pump: 15, echo: 0, reverb: 10),
+        // Night bus: long, low notes
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x..x.xx.x..x.xx.",
+             "......x.......x.",
+             "0~ 0~ 0~ 0 . . . . -4~ -4~ -4 . . -2~ -2 .",
+             bpm: 122, swing: 60, filter: 32, pump: 50, echo: 25, reverb: 30),
     ];
 
     // French house as one fuzzed riff each.
@@ -439,11 +501,29 @@ public static partial class StarterBeats
     [
         (Genre.Nineties, Track.Kick, Sound.Kick909),
         (Genre.Nineties, Track.Clap, Sound.Clap),
+        (Genre.Nineties, Track.ClosedHat, Sound.Shaker),
         (Genre.Nineties, Track.Chord, Sound.DarkOrgan),
         (Genre.French, Track.Kick, Sound.HardKick),
         (Genre.French, Track.Clap, Sound.BigClap),
         (Genre.French, Track.ClosedHat, Sound.Hat909),
         (Genre.French, Track.Chord, Sound.FuzzBass),
+    ];
+
+    private static readonly Dictionary<(Genre, int), (Track, Sound)[]> WarpDressed = new()
+    {
+        [(Genre.Nineties, 1)] = [(Track.Clap, Sound.Rim), (Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 2)] = [(Track.OpenHat, Sound.Ride)],
+        [(Genre.Nineties, 5)] = [(Track.ClosedHat, Sound.Hat909)],
+        [(Genre.Nineties, 7)] = [(Track.ClosedHat, Sound.Conga)],
+    };
+
+    /// <summary>What rows sounded like when nobody had chosen, just before 90s house became jungle.</summary>
+    private static readonly (Genre Genre, Track Track, Sound Sound)[] WarpFirsts =
+    [
+        (Genre.Nineties, Track.Kick, Sound.ThumpKick),
+        (Genre.Nineties, Track.Clap, Sound.Crack),
+        (Genre.Nineties, Track.ClosedHat, Sound.Shaker),
+        (Genre.Nineties, Track.Chord, Sound.WarpBass),
     ];
 
     private static readonly Dictionary<int, (Track, Sound)[]> DiscoDressed = new()
@@ -517,6 +597,9 @@ public static partial class StarterBeats
     /// <summary>The same for while they were an organ bass and a fuzzed riff.</summary>
     private static Pattern WithBass(int slot) => Dress(slot, OrganNineties, FuzzFrench, BassDressed, BassFirsts);
 
+    /// <summary>The same for 90s house while it was a warping bass. French house has stayed as it was then.</summary>
+    private static Pattern WithWarp(int slot) => Dress(slot, WarpNineties, FrenchHouse, WarpDressed, WarpFirsts);
+
     private static Pattern Dress(int slot, Beat[] nineties, Beat[] french, Dictionary<(Genre, int), (Track, Sound)[]> dressed,
         (Genre, Track, Sound)[] firsts)
     {
@@ -538,16 +621,17 @@ public static partial class StarterBeats
     /// The second bar doesn't count, because it was made up. Any other pattern keeps the sounds it had.
     /// </summary>
     /// <param name="slot">Counting from 0 through every genre, as <see cref="For"/> does.</param>
-    /// <param name="wasChords">Whether it's from when they were about chords, instead of an organ bass and a fuzzed riff.</param>
+    /// <param name="edition">Which <see cref="PatternBook"/> edition it was saved in, or null from before they were counted.</param>
     /// <returns>Whether it was replaced.</returns>
-    internal static bool Replace(int slot, Pattern pattern, bool wasChords)
+    internal static bool Replace(int slot, Pattern pattern, int? edition)
     {
-        var firsts = wasChords ? ChordFirsts : BassFirsts;
+        var firsts = edition switch { null or < 6 => ChordFirsts, 6 => BassFirsts, _ => WarpFirsts };
         KeepSounds(pattern, firsts);
         if (pattern.Original is { } original) KeepSounds(original, firsts);
         var genre = PatternBook.GenreOf(slot);
         if (pattern.Genre != genre || genre is not (Genre.Nineties or Genre.French)) return false;
-        var old = wasChords ? WithChords(slot) : WithBass(slot);
+        if (edition == 7 && genre == Genre.French) return false; // Those are still the ones in use.
+        var old = edition switch { null or < 6 => WithChords(slot), 6 => WithBass(slot), _ => WithWarp(slot) };
         if (!SameSounds(pattern, old) || !Enum.GetValues<Track>().All(track =>
             Enumerable.Range(0, Pattern.Steps).All(step => pattern[track, step] == old[track, step]))) return false;
         var bars = pattern.HasSecondBar ? pattern.Bars : Pattern.MostBars;

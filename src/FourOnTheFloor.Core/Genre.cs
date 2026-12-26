@@ -9,7 +9,7 @@ public enum Genre
 {
     /// <summary>The first patterns the app had: saw chords. No longer shown, but kept so that nobody's saved patterns are lost.</summary>
     House,
-    /// <summary>90s house: a warping, swinging bass that swoops down into its accents.</summary>
+    /// <summary>Jungle: fast, chopped breakbeats over a dark, detuned bass. It was 90s house, and saved files still call it that.</summary>
     Nineties,
     /// <summary>Acid house: a squelchy bass line of single notes instead of chords.</summary>
     Acid,
@@ -28,7 +28,7 @@ public static class Genres
 
     public static string Name(this Genre genre) => genre switch
     {
-        Genre.Nineties => "90s house",
+        Genre.Nineties => "Jungle",
         Genre.Acid => "Acid house",
         Genre.French => "French house",
         Genre.Tech => "Tech house",

@@ -20,7 +20,7 @@ One dark loop of low chords and bass that pumps with the kick.
 
 ## Make it your own
 
-A 90s house beat with the hats turned off, a snare for the clap and the chords moved, plus more swing, echo and reverb.
+A 90s house beat, from before that genre became Jungle, with the hats turned off, a snare for the clap and the chords moved, plus more swing, echo and reverb.
 
 <p align="center">
   <img src="docs/screenshots/window-edited.png" alt="The window with an edited pattern: the hat row faded out, new chord steps and the knobs turned" width="800">

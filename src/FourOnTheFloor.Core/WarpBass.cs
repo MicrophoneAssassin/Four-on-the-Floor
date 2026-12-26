@@ -1,7 +1,7 @@
 namespace FourOnTheFloor.Core;
 
 /// <summary>
-/// The speed garage side of 90s house: two hollow tones slightly out of tune, whose shape keeps moving, so they churn against
+/// The bass of speed garage: two hollow tones slightly out of tune, whose shape keeps moving, so they churn against
 /// each other over a plain low tone that skips the filter. An accent swoops down into its note from an octave above.
 /// One note at a time, and it slides like <see cref="AcidLine"/>, but slower.
 /// </summary>

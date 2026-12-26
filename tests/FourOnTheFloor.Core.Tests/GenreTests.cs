@@ -314,6 +314,23 @@ public sealed class GenreTests : IDisposable
     }
 
     [Fact]
+    public void JungleIsFastBrokenBeatsAndStaysThatWayWhenSurprised()
+    {
+        var random = new Random(1);
+        for (var slot = (int)Genre.Nineties * PatternBook.Slots; PatternBook.GenreOf(slot) == Genre.Nineties; slot++)
+        {
+            var pattern = StarterBeats.For(slot);
+            Assert.InRange(pattern.Bpm, 160, Groovebox.FastestBpm);
+            for (var i = 0; i < 20; i++)
+            {
+                Assert.Contains(new[] { 4, 8, 12 }, step => pattern[Track.Kick, step] == 0);
+                Assert.All(new[] { 4, 12 }, step => Assert.Equal(Pattern.On, pattern[Track.Clap, step]));
+                pattern = Variation.Of(pattern, 57, random, wholeNew: true);
+            }
+        }
+    }
+
+    [Fact]
     public void APhoneCanSwitchAndEachGenreHasItsOwnWayBack()
     {
         var deck = new PatternDeck(_box, Open());

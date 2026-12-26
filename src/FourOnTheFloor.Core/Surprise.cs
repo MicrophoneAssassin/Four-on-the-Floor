@@ -70,14 +70,34 @@ public static class Variation
         "x..x..x...xx..x.",
     ];
 
-    // A warping bass leaves holes for the skippy drums, and bunches up before the bar comes round.
-    private static readonly string[] WarpRhythms =
+    // Jungle plays pieces of a breakbeat, which only work together. The claps off the second and fourth beats are ghost notes.
+    private static readonly (string Kick, string Clap)[] Breaks =
     [
-        "x..xxx.x.x.xx.xx",
-        "x.x..xxx..x.xx.x",
-        "xxx..x..xx.x..xx",
-        "x..x..x..x..xx.x",
-        "xxxx....xxx..xx.",
+        ("x.x.......xx....", "....x..x.x..x..x"),
+        ("x.x...x...x.....", "....x..x.x..x..."),
+        ("x.........x.....", "....x..x....x..x"),
+        ("x..x..x...x.....", "....x....x..x.x."),
+        ("x.x.......x..x..", "....x..x..x.x..x"),
+        ("x......x..x.....", "....x.x..x..x..."),
+    ];
+
+    private static readonly string[] BreakHats =
+    [
+        "x.x.x.x.x.x.x.x.",
+        "x.x.x.x.x.x.x.x.",
+        "x.x.x.xxx.x.x.x.",
+        "x.xxx.x.x.xxx.x.",
+        "xxxxxxxxxxxxxxxx",
+    ];
+
+    // Its bass comes in bunches, to be tied into long notes, with holes for the break to be heard through.
+    private static readonly string[] JungleRhythms =
+    [
+        "xxxxxx..xxx.xxx.",
+        "xxx...xx......xx",
+        "xxxx..xx..xxx..x",
+        "xx..x.xx..xx.xx.",
+        "xxxxxxx.xxxxx.xx",
     ];
 
     // A French loop is chopped into long and short pieces, and always comes in on the first step.
@@ -106,7 +126,7 @@ public static class Variation
 
     /// <summary>
     /// A new pattern with different steps and the same tempo, swing, filter, pump, echo, reverb and mutes.
-    /// The kick stays on every beat and the clap on two and four. With two bars, the first is left
+    /// The kick stays on every beat and the clap on two and four, except in jungle, which gets another breakbeat. With two bars, the first is left
     /// alone and only the second is new: see <see cref="Expand"/>.
     /// </summary>
     /// <param name="root">The chord to build on if the pattern has none.</param>
@@ -139,6 +159,15 @@ public static class Variation
 
         void Drums()
         {
+            if (current.Genre == Genre.Nineties)
+            {
+                var (kick, clap) = Pick(Breaks);
+                Fill(Track.Kick, kick);
+                Fill(Track.Clap, clap);
+                Fill(Track.ClosedHat, Pick(BreakHats));
+                Fill(Track.OpenHat, Pick(OpenHats[3..])); // An open hat on every offbeat would make it house again.
+                return;
+            }
             Fill(Track.Kick, "x...x...x...x...");
             if (random.Next(3) == 0) next[Track.Kick, Pick([7, 10, 14, 15])] = Pattern.On;
             Fill(Track.Clap, "....x.......x...");
@@ -151,6 +180,7 @@ public static class Variation
         {
             if (!current.SoundOf(Track.Chord).IsBass()) Chords();
             else if (current.Genre == Genre.Acid) AcidLine();
+            else if (current.Genre == Genre.Nineties) JungleLine();
             else BassLine();
         }
 
@@ -177,9 +207,30 @@ public static class Variation
             }
         }
 
+        void JungleLine()
+        {
+            var rhythm = Pick(JungleRhythms);
+            var note = root;
+            for (var step = 0; step < Pattern.Steps; step++)
+            {
+                if (rhythm[step] != 'x')
+                {
+                    next[Track.Chord, step] = 0;
+                    continue;
+                }
+                // Each bunch is mostly one long note.
+                var isNew = step > 0 && (rhythm[step - 1] != 'x' || random.Next(4) == 0);
+                if (isNew) note = root + Pick(BassNotes);
+                var value = note;
+                if ((isNew || step == 0) && random.Next(3) == 0) value += Pattern.Accent;
+                if (step + 1 < Pattern.Steps && rhythm[step + 1] == 'x' && random.Next(5) > 0) value += Pattern.Slide;
+                next[Track.Chord, step] = value;
+            }
+        }
+
         void BassLine()
         {
-            var rhythm = Pick(current.Genre switch { Genre.Nineties => WarpRhythms, Genre.French => FilterLoopRhythms, _ => BassRhythms });
+            var rhythm = Pick(current.Genre == Genre.French ? FilterLoopRhythms : BassRhythms);
             var started = false;
             for (var step = 0; step < Pattern.Steps; step++)
             {
