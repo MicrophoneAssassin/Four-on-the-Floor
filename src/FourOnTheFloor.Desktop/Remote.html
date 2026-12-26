@@ -36,7 +36,7 @@
     color: var(--text); font: 600 15px "Segoe UI", system-ui, sans-serif; }
   #steps { margin-top: 8px; }
   #steps button, #bars button, #original button { min-height: 44px; }
-  #original button { width: 100%; margin-top: 8px; }
+  #original { margin-top: 8px; }
   #steps button:nth-child(4n+1):not(.on) { background: #383C4B; }
   #steps button.now { background: #5A5F75; }
   #steps button.on.now { background: var(--text); }
@@ -65,7 +65,7 @@
   <div id="edit" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section><h2 id="surprise-about"></h2>
   <div id="surprise" class="grid" style="grid-template-columns:1fr 2fr 1fr"></div>
-  <div id="original"></div></section>
+  <div id="original" class="grid" style="grid-template-columns:repeat(2,1fr)"></div></section>
 <section><h2 id="chords-about">Chords</h2><div id="chords" class="grid" style="grid-template-columns:repeat(4,1fr)"></div></section>
 <section><h2>Turn rows on and off, or hit the kick</h2><div id="pads" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section id="sliders"></section>
@@ -237,7 +237,8 @@ const clearAll = addCareful("edit", () => `Clear ${number(state.slot)}`, () => "
 const back = add("surprise", "◀ Back", () => send("back " + state.slot));
 add("surprise", "🎲 Surprise me", () => send("surprise " + state.slot));
 const forward = add("surprise", "Forward ▶", () => send("forward " + state.slot));
-const original = add("original", "↩ Original pattern", () => send("original " + state.slot));
+add("original", "✨ Whole new groove", () => send("new " + state.slot));
+const original = add("original", "↩ Original", () => send("original " + state.slot));
 const chords = chordNotes.map(note => add("chords", notes[note % 12] + "m9", () => send("chord " + note), null, onPress));
 const pads = [0, 1, 3, 2, 4].map(track => [track, add("pads", rows[track][0], () => send(`mute ${state.slot} ${track}`), rows[track][1], onPress)]);
 add("pads", "Hit kick", () => send("kick"), null, onPress);
@@ -293,7 +294,7 @@ function draw() {
     press(button, at === bar);
   });
   $("surprise-about").textContent = state.bars === 2
-    ? "New second bar, made from the first. Back returns the old one" : "New groove for this pattern. Back returns the old one";
+    ? "Surprise me only changes the second bar. Back returns the old one" : "New groove for this pattern. Back returns the old one";
   original.disabled = !state.original || state.chained;
   back.disabled = !state.back;
   forward.disabled = !state.forward;

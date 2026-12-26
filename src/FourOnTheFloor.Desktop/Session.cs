@@ -226,6 +226,14 @@ public sealed class Session
         Say($"{(_deck[slot].Bars > 1 ? "New second bar for" : "Surprised")} pattern {PatternBook.NumberOf(slot)}. Back returns to what it was.");
     }
 
+    /// <summary>Gives the playing pattern new drum and chord steps in every bar. <see cref="Back"/> returns to the old ones.</summary>
+    public void SurpriseWhole()
+    {
+        var slot = Slot;
+        SurpriseHistory.For(_deck).Surprise(_deck[slot], Box.LastChord, wholeNew: true);
+        Say($"Whole new groove for pattern {PatternBook.NumberOf(slot)}. Back returns to what it was.");
+    }
+
     /// <summary>Goes between one bar and two. The first bar never changes.</summary>
     public void ToggleBars()
     {

@@ -124,6 +124,23 @@ public sealed class TwoBarTests : IDisposable
     }
 
     [Fact]
+    public void AWholeNewGrooveChangesBothBarsAndBackReturnsThem()
+    {
+        var slot = _deck.Slot;
+        var before = _deck[slot].Copy();
+        Assert.True(_remote.Handle($"new {slot}"));
+        var next = _deck[slot].Copy();
+        Assert.Equal(2, next.Bars);
+        Assert.NotEqual(Bar(before, 0), Bar(next, 0));
+        // The second bar is made from the new first one.
+        Assert.InRange(Bar(next, 0).Zip(Bar(next, 1)).Count(pair => pair.First != pair.Second), 1, 4);
+        Assert.True(_remote.Handle($"back {slot}"));
+        Assert.True(_deck[slot].Matches(before));
+        Assert.False(_remote.Handle("new"));
+        Assert.False(_remote.Handle("new -1"));
+    }
+
+    [Fact]
     public void AnEmptyOrFullPatternDoesNotHang()
     {
         var pattern = new Pattern();

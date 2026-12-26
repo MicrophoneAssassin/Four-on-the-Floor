@@ -64,7 +64,7 @@ Click Play, and change the patterns while they play:
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.
 - **Crush:** hold it and the sound breaks up like an old games console, getting worse over a bar. Let go and it's clean at once.
 - **Save that!:** keeps up to the last 5 minutes as a WAV file in `Documents\Four on the Floor\Jams`, even though you weren't recording. Pauses are shortened to 2 seconds.
-- **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. With 2 bars, it leaves the first alone and writes a new second one, which is sometimes a plain repeat. For a whole new groove, go to one bar first, then back to two. **Back** and **Forward** step through its earlier versions until the app closes.
+- **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. With 2 bars, it leaves the first alone and writes a new second one, which is sometimes a plain repeat. **Whole new groove** changes both bars: a new first one, expanded into the second. **Back** and **Forward** step through its earlier versions until the app closes.
 - **Bottom row:** plays chords, or single notes for a bass. Big piano plays major chords, Disco loop minor 7ths, Talk box and Rave stab minor chords, and the rest minor 9ths.
 
 Everything has a key too:
@@ -86,6 +86,7 @@ Everything has a key too:
 | Y | Build up. Hold and let go to drop, or tap to start and tap again to drop |
 | F1 to F4 | Tape stop, Echo out, Jet sweep and Crush, while held. Some laptops need Fn held too |
 | E | In the window: Surprise me |
+| Shift+E | In the window: Whole new groove |
 | Z and X | In the window: Back and Forward through a pattern's earlier steps |
 | F7 | One bar or two. The arrows move from one bar into the other |
 | F8 | Bring back the pattern's original |
@@ -134,7 +135,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, squelch, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. "2 bars" and "Original" are there too, and each player chooses which bar their own screen shows, so two of you can edit different bars at once. It has its own squelch pad to play with a thumb, and Stutter, Build up, Big drop and the four effects to hold. Changing accents and slides, and Save that!, are not on the page.
+The page plays chords and kicks, turns rows on and off, moves the filter, squelch, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. "2 bars", "Whole new groove" and "Original" are there too, and each player chooses which bar their own screen shows, so two of you can edit different bars at once. It has its own squelch pad to play with a thumb, and Stutter, Build up, Big drop and the four effects to hold. Changing accents and slides, and Save that!, are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 

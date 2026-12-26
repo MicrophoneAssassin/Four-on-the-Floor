@@ -100,7 +100,8 @@ public static class Variation
     /// alone and only the second is new: see <see cref="Expand"/>.
     /// </summary>
     /// <param name="root">The chord to build on if the pattern has none.</param>
-    public static Pattern Of(Pattern current, int root, Random random)
+    /// <param name="wholeNew">Makes a new first bar too, and expands that into the second.</param>
+    public static Pattern Of(Pattern current, int root, Random random, bool wholeNew = false)
     {
         for (var step = current.Length - 1; step >= 0; step--)
             if (current[Track.Chord, step] != 0) root = Pattern.NoteOf(current[Track.Chord, step]);
@@ -109,7 +110,7 @@ public static class Variation
         while (root < LowestRoot) root += 12;
 
         var next = current.Copy();
-        if (current.Bars > 1 && Rows(current).Length > 0)
+        if (!wholeNew && current.Bars > 1 && Rows(current).Length > 0)
         {
             // Now and then there's nothing else it could be, such as when every step is taken.
             for (var tries = 0; tries < 50 && next.Matches(current); tries++) Expand(next, random, canRepeat: true);
@@ -278,14 +279,15 @@ public sealed class SurpriseHistory
     public static SurpriseHistory For(PatternDeck deck) => Shared.GetValue(deck, _ => new());
 
     /// <summary>Changes the pattern to a new variation, keeping what it was.</summary>
-    public void Surprise(Pattern pattern, int root)
+    /// <param name="wholeNew">Changes the first bar too when there are two.</param>
+    public void Surprise(Pattern pattern, int root, bool wholeNew = false)
     {
         lock (_turn)
         {
             pattern.KeepOriginal();
             var line = LineOf(pattern);
             Keep(line, pattern);
-            var next = Variation.Of(pattern, root, Random.Shared);
+            var next = Variation.Of(pattern, root, Random.Shared, wholeNew);
             Add(line, next);
             Restore(pattern, next);
         }

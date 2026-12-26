@@ -60,6 +60,7 @@ public sealed class Remote(Groovebox box, PatternDeck deck)
             case ("big", [(0 or 1) and var down]): Hold(BigBuild, down == 1); break;
             case ("effect", [>= 0 and var effect, (0 or 1) and var down]) when effect < Effects.All.Length: Hold(FirstEffect + effect, down == 1); break;
             case ("surprise", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord); break;
+            case ("new", [var slot]) when IsSlot(slot): _surprises.Surprise(deck[slot], box.LastChord, wholeNew: true); break;
             case ("original", [var slot]) when IsSlot(slot): return deck.BringBackOriginal(slot);
             case ("back", [var slot]) when IsSlot(slot): return _surprises.Back(deck[slot]);
             case ("forward", [var slot]) when IsSlot(slot): return _surprises.Forward(deck[slot]);

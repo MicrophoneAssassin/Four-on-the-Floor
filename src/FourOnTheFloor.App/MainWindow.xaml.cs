@@ -513,6 +513,8 @@ public partial class MainWindow : Window
 
     private void ClearClicked(object sender, RoutedEventArgs e) => _session.Clear();
 
+    private void WholeNewClicked(object sender, RoutedEventArgs e) => _session.SurpriseWhole();
+
     private void OriginalClicked(object sender, RoutedEventArgs e) => _session.BringBackOriginal();
 
     private void InviteClicked(object sender, RoutedEventArgs e)
@@ -573,6 +575,7 @@ public partial class MainWindow : Window
             Key.Space => () => _box.HitKick(1),
             Key.L => _box.ToggleLoop,
             Key.B => ToggleChain,
+            Key.E when Keyboard.Modifiers == ModifierKeys.Shift => _session.SurpriseWhole,
             Key.E => _session.Surprise,
             Key.Z => _session.Back,
             Key.X => _session.Forward,
