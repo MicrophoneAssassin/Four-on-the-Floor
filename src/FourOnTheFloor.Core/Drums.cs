@@ -21,6 +21,8 @@ internal sealed class Kick(int sampleRate)
             Sound.Kick808 => new(43, 75, 0.035f, 0.26f, 0.12f, 0, 0.9f),
             Sound.HardKick => new(50, 240, 0.03f, 0.17f, 0.45f, 3.5f),
             Sound.DeepKick => new(45, 110, 0.02f, 0.13f, 0.1f, 0),
+            Sound.ThumpKick => new(52, 150, 0.04f, 0.15f, 0.2f, 1.6f),
+            Sound.TightKick => new(54, 170, 0.018f, 0.1f, 0.3f, 2.2f, 0.4f),
             _ => new(48, 190, 0.028f, 0.17f, 0.35f, 0),
         };
         // What was still ringing fades out quickly, instead of stopping with a click.
@@ -74,7 +76,7 @@ internal sealed class Clap(int sampleRate)
     private float _velocity;
 
     public void Hit(Sound sound, float velocity) =>
-        (_sound, _length, _time, _velocity) = (sound, sound == Sound.BigClap ? 0.7f : 0.4f, 0, velocity);
+        (_sound, _length, _time, _velocity) = (sound, sound switch { Sound.BigClap => 0.7f, Sound.DustyClap => 0.35f, _ => 0.4f }, 0, velocity);
 
     public float Next()
     {
@@ -91,6 +93,18 @@ internal sealed class Clap(int sampleRate)
             case Sound.Rim:
                 _filter.Next(noise, 3000, 1);
                 sound = (0.7f * Tone(1720) + 0.6f * Tone(510)) * MathF.Exp(-_time / 0.012f) + _filter.Band * MathF.Exp(-_time / 0.004f);
+                break;
+            case Sound.Crack:
+                // A short snare with a second hand landing just after it.
+                _filter.Next(noise, 2300, 1.2f);
+                sound = (0.8f * _filter.Band + 0.35f * _filter.High) * (MathF.Exp(-_time / 0.03f) + (_time < 0.013f ? 0 : 0.7f * MathF.Exp(-(_time - 0.013f) / 0.045f)))
+                    + 0.55f * Tone(240) * MathF.Exp(-_time / 0.025f);
+                break;
+            case Sound.DustyClap:
+                // Held low and pushed, like a clap on a worn record.
+                var hands = MathF.Min(2, MathF.Floor(_time / Gap));
+                _filter.Next(noise, 1050, 1.3f);
+                sound = MathF.Tanh(_filter.Band * 3.5f) * 0.62f * MathF.Exp(-(_time - hands * Gap) / (hands < 2 ? 0.006f : 0.055f));
                 break;
             default:
                 var tail = _sound == Sound.BigClap ? 0.16f : 0.07f;
@@ -120,6 +134,7 @@ internal sealed class Hat(int sampleRate)
     private Sound _sound;
     private bool _high;
     private float _phase;
+    private float _held; // The noise DustyHat is holding.
     private float _length;
     private float _time = 2;
     private float _decay;
@@ -135,6 +150,7 @@ internal sealed class Hat(int sampleRate)
             Sound.Tick => (0.007f, 0.1f),
             Sound.Tambourine => (0.05f, 0.35f),
             Sound.Conga => (0.075f, 0.45f),
+            Sound.DustyHat => (0.028f, 0.25f),
             Sound.OpenMetal => (0.15f, 0.6f),
             Sound.Ride => (0.32f, 1.2f),
             Sound.Splash => (0.28f, 1.2f),
@@ -179,6 +195,12 @@ internal sealed class Hat(int sampleRate)
             case Sound.Splash:
                 _filter.Next(noise, 4200, 0.8f);
                 sound = _filter.High * 0.75f;
+                break;
+            case Sound.DustyHat:
+                // Each bit of noise is held for a moment, which gives it the grain of an old sampler.
+                if ((_phase += 14000f / sampleRate) >= 1) (_phase, _held) = (_phase - 1, noise);
+                _filter.Next(_held, 6200, 1.1f);
+                sound = _filter.Band * 1.5f;
                 break;
             default:
                 _filter.Next(noise, 7500, 1);

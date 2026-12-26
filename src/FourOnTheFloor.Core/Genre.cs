@@ -9,11 +9,11 @@ public enum Genre
 {
     /// <summary>The first patterns the app had: saw chords. No longer shown, but kept so that nobody's saved patterns are lost.</summary>
     House,
-    /// <summary>90s house: a dark, swinging organ bass that stabs a minor chord on its accents.</summary>
+    /// <summary>90s house: a warping, swinging bass that swoops down into its accents.</summary>
     Nineties,
     /// <summary>Acid house: a squelchy bass line of single notes instead of chords.</summary>
     Acid,
-    /// <summary>French house: a fuzzed bass riff that pumps hard.</summary>
+    /// <summary>French house: a heavy filtered loop of power chords that pumps hard.</summary>
     French,
     /// <summary>Tech house: a growling, rolling bass of single notes.</summary>
     Tech,

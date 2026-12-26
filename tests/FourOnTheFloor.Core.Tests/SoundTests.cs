@@ -101,6 +101,8 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.OrganBass)]
     [InlineData(Sound.DarkOrgan)]
     [InlineData(Sound.FuzzBass)]
+    [InlineData(Sound.WarpBass)]
+    [InlineData(Sound.FilterLoop)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
         var pattern = Only(Track.Chord, lead);
@@ -186,7 +188,7 @@ public sealed class SoundTests : IDisposable
         var book = PatternBook.Open(FilePath, out var problem);
         Assert.Null(problem);
         Assert.True(book[Slot.Of(first)].Original!.Matches(StarterBeats.For(first)));
-        Assert.Equal((StarterBeats.For(first).Bpm, Sound.FuzzBass), (book[Slot.Of(first)].Bpm, book[Slot.Of(first)].SoundOf(Track.Chord)));
+        Assert.Equal((StarterBeats.For(first).Bpm, Sound.FilterLoop), (book[Slot.Of(first)].Bpm, book[Slot.Of(first)].SoundOf(Track.Chord)));
 
         Write(Old(1, ""));
         book = PatternBook.Open(FilePath, out _);
@@ -196,7 +198,7 @@ public sealed class SoundTests : IDisposable
         // Only once: after that, going back to the genre's own sound sticks.
         book[Slot.Of(first)].Choose(Track.Chord, Sound.Own);
         book.Save();
-        Assert.Equal(Sound.FuzzBass, PatternBook.Open(FilePath, out _)[Slot.Of(first)].SoundOf(Track.Chord));
+        Assert.Equal(Sound.FilterLoop, PatternBook.Open(FilePath, out _)[Slot.Of(first)].SoundOf(Track.Chord));
 
         Write(Old(0, "\"Chord\":\"Piano\""));
         book = PatternBook.Open(FilePath, out _);
@@ -219,7 +221,7 @@ public sealed class SoundTests : IDisposable
 
         var fresh = Read(0);
         Assert.True(fresh.Original!.Matches(StarterBeats.For(third)));
-        Assert.Equal((StarterBeats.For(third).Bpm, Sound.FuzzBass), (fresh.Bpm, fresh.SoundOf(Track.Chord)));
+        Assert.Equal((StarterBeats.For(third).Bpm, Sound.FilterLoop), (fresh.Bpm, fresh.SoundOf(Track.Chord)));
         var edited = Read(1);
         Assert.Equal((119, Pattern.On, 60, Sound.TalkBox), (edited.Bpm, edited[Track.Kick, 1], edited[Track.Chord, 6], edited.SoundOf(Track.Chord)));
 
@@ -260,8 +262,11 @@ public sealed class SoundTests : IDisposable
         Assert.Equal(File.ReadAllText(FilePath), File.ReadAllText(backup));
         var beat = StarterBeats.For(StarterBeats.Written(last));
         Assert.True(fresh.Original!.Matches(beat));
-        Assert.Equal((beat.Bpm, 2, Sound.FuzzBass), (fresh.Bpm, fresh.Bars, fresh.SoundOf(Track.Chord)));
+        Assert.Equal((beat.Bpm, 2, Sound.FilterLoop), (fresh.Bpm, fresh.Bars, fresh.SoundOf(Track.Chord)));
+        var first = File.ReadAllText(backup);
         Assert.Equal(1, Read(1, 1).Bars); // Someone had put it back to one bar.
+        // The copy from before is still there.
+        Assert.Equal((first, File.ReadAllText(FilePath)), (File.ReadAllText(backup), File.ReadAllText(backup + "-2")));
 
         Pattern Read(int kick, int bars)
         {
@@ -271,6 +276,40 @@ public sealed class SoundTests : IDisposable
             var book = PatternBook.Open(FilePath, out var problem);
             Assert.Null(problem);
             return book[last];
+        }
+    }
+
+    [Theory]
+    [InlineData("Nineties", Genre.Nineties, "[185,0,0,57,0,0,185,0,0,57,0,60,0,0,55,57]", Sound.DarkOrgan, Sound.Kick909, Sound.WarpBass)]
+    [InlineData("French", Genre.French, "[185,0,57,0,57,0,0,57,185,0,57,0,60,0,313,69]", Sound.FuzzBass, Sound.HardKick, Sound.FilterLoop)]
+    public void OrganAndFuzzBeatsAreReplacedUnlessEdited(string list, Genre genre, string notes, Sound lead, Sound kick, Sound now)
+    {
+        // The first pattern each showed: the beats written first and last.
+        var (closed, open, clap) = genre == Genre.French
+            ? ("[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]", "[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]", "[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]")
+            : ("[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1]", "[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]", "[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]");
+        PatternBook.Open(FilePath, out _).Save();
+        var file = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        var slot = (int)genre * PatternBook.Slots;
+
+        var fresh = Read(0);
+        Assert.True(fresh.Matches(PatternBook.Default(slot)));
+        Assert.Equal((PatternBook.Default(slot).Bpm, now), (fresh.Bpm, fresh.SoundOf(Track.Chord)));
+        // An edited one stays, and sounds as it did.
+        var edited = Read(1);
+        Assert.Equal((111, Pattern.On, lead, kick), (edited.Bpm, edited[Track.Kick, 1], edited.SoundOf(Track.Chord), edited.SoundOf(Track.Kick)));
+
+        Pattern Read(int extra)
+        {
+            file["Edition"] = 6;
+            file[list]![0] = System.Text.Json.Nodes.JsonNode.Parse($$"""
+                {"Steps":{"Kick":[1,{{extra}},0,0,1,0,0,0,1,0,0,0,1,0,0,0],"Clap":{{clap}},"ClosedHat":{{closed}},"OpenHat":{{open}},"Chord":{{notes}}},
+                "Muted":[],"Bpm":111,"Genre":"{{genre}}","Sounds":{} }
+                """);
+            File.WriteAllText(FilePath, file.ToJsonString());
+            var book = PatternBook.Open(FilePath, out var problem);
+            Assert.Null(problem);
+            return book[slot];
         }
     }
 

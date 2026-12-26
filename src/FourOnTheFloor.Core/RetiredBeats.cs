@@ -289,9 +289,161 @@ public static partial class StarterBeats
     /// <summary>What rows sounded like when nobody had chosen, up to when 90s and French house became bass lines.</summary>
     private static readonly (Genre Genre, Track Track, Sound Sound)[] ChordFirsts =
     [
+        (Genre.Nineties, Track.Kick, Sound.Kick909),
+        (Genre.Nineties, Track.Clap, Sound.Clap),
         (Genre.Nineties, Track.Chord, Sound.BigPiano),
         (Genre.French, Track.Kick, Sound.DeepKick),
+        (Genre.French, Track.Clap, Sound.BigClap),
+        (Genre.French, Track.ClosedHat, Sound.Hat909),
         (Genre.French, Track.Chord, Sound.DiscoLoop),
+    ];
+
+    // 90s house as an organ bass in a basement, with a minor stab on each accent.
+    private static readonly Beat[] OrganNineties =
+    [
+        // Basement
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x.xxx.xxx.xxx.xx",
+             "..x...x...x...x.",
+             "0! . . 0 . . 0! . . 0 . 3 . . -2 0",
+             bpm: 124, swing: 57, filter: 45, pump: 20, echo: 0, reverb: 15),
+        // Tunnel: one note
+        Line("x...x...x...x...",
+             "............x...",
+             "xxxxxxxxxxxxxxxx",
+             "..x...x...x...x.",
+             "0 . 0 0! . 0 0 . 0 . 0! 0 . 0 12 .",
+             bpm: 125, swing: 55, filter: 35, pump: 30, echo: 15, reverb: 15),
+        // Warehouse stabs
+        Line("x...x...x...x...",
+             "....x.......x.x.",
+             "x.x.x.x.x.x.x.x.",
+             "..x...x...x...x.",
+             "0! . 0! . . 0 0! . . 0 . 0! . 3~ 0! .",
+             bpm: 128, swing: 53, filter: 58, pump: 45, echo: 0, reverb: 20),
+        // Garage skip
+        Line("x...x...x...x..x",
+             "....x..x....x...",
+             "xx.xxx.xxx.xxx.x",
+             "..x...x...x...x.",
+             "0! . 12 . . 0! . 0 . . 0! . 12~ 0 . 3",
+             bpm: 126, swing: 62, filter: 55, pump: 5, echo: 0, reverb: 10),
+        // Jersey bounce
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "..xx..x...xx..x.",
+             "..x...x...x...x.",
+             "0 . . 0! . 0 12~ 0 . 0! . 0 . . 10~ 12",
+             bpm: 122, swing: 58, filter: 52, pump: 15, echo: 0, reverb: 15),
+        // After hours: room for the echo
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x..x..x.xx.x..x.",
+             "..............x.",
+             "0! . . . . . 0 . . . 0! . . 0 . .",
+             bpm: 119, swing: 60, filter: 38, pump: 35, echo: 55, reverb: 35),
+        // Peak time
+        Line("x...x...x...x...",
+             "....x.......x..x",
+             "x..xx..xx..xx..x",
+             "..x...x...x...x.",
+             "0 0! . 0 0 . 0! 0 . 0 0! . 0 0! 3 5",
+             bpm: 127, swing: 54, filter: 60, pump: 40, echo: 0, reverb: 15),
+        // Dark shuffle, with a flat second
+        Line("x...x...x...x...",
+             "....x.......x...",
+             ".x.xx.x..x.xx.x.",
+             "......x.......x.",
+             "0! . 0 . -2~ 0 . . 0! . 0 . . 1~ 0 .",
+             bpm: 121, swing: 61, filter: 40, pump: 25, echo: 25, reverb: 20),
+    ];
+
+    // French house as one fuzzed riff each.
+    private static readonly Beat[] FuzzFrench =
+    [
+        // Rolling
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x.x.x.x.x.x.x.x.",
+             "..x...x...x...x.",
+             "0! . 0 0 . 0 . 0 0! . 0 0 . 3~ 0 .",
+             bpm: 122, swing: 50, filter: 42, pump: 80, echo: 0, reverb: 10),
+        // One note, all filter
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "xxxxxxxxxxxxxxxx",
+             "..x...x...x...x.",
+             "0! 0 0 0 0! 0 0 0 0! 0 0 0 0! 0 0 12",
+             bpm: 126, swing: 50, filter: 30, pump: 95, echo: 0, reverb: 15),
+        // Street riff: slow, with a strut
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x.x.x.x.x.x.x.x.",
+             "......x.......x.",
+             "0! . . 0 . 12~ 10 . 0! . . 3~ 5 . 3 .",
+             bpm: 112, swing: 54, filter: 52, pump: 55, echo: 0, reverb: 5),
+        // Rubber
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "..x...x...x...x.",
+             "..............x.",
+             "0 . 12!~ 0 . . 0~ 12 . 0 . 12!~ 0 . . -2",
+             bpm: 124, swing: 52, filter: 50, pump: 45, echo: 0, reverb: 10),
+        // Burner: fast and busy
+        Line("x...x...x...x...",
+             "....x.......x..x",
+             "x.xxx.xxx.xxx.xx",
+             "..x...x...x...x.",
+             "0! 0 . 0~ 12 . 0! 0 . 0 12!~ 10 . 7~ 5 3",
+             bpm: 128, swing: 50, filter: 60, pump: 70, echo: 0, reverb: 10),
+        // Underwater
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "...x...x...x...x",
+             "......x.......x.",
+             "0!~ 0 . . . . 0 . 0!~ 0 . . . . -2 .",
+             bpm: 118, swing: 50, filter: 22, pump: 85, echo: 30, reverb: 35),
+        // Slow and heavy
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x...x...x...x...",
+             "..............x.",
+             "0! . 0 . . 3~ 0 . 0! . 0 . 6~ 5 3 .",
+             bpm: 108, swing: 53, filter: 48, pump: 60, echo: 0, reverb: 15),
+        // Midnight loop
+        Line("x...x...x...x...",
+             "....x.......x...",
+             ".x.x.x.x.x.x.x.x",
+             "..x...x...x...x.",
+             "0! . 0 . 0 . . 0 0! . 0 . 3 . 0~ 12",
+             bpm: 120, swing: 50, filter: 40, pump: 75, echo: 10, reverb: 10),
+    ];
+
+    // What those chose instead of their genre's own sounds.
+    private static readonly Dictionary<(Genre, int), (Track, Sound)[]> BassDressed = new()
+    {
+        [(Genre.Nineties, 1)] = [(Track.ClosedHat, Sound.Hat909), (Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 2)] = [(Track.OpenHat, Sound.Ride)],
+        [(Genre.Nineties, 3)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.Nineties, 4)] = [(Track.ClosedHat, Sound.Conga)],
+        [(Genre.Nineties, 5)] = [(Track.ClosedHat, Sound.Conga), (Track.Clap, Sound.Rim), (Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 6)] = [(Track.OpenHat, Sound.Ride)],
+        [(Genre.French, 2)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.French, 5)] = [(Track.Kick, Sound.DeepKick)],
+        [(Genre.French, 6)] = [(Track.Clap, Sound.Snare)],
+    };
+
+    /// <summary>What rows sounded like when nobody had chosen, while 90s house was an organ bass and French house was fuzz.</summary>
+    private static readonly (Genre Genre, Track Track, Sound Sound)[] BassFirsts =
+    [
+        (Genre.Nineties, Track.Kick, Sound.Kick909),
+        (Genre.Nineties, Track.Clap, Sound.Clap),
+        (Genre.Nineties, Track.Chord, Sound.DarkOrgan),
+        (Genre.French, Track.Kick, Sound.HardKick),
+        (Genre.French, Track.Clap, Sound.BigClap),
+        (Genre.French, Track.ClosedHat, Sound.Hat909),
+        (Genre.French, Track.Chord, Sound.FuzzBass),
     ];
 
     private static readonly Dictionary<int, (Track, Sound)[]> DiscoDressed = new()
@@ -360,34 +512,42 @@ public static partial class StarterBeats
     }
 
     /// <summary>The beat a slot of 90s or French house had while they were about chords, with every sound chosen.</summary>
-    private static Pattern WithChords(int slot)
+    private static Pattern WithChords(int slot) => Dress(slot, PianoNineties, LoopFrench, ChordsDressed, ChordFirsts);
+
+    /// <summary>The same for while they were an organ bass and a fuzzed riff.</summary>
+    private static Pattern WithBass(int slot) => Dress(slot, OrganNineties, FuzzFrench, BassDressed, BassFirsts);
+
+    private static Pattern Dress(int slot, Beat[] nineties, Beat[] french, Dictionary<(Genre, int), (Track, Sound)[]> dressed,
+        (Genre, Track, Sound)[] firsts)
     {
         var (genre, at) = (PatternBook.GenreOf(slot), slot % PatternBook.Slots);
-        var pattern = Make((genre == Genre.French ? LoopFrench : PianoNineties)[at], genre);
-        foreach (var (track, sound) in ChordsDressed.GetValueOrDefault((genre, at), [])) pattern.Choose(track, sound);
-        KeepChordSounds(pattern);
+        var pattern = Make((genre == Genre.French ? french : nineties)[at], genre);
+        foreach (var (track, sound) in dressed.GetValueOrDefault((genre, at), [])) pattern.Choose(track, sound);
+        KeepSounds(pattern, firsts);
         return pattern;
     }
 
-    private static void KeepChordSounds(Pattern pattern)
+    private static void KeepSounds(Pattern pattern, (Genre, Track, Sound)[] firsts)
     {
-        foreach (var (from, track, sound) in ChordFirsts)
+        foreach (var (from, track, sound) in firsts)
             if (pattern.Genre == from && pattern.ChosenSound(track) == Sound.Own) pattern.Choose(track, sound);
     }
 
     /// <summary>
-    /// Replaces a 90s or French beat from when they were about chords, unless its first bar or sounds have been edited. The
-    /// second bar doesn't count, because it was made up. Any other pattern keeps the sounds it had.
+    /// Replaces a 90s or French beat from before they were as they are now, unless its first bar or sounds have been edited.
+    /// The second bar doesn't count, because it was made up. Any other pattern keeps the sounds it had.
     /// </summary>
     /// <param name="slot">Counting from 0 through every genre, as <see cref="For"/> does.</param>
+    /// <param name="wasChords">Whether it's from when they were about chords, instead of an organ bass and a fuzzed riff.</param>
     /// <returns>Whether it was replaced.</returns>
-    internal static bool RenewChords(int slot, Pattern pattern)
+    internal static bool Replace(int slot, Pattern pattern, bool wasChords)
     {
-        KeepChordSounds(pattern);
-        if (pattern.Original is { } original) KeepChordSounds(original);
+        var firsts = wasChords ? ChordFirsts : BassFirsts;
+        KeepSounds(pattern, firsts);
+        if (pattern.Original is { } original) KeepSounds(original, firsts);
         var genre = PatternBook.GenreOf(slot);
         if (pattern.Genre != genre || genre is not (Genre.Nineties or Genre.French)) return false;
-        var old = WithChords(slot);
+        var old = wasChords ? WithChords(slot) : WithBass(slot);
         if (!SameSounds(pattern, old) || !Enum.GetValues<Track>().All(track =>
             Enumerable.Range(0, Pattern.Steps).All(step => pattern[track, step] == old[track, step]))) return false;
         var bars = pattern.HasSecondBar ? pattern.Bars : Pattern.MostBars;

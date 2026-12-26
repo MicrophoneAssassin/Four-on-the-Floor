@@ -70,24 +70,24 @@ public static class Variation
         "x..x..x...xx..x.",
     ];
 
-    // An organ bass bounces off the beat, with gaps to swing in.
-    private static readonly string[] OrganBassRhythms =
+    // A warping bass leaves holes for the skippy drums, and bunches up before the bar comes round.
+    private static readonly string[] WarpRhythms =
     [
-        "x..x..x...x..x..",
-        "x..x..x.x..x..x.",
-        "x.x..x..x..x..x.",
-        "..x..x....x..x.x",
-        "x...x..x..x..x..",
+        "x..xxx.x.x.xx.xx",
+        "x.x..xxx..x.xx.x",
+        "xxx..x..xx.x..xx",
+        "x..x..x..x..xx.x",
+        "xxxx....xxx..xx.",
     ];
 
-    // A French riff sits on the kick and jumps off it.
-    private static readonly string[] FuzzRhythms =
+    // A French loop is chopped into long and short pieces, and always comes in on the first step.
+    private static readonly string[] FilterLoopRhythms =
     [
-        "x.x..x.xx.x..xx.",
-        "x..x.xx.x..xx.x.",
-        "xx.x..x.xx.x.xxx",
-        "x.x.x..xx.x.x.xx",
-        "x..x..xxx..x..x.",
+        "x.xx.xx.x.xx.xx.",
+        "xx.x.xx.xx.x.xx.",
+        "x..xx.x.x..xx.xx",
+        "x.x..x.xx.x.x.x.",
+        "xxx.x.x.xxx.x.xx",
     ];
 
     private static readonly int[] BassNotes = [0, 0, 0, 0, 12, 3, -2, 7];
@@ -179,7 +179,7 @@ public static class Variation
 
         void BassLine()
         {
-            var rhythm = Pick(current.Genre switch { Genre.Nineties => OrganBassRhythms, Genre.French => FuzzRhythms, _ => BassRhythms });
+            var rhythm = Pick(current.Genre switch { Genre.Nineties => WarpRhythms, Genre.French => FilterLoopRhythms, _ => BassRhythms });
             var started = false;
             for (var step = 0; step < Pattern.Steps; step++)
             {

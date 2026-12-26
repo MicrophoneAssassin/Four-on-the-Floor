@@ -72,65 +72,65 @@ public static partial class StarterBeats
             [(0, 57), (3, 57), (6, 57), (9, 57), (12, 52)], Bpm: 130, Filter: 90, Pump: 80, Echo: 25, Reverb: 30),
     ];
 
-    // An organ bass in a basement: everything swings, and each accent is a minor stab.
+    // A warping bass under skippy, swinging drums. Each accent swoops down into its note, and notes tied by slides hang on.
     private static readonly Beat[] Nineties =
     [
-        // Basement
+        // Undertow
         Line("x...x...x...x...",
              "....x.......x...",
-             "x.xxx.xxx.xxx.xx",
+             "x..xx.xx.x.xx.xx",
              "..x...x...x...x.",
-             "0! . . 0 . . 0! . . 0 . 3 . . -2 0",
-             bpm: 124, swing: 57, filter: 45, pump: 20, echo: 0, reverb: 15),
-        // Tunnel: one note
-        Line("x...x...x...x...",
-             "............x...",
-             "xxxxxxxxxxxxxxxx",
-             "..x...x...x...x.",
-             "0 . 0 0! . 0 0 . 0 . 0! 0 . 0 12 .",
-             bpm: 125, swing: 55, filter: 35, pump: 30, echo: 15, reverb: 15),
-        // Warehouse stabs
-        Line("x...x...x...x...",
-             "....x.......x.x.",
-             "x.x.x.x.x.x.x.x.",
-             "..x...x...x...x.",
-             "0! . 0! . . 0 0! . . 0 . 0! . 3~ 0! .",
-             bpm: 128, swing: 53, filter: 58, pump: 45, echo: 0, reverb: 20),
-        // Garage skip
-        Line("x...x...x...x..x",
-             "....x..x....x...",
-             "xx.xxx.xxx.xxx.x",
-             "..x...x...x...x.",
-             "0! . 12 . . 0! . 0 . . 0! . 12~ 0 . 3",
-             bpm: 126, swing: 62, filter: 55, pump: 5, echo: 0, reverb: 10),
-        // Jersey bounce
+             "0~ 0~ 0 . . 0 . . 3~ 3 . 0 . . -2~ -2",
+             bpm: 125, swing: 58, filter: 38, pump: 35, echo: 0, reverb: 15),
+        // Dub plate: room for the echo
         Line("x...x...x...x...",
              "....x.......x...",
-             "..xx..x...xx..x.",
-             "..x...x...x...x.",
-             "0 . . 0! . 0 12~ 0 . 0! . 0 . . 10~ 12",
-             bpm: 122, swing: 58, filter: 52, pump: 15, echo: 0, reverb: 15),
-        // After hours: room for the echo
-        Line("x...x...x...x...",
-             "....x.......x...",
-             "x..x..x.xx.x..x.",
+             "...x..xx...x..x.",
              "..............x.",
-             "0! . . . . . 0 . . . 0! . . 0 . .",
-             bpm: 119, swing: 60, filter: 38, pump: 35, echo: 55, reverb: 35),
+             "0~ 0~ 0 . . . 3~ 0 . . . . . . -5~ -2",
+             bpm: 120, swing: 61, filter: 34, pump: 40, echo: 45, reverb: 35),
         // Peak time
         Line("x...x...x...x...",
              "....x.......x..x",
-             "x..xx..xx..xx..x",
+             "x.xxx.xxx.xxx.xx",
              "..x...x...x...x.",
-             "0 0! . 0 0 . 0! 0 . 0 0! . 0 0! 3 5",
-             bpm: 127, swing: 54, filter: 60, pump: 40, echo: 0, reverb: 15),
-        // Dark shuffle, with a flat second
+             "0! 0 . 0 12!~ 0 . 0 0! 0 . 3 12!~ 10~ 7 3",
+             bpm: 132, swing: 54, filter: 56, pump: 20, echo: 0, reverb: 10),
+        // Siren
+        Line("x...x...x...x...",
+             "....x..x....x...",
+             "x.x.x.xxx.x.x.x.",
+             "..x...x...x...x.",
+             "12!~ 0~ 0 . 12!~ 3~ 3 . 12!~ 0~ 0 . 10!~ 5~ 3 0",
+             bpm: 129, swing: 55, filter: 58, pump: 45, echo: 0, reverb: 15),
+        // Warp
         Line("x...x...x...x...",
              "....x.......x...",
-             ".x.xx.x..x.xx.x.",
+             "xx.xx.xx.xxxx.xx",
+             "..x...x...x...x.",
+             "0! . . 12!~ 0~ 0 . 0 . 0! . 12!~ 0 . 3~ 5",
+             bpm: 128, swing: 59, filter: 54, pump: 25, echo: 0, reverb: 10),
+        // Threes, on one note
+        Line("x...x...x...x...",
+             "............x...",
+             "x.xx.xx.x.xx.xx.",
+             "..x...x...x...x.",
+             "0 . . 0 . . 0 . . 0 . . 0~ 0 . 12",
+             bpm: 126, swing: 56, filter: 36, pump: 30, echo: 15, reverb: 15),
+        // Skipping
+        Line("x...x...x..xx...",
+             "....x..x....x..x",
+             ".xxx.xx..xxx.xx.",
+             "..x...x...x...x.",
+             "0! . 0 . . 12!~ 7~ 0 . . 0! . 15!~ 12 . 10",
+             bpm: 130, swing: 62, filter: 55, pump: 15, echo: 0, reverb: 10),
+        // Night bus: long, low notes
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x..x.xx.x..x.xx.",
              "......x.......x.",
-             "0! . 0 . -2~ 0 . . 0! . 0 . . 1~ 0 .",
-             bpm: 121, swing: 61, filter: 40, pump: 25, echo: 25, reverb: 20),
+             "0~ 0~ 0~ 0 . . . . -4~ -4~ -4 . . -2~ -2 .",
+             bpm: 122, swing: 60, filter: 32, pump: 50, echo: 25, reverb: 30),
     ];
 
     // Mostly drum machine and one bass line. The filter starts part shut, to leave somewhere to go.
@@ -194,65 +194,65 @@ public static partial class StarterBeats
              bpm: 128, swing: 50, filter: 70, pump: 35, echo: 15, reverb: 10),
     ];
 
-    // One fuzzed riff each: mostly straight, pumping hard, with the filter part shut and waiting to be opened.
+    // A loop of heavy power chords, held long or chopped up, breathing with the pump. The filter starts part shut and waits.
     private static readonly Beat[] FrenchHouse =
     [
-        // Rolling
+        // Roller
         Line("x...x...x...x...",
              "....x.......x...",
              "x.x.x.x.x.x.x.x.",
              "..x...x...x...x.",
-             "0! . 0 0 . 0 . 0 0! . 0 0 . 3~ 0 .",
-             bpm: 122, swing: 50, filter: 42, pump: 80, echo: 0, reverb: 10),
+             "0 . 0 0 . 0 0 . -4 . -4 -4 . -2 -2 .",
+             bpm: 124, swing: 50, filter: 34, pump: 85, echo: 0, reverb: 10),
         // One note, all filter
         Line("x...x...x...x...",
              "....x.......x...",
              "xxxxxxxxxxxxxxxx",
              "..x...x...x...x.",
-             "0! 0 0 0 0! 0 0 0 0! 0 0 0 0! 0 0 12",
-             bpm: 126, swing: 50, filter: 30, pump: 95, echo: 0, reverb: 15),
-        // Street riff: slow, with a strut
+             "0~ 0~ 0 0 0~ 0~ 0 0 0~ 0~ 0 0 0~ 0~ 0 12",
+             bpm: 126, swing: 50, filter: 27, pump: 100, echo: 0, reverb: 15),
+        // Chopped
         Line("x...x...x...x...",
              "....x.......x...",
-             "x.x.x.x.x.x.x.x.",
-             "......x.......x.",
-             "0! . . 0 . 12~ 10 . 0! . . 3~ 5 . 3 .",
-             bpm: 112, swing: 54, filter: 52, pump: 55, echo: 0, reverb: 5),
-        // Rubber
-        Line("x...x...x...x...",
-             "....x.......x...",
+             "x.xxx.xxx.xxx.xx",
              "..x...x...x...x.",
-             "..............x.",
-             "0 . 12!~ 0 . . 0~ 12 . 0 . 12!~ 0 . . -2",
-             bpm: 124, swing: 52, filter: 50, pump: 45, echo: 0, reverb: 10),
+             "0! 0 . 0! . 0 0! . 3! 3 . 3! . 5 3! .",
+             bpm: 125, swing: 50, filter: 52, pump: 70, echo: 0, reverb: 5),
+        // Offbeats
+        Line("x...x...x...x...",
+             "....x.......x...",
+             "x...x...x...x...",
+             "..x...x...x...x.",
+             ". . 0!~ 0 . . 0!~ 0 . . 3!~ 3 . . 5!~ 7",
+             bpm: 127, swing: 50, filter: 50, pump: 60, echo: 0, reverb: 10),
         // Burner: fast and busy
         Line("x...x...x...x...",
              "....x.......x..x",
-             "x.xxx.xxx.xxx.xx",
+             "xx.xxx.xxx.xxx.x",
              "..x...x...x...x.",
-             "0! 0 . 0~ 12 . 0! 0 . 0 12!~ 10 . 7~ 5 3",
-             bpm: 128, swing: 50, filter: 60, pump: 70, echo: 0, reverb: 10),
+             "0! 0 12! 0 . 0 12! 0 3! 3 15! 3 . -2 10! -2",
+             bpm: 130, swing: 50, filter: 55, pump: 75, echo: 0, reverb: 10),
         // Underwater
         Line("x...x...x...x...",
              "....x.......x...",
              "...x...x...x...x",
              "......x.......x.",
-             "0!~ 0 . . . . 0 . 0!~ 0 . . . . -2 .",
-             bpm: 118, swing: 50, filter: 22, pump: 85, echo: 30, reverb: 35),
-        // Slow and heavy
+             "0~ 0~ 0 . . . 0 . -4~ -4~ -4 . . . -2 .",
+             bpm: 118, swing: 50, filter: 24, pump: 80, echo: 25, reverb: 35),
+        // Steamroller: slow and heavy, with a flat fifth
         Line("x...x...x...x...",
              "....x.......x...",
-             "x...x...x...x...",
-             "..............x.",
-             "0! . 0 . . 3~ 0 . 0! . 0 . 6~ 5 3 .",
-             bpm: 108, swing: 53, filter: 48, pump: 60, echo: 0, reverb: 15),
-        // Midnight loop
+             "x.x.x.x.x.x.x.x.",
+             "......x.......x.",
+             "0! . 0! . . 0 . 0 0! . 0! . 6!~ 5 3 .",
+             bpm: 112, swing: 53, filter: 54, pump: 65, echo: 0, reverb: 10),
+        // Long loop: four held chords going down
         Line("x...x...x...x...",
              "....x.......x...",
              ".x.x.x.x.x.x.x.x",
              "..x...x...x...x.",
-             "0! . 0 . 0 . . 0 0! . 0 . 3 . 0~ 12",
-             bpm: 120, swing: 50, filter: 40, pump: 75, echo: 10, reverb: 10),
+             "0~ 0~ 0~ 0 3~ 3~ 3~ 3 -2~ -2~ -2~ -2 -4~ -4~ -4~ -4",
+             bpm: 122, swing: 50, filter: 31, pump: 95, echo: 0, reverb: 15),
     ];
 
     // A bass that stays out of the kick's way.
@@ -319,13 +319,11 @@ public static partial class StarterBeats
     // Beats that don't use their genre's own sounds throughout.
     private static readonly Dictionary<(Genre, int), (Track, Sound)[]> Dressed = new()
     {
-        [(Genre.Nineties, 1)] = [(Track.ClosedHat, Sound.Hat909), (Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 1)] = [(Track.Clap, Sound.Rim), (Track.Kick, Sound.DeepKick)],
         [(Genre.Nineties, 2)] = [(Track.OpenHat, Sound.Ride)],
-        [(Genre.Nineties, 3)] = [(Track.Clap, Sound.Snare)],
-        [(Genre.Nineties, 4)] = [(Track.ClosedHat, Sound.Conga)],
-        [(Genre.Nineties, 5)] = [(Track.ClosedHat, Sound.Conga), (Track.Clap, Sound.Rim), (Track.Kick, Sound.DeepKick)],
-        [(Genre.Nineties, 6)] = [(Track.OpenHat, Sound.Ride)],
-        [(Genre.French, 2)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.Nineties, 5)] = [(Track.ClosedHat, Sound.Hat909)],
+        [(Genre.Nineties, 7)] = [(Track.ClosedHat, Sound.Conga)],
+        [(Genre.French, 3)] = [(Track.Kick, Sound.HardKick)],
         [(Genre.French, 5)] = [(Track.Kick, Sound.DeepKick)],
         [(Genre.French, 6)] = [(Track.Clap, Sound.Snare)],
         [(Genre.Tech, 1)] = [(Track.Chord, Sound.FmBass), (Track.ClosedHat, Sound.Shaker)],
