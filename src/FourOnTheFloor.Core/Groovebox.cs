@@ -39,14 +39,19 @@ public sealed class Groovebox
     private readonly Clap _clap;
     private readonly Hat _hat;
     private readonly Hat _ride; // Its own, because hats don't cut a ride short.
+    private readonly Hat _conga; // Its own too, so it plays along with the open hat.
     private readonly ChordStab[] _chords;
     private readonly OrganStab[] _organs;
     private readonly PianoStab[] _pianos;
+    private readonly PianoStab[] _bigPianos;
     private readonly RaveStab[] _raves;
     private readonly AcidLine _acid;
     private readonly LoopedChord _loop;
     private readonly RollingBass _bass;
     private readonly FmBass _fm;
+    private readonly OrganBass _organBass;
+    private readonly DiscoLoop _disco;
+    private readonly TalkBox _talk;
     private readonly LowPass _chordFilter;
     private readonly Pump _pumping;
     private readonly Echo _echoing;
@@ -75,14 +80,19 @@ public sealed class Groovebox
         _clap = new(sampleRate);
         _hat = new(sampleRate);
         _ride = new(sampleRate);
+        _conga = new(sampleRate);
         _chords = [.. Enumerable.Range(0, 6).Select(_ => new ChordStab(sampleRate))];
         _organs = [.. _chords.Select(_ => new OrganStab(sampleRate))];
         _acid = new(sampleRate);
         _loop = new(sampleRate);
         _bass = new(sampleRate);
         _fm = new(sampleRate);
+        _organBass = new(sampleRate);
+        _disco = new(sampleRate);
+        _talk = new(sampleRate);
         _chordFilter = new(sampleRate, 2.5f);
-        _pianos = [.. _chords.Select(_ => new PianoStab(sampleRate))];
+        _pianos = [.. _chords.Select(_ => new PianoStab(sampleRate, ChordStab.Notes, 1))];
+        _bigPianos = [.. _chords.Select(_ => new PianoStab(sampleRate, PianoStab.Major, 1.5f))];
         _raves = [.. _chords.Select(_ => new RaveStab(sampleRate))];
         _pumping = new(sampleRate);
         _echoing = new(sampleRate, SlowestBpm);
@@ -229,7 +239,7 @@ public sealed class Groovebox
     /// <summary>Starts the pattern from its first step, straight away, or stops it.</summary>
     public void ToggleLoop() => _requests.Enqueue(new(Kind.Loop, 0, 0));
 
-    /// <summary>Plays a minor 9th chord from one note, or just the note if the sound <see cref="Sounds.IsBass"/>, with an accent if it's hard.</summary>
+    /// <summary>Plays the sound's kind of chord from one note, or just the note if the sound <see cref="Sounds.IsBass"/>, with an accent if it's hard.</summary>
     /// <param name="root">MIDI note number, where 60 is middle C.</param>
     public void PlayChord(int root, float velocity)
     {
@@ -264,6 +274,9 @@ public sealed class Groovebox
         if (lead == Sound.LoopedChord) _loop.Open = FilterOpen;
         if (lead == Sound.RollingBass) _bass.Open = FilterOpen;
         if (lead is Sound.FmBass or Sound.SubBass) _fm.Open = FilterOpen;
+        if (lead == Sound.OrganBass) _organBass.Open = FilterOpen;
+        if (lead == Sound.DiscoLoop) _disco.Open = FilterOpen;
+        if (lead == Sound.TalkBox) _talk.Open = FilterOpen;
 
         for (var i = 0; i + channels <= buffer.Length; i += channels)
         {
@@ -285,14 +298,16 @@ public sealed class Groovebox
             foreach (var chord in _chords) chords += 0.5f * chord.Next();
             foreach (var organ in _organs) chords += 0.5f * organ.Next();
             foreach (var piano in _pianos) chords += 0.5f * piano.Next();
+            foreach (var piano in _bigPianos) chords += 0.5f * piano.Next();
             foreach (var rave in _raves) chords += 0.5f * rave.Next();
-            chords = _chordFilter.Next(chords) + _acid.Next() + _loop.Next() + _bass.Next() + _fm.Next();
+            chords = _chordFilter.Next(chords) + _acid.Next() + _loop.Next() + _bass.Next() + _fm.Next()
+                + _organBass.Next() + _disco.Next() + _talk.Next();
             var echo = _echoing.Next(chords, Echo / 100f, Bpm);
             var riser = _build.Riser(Bpm);
             var reverb = _reverbing.Next(chords + echo + 0.5f * clap + riser, MathF.Max(Reverb / 100f, 0.9f * _build.Level));
             var pumped = _pumping.Next(Pump / 100f);
             // The kick ducks the echo and reverb too, so they fill the gaps between beats without burying it.
-            var sound = 0.8f * _kick.Next() + clap + 0.25f * (_hat.Next() + _ride.Next())
+            var sound = 0.8f * _kick.Next() + clap + 0.25f * (_hat.Next() + _ride.Next() + _conga.Next())
                 + (chords + echo + reverb) * pumped;
             // The riser and crash skip the pattern's filter, so they're heard even when it's nearly shut.
             sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash();
@@ -383,14 +398,19 @@ public sealed class Groovebox
         if (Has(Track.Kick)) KickAndPump(1);
         if (Has(Track.Clap)) _clap.Hit(pattern.SoundOf(Track.Clap), 1);
         if (Has(Track.OpenHat)) (pattern.SoundOf(Track.OpenHat) == Sound.Ride ? _ride : _hat).Hit(pattern.SoundOf(Track.OpenHat), 1);
-        else if (Has(Track.ClosedHat)) _hat.Hit(pattern.SoundOf(Track.ClosedHat), 1);
+        if (Has(Track.ClosedHat))
+        {
+            var closed = pattern.SoundOf(Track.ClosedHat);
+            if (closed == Sound.Conga) _conga.Hit(closed, 1);
+            else if (!Has(Track.OpenHat)) _hat.Hit(closed, 1);
+        }
         if (Has(Track.Chord))
         {
             var value = pattern[Track.Chord, step];
             var note = Pattern.NoteOf(value);
             // A slide lasts a little into the next step, so the note there finds it still held.
             var lead = pattern.SoundOf(Track.Chord);
-            var held = lead == Sound.LoopedChord ? length * UntilNextChord(pattern, step)
+            var held = lead.IsLoop() ? length * UntilNextChord(pattern, step)
                 : (value & Pattern.Slide) != 0 ? length + _samplesPerMinute / 60 * 0.005 : length * 0.55;
             Play(lead, note, 0.7f, (value & Pattern.Accent) != 0, held);
         }
@@ -420,8 +440,11 @@ public sealed class Groovebox
             case Sound.Acid or Sound.SquareAcid: _acid.Hit(lead, note, accented, (int)samples); break;
             case Sound.FmBass or Sound.SubBass: _fm.Hit(lead, note, accented, (int)samples); break;
             case Sound.RollingBass: _bass.Hit(note, accented, (int)samples); break;
-            case Sound.LoopedChord:
-                _loop.Hit(note, velocity, (int)samples);
+            case Sound.OrganBass: _organBass.Hit(note, accented, (int)samples); break;
+            case Sound.LoopedChord or Sound.DiscoLoop or Sound.TalkBox:
+                if (lead == Sound.LoopedChord) _loop.Hit(note, velocity, (int)samples);
+                else if (lead == Sound.DiscoLoop) _disco.Hit(note, velocity, (int)samples);
+                else _talk.Hit(note, velocity, (int)samples);
                 _echoing.MakeWay();
                 break;
             default: HitChord(lead, note, velocity); break;
@@ -434,6 +457,7 @@ public sealed class Groovebox
         {
             case Sound.Organ: _organs[_nextChord].Hit(root, velocity); break;
             case Sound.Piano: _pianos[_nextChord].Hit(root, velocity); break;
+            case Sound.BigPiano: _bigPianos[_nextChord].Hit(root, velocity); break;
             case Sound.Rave: _raves[_nextChord].Hit(root, velocity); break;
             default: _chords[_nextChord].Hit(root, velocity); break;
         }

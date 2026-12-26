@@ -118,6 +118,8 @@ internal sealed class Hat(int sampleRate)
     private readonly StateVariableFilter _filter = new(sampleRate);
     private readonly float[] _phases = new float[Metal.Length];
     private Sound _sound;
+    private bool _high;
+    private float _phase;
     private float _length;
     private float _time = 2;
     private float _decay;
@@ -131,12 +133,16 @@ internal sealed class Hat(int sampleRate)
             Sound.MetalHat => (0.03f, 0.3f),
             Sound.Shaker => (0.035f, 0.3f),
             Sound.Tick => (0.007f, 0.1f),
+            Sound.Tambourine => (0.05f, 0.35f),
+            Sound.Conga => (0.075f, 0.45f),
             Sound.OpenMetal => (0.15f, 0.6f),
             Sound.Ride => (0.32f, 1.2f),
             Sound.Splash => (0.28f, 1.2f),
             Sound.Open909 => (0.13f, 0.5f),
             _ => (0.025f, 0.5f),
         };
+        // Two drums, played in turn.
+        if (sound == Sound.Conga) (_high, _phase) = (!_high, 0);
     }
 
     public float Next()
@@ -159,6 +165,16 @@ internal sealed class Hat(int sampleRate)
             case Sound.Shaker:
                 _filter.Next(noise, 6000, 1.2f);
                 sound = _filter.Band * 1.6f * MathF.Min(1, _time / 0.014f);
+                break;
+            case Sound.Tambourine:
+                // Jingles: metal much higher than a hat's, shaken twice.
+                _filter.Next(Clang(2.6f) + 0.5f * noise, 8000, 1.5f);
+                sound = _filter.High * (_time < 0.022f ? 0.7f : 1.1f);
+                break;
+            case Sound.Conga:
+                _phase += (_high ? 345 : 215) * (1 + 0.35f * MathF.Exp(-_time / 0.012f)) / sampleRate;
+                _filter.Next(noise, 1900, 1.5f);
+                sound = 1.5f * MathF.Sin(MathF.Tau * _phase) * MathF.Min(1, _time / 0.001f) + 1.2f * _filter.Band * MathF.Exp(-_time / 0.006f);
                 break;
             case Sound.Splash:
                 _filter.Next(noise, 4200, 0.8f);

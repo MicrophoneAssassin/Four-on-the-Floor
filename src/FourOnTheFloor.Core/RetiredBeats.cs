@@ -1,0 +1,155 @@
+namespace FourOnTheFloor.Core;
+
+// The beats 90s and French house had before they got sounds of their own: they were too alike. Saved books that still have
+// them get the new ones.
+public static partial class StarterBeats
+{
+    private static readonly Beat[] OldNineties =
+    [
+        // Garage organ
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x..xx..xx..xx..x",
+            "..x...x...x...x.",
+            [(0, 57), (3, 57), (6, 57), (10, 55), (13, 57)], Bpm: 122, Swing: 56, Pump: 30, Reverb: 20),
+        // Piano-house push
+        new("x...x...x...x...",
+            "....x.......x...",
+            ".x.x.x.x.x.x.x.x",
+            "..x...x...x...x.",
+            [(0, 53), (3, 53), (6, 53), (8, 55), (11, 55), (14, 55)], Bpm: 124, Swing: 53, Pump: 40, Reverb: 25),
+        // Deep and late
+        new("x...x...x...x...",
+            "....x.......x...",
+            "...x...x...x..xx",
+            "..x...x...x.....",
+            [(2, 60), (5, 60), (10, 55), (13, 55)], Bpm: 120, Swing: 57, Filter: 85, Pump: 45, Echo: 25, Reverb: 40),
+        // Swinging New Jersey
+        new("x...x...x...x..x",
+            "....x.......x...",
+            "xx.xxx.xxx.xxx.x",
+            "..x...x...x...x.",
+            [(0, 55), (3, 55), (7, 55), (10, 58), (13, 53)], Bpm: 123, Swing: 60, Pump: 25, Reverb: 15),
+        // Big room: a stab on every offbeat
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x...x...x...x...",
+            "..x...x...x...x.",
+            [(2, 57), (6, 57), (10, 53), (14, 55)], Bpm: 126, Pump: 60, Reverb: 30),
+        // Chicago: a clap that rolls into the next bar
+        new("x...x...x...x...",
+            "....x.......x.xx",
+            "x.x.x.x.x.x.x.x.",
+            "......x.......x.",
+            [(0, 52), (3, 52), (6, 52), (10, 52), (12, 55)], Bpm: 121, Swing: 54, Pump: 20, Echo: 20, Reverb: 10),
+        // Dub: two stabs and their echo
+        new("x...x...x...x...",
+            "....x.......x...",
+            "..x..x....x..x..",
+            "..............x.",
+            [(3, 54), (6, 54)], Bpm: 122, Swing: 55, Filter: 80, Pump: 35, Echo: 65, Reverb: 45),
+        // Peak time
+        new("x...x...x...x.x.",
+            "....x..x....x...",
+            "x..xx..xx..xx..x",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (5, 57), (8, 60), (10, 60), (13, 55)], Bpm: 127, Swing: 53, Pump: 50, Reverb: 20),
+    ];
+
+    private static readonly Beat[] OldFrench =
+    [
+        // Rolling loop
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x.x.x.x.x.x.x.x.",
+            "..x...x...x...x.",
+            [(2, 57), (5, 57), (10, 53), (13, 55)], Bpm: 124, Filter: 45, Pump: 80, Reverb: 10),
+        // One chord, all filter
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x.xxx.xxx.xxx.xx",
+            "..x...x...x...x.",
+            [(0, 57), (3, 57), (6, 57), (8, 57), (11, 57), (14, 57)], Bpm: 126, Filter: 30, Pump: 90, Reverb: 15),
+        // Offbeats
+        new("x...x...x...x...",
+            "....x.......x...",
+            "x...x...x...x...",
+            "..x...x...x...x.",
+            [(2, 55), (6, 55), (10, 60), (14, 58)], Bpm: 125, Swing: 53, Filter: 50, Pump: 70, Echo: 10, Reverb: 10),
+        // Slow and heavy
+        new("x...x...x...x...",
+            "....x.......x...",
+            "..x...x...x...x.",
+            "..............x.",
+            [(0, 53), (3, 53), (6, 53), (10, 58), (14, 55)], Bpm: 118, Swing: 55, Filter: 42, Pump: 95, Reverb: 20),
+        // Disco cut-up
+        new("x...x...x...x...",
+            "....x.......x..x",
+            "x..xx..xx..xx..x",
+            "..x...x...x...x.",
+            [(2, 57), (4, 57), (6, 60), (10, 55), (12, 55), (14, 53)], Bpm: 127, Swing: 52, Filter: 55, Pump: 65, Reverb: 10),
+        // Underwater
+        new("x...x...x...x...",
+            "....x.......x...",
+            "...x...x...x...x",
+            "......x.......x.",
+            [(2, 54), (10, 59)], Bpm: 121, Filter: 25, Pump: 75, Echo: 35, Reverb: 40),
+        // Late lift
+        new("x...x...x...x...",
+            "....x.......x...",
+            ".x.x.x.x.x.x.x.x",
+            "..x...x...x...x.",
+            [(0, 55), (3, 55), (6, 58), (10, 53), (13, 53)], Bpm: 123, Swing: 54, Filter: 48, Pump: 60, Echo: 20, Reverb: 25),
+        // Peak time
+        new("x...x...x...x...",
+            "....x.......x.x.",
+            "xx.xxx.xxx.xxx.x",
+            "..x...x...x...x.",
+            [(0, 57), (2, 57), (5, 57), (8, 55), (10, 55), (13, 52)], Bpm: 129, Filter: 60, Pump: 85, Reverb: 15),
+    ];
+
+    private static readonly Dictionary<(Genre, int), (Track, Sound)[]> OldDressed = new()
+    {
+        [(Genre.Nineties, 1)] = [(Track.Chord, Sound.Piano)],
+        [(Genre.Nineties, 2)] = [(Track.Kick, Sound.DeepKick)],
+        [(Genre.Nineties, 3)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.Nineties, 4)] = [(Track.Chord, Sound.Piano)],
+        [(Genre.Nineties, 7)] = [(Track.Chord, Sound.Rave), (Track.OpenHat, Sound.Ride)],
+        [(Genre.French, 3)] = [(Track.Kick, Sound.DeepKick)],
+        [(Genre.French, 4)] = [(Track.Clap, Sound.Snare)],
+        [(Genre.French, 5)] = [(Track.Chord, Sound.Piano), (Track.ClosedHat, Sound.Shaker)],
+        [(Genre.French, 7)] = [(Track.Kick, Sound.HardKick), (Track.OpenHat, Sound.Ride)],
+    };
+
+    /// <summary>What rows sounded like when nobody had chosen, where that has changed since.</summary>
+    private static readonly (Genre Genre, Track Track, Sound Sound)[] OldFirsts =
+    [
+        (Genre.Nineties, Track.Clap, Sound.BigClap),
+        (Genre.Nineties, Track.Chord, Sound.Organ),
+        (Genre.French, Track.Kick, Sound.Kick909),
+        (Genre.French, Track.ClosedHat, Sound.Hat909),
+        (Genre.French, Track.Chord, Sound.LoopedChord),
+    ];
+
+    /// <summary>
+    /// Brings a pattern saved before those beats were replaced up to date. One nobody has edited becomes the slot's new beat.
+    /// Any other keeps the sounds it had.
+    /// </summary>
+    /// <param name="hasSounds">Whether it was saved with a choice of sounds. Before that, there was nothing to choose.</param>
+    internal static void Renew(int slot, Pattern pattern, bool hasSounds)
+    {
+        var (genre, at) = (PatternBook.GenreOf(slot), slot % PatternBook.Slots);
+        if (pattern.Genre == genre && genre is Genre.Nineties or Genre.French)
+        {
+            var old = Make((genre == Genre.French ? OldFrench : OldNineties)[at], genre);
+            foreach (var (track, sound) in OldDressed.GetValueOrDefault((genre, at), [])) old.Choose(track, sound);
+            if (pattern.Matches(old) && (!hasSounds || Enum.GetValues<Track>().All(track => pattern.ChosenSound(track) == old.ChosenSound(track))))
+            {
+                pattern.Become(For(slot));
+                return;
+            }
+        }
+        foreach (var (from, track, sound) in OldFirsts)
+            if (pattern.Genre == from && pattern.ChosenSound(track) == Sound.Own) pattern.Choose(track, sound);
+    }
+}

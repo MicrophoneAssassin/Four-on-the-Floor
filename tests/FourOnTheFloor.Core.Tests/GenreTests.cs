@@ -76,9 +76,9 @@ public sealed class GenreTests : IDisposable
     }
 
     [Fact]
-    public void EveryGenreIsShownOnceAndSaved()
+    public void EveryGenreIsSavedAndAllButTheOldHouseAreShown()
     {
-        Assert.Equal(Genres.All, Genres.Shown.Order());
+        Assert.Equal(Genres.All.Except([Genre.House]), Genres.Shown.Order());
         var book = Open();
         foreach (var genre in Genres.All) book[(int)genre * PatternBook.Slots + 3].Bpm = 101 + (int)genre;
         book.Save();
@@ -172,6 +172,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.Nineties)]
     public void TheFilterKnobMovesTheLeadAndLeavesTheDrumsAlone(Genre genre)
     {
         var lead = Line(57);
@@ -195,6 +196,7 @@ public sealed class GenreTests : IDisposable
     [InlineData(Genre.Acid)]
     [InlineData(Genre.French)]
     [InlineData(Genre.Tech)]
+    [InlineData(Genre.Nineties)]
     public void EveryBeatCanBeSweptAllTheWayAndDropped(Genre genre)
     {
         for (var number = 0; number < PatternBook.Slots; number++)
@@ -219,17 +221,40 @@ public sealed class GenreTests : IDisposable
     }
 
     [Fact]
-    public void NinetiesChordsHaveTheirOwnSoundAndTheSameNotes()
+    public void OrganChordsHaveTheirOwnSoundAndTheSameNotes()
     {
         _box.PlayChord(57, 1);
         var saws = Play(_box, 0.4);
-        var other = new Groovebox(Rate, new() { Genre = Genre.Nineties });
+        var pattern = new Pattern();
+        pattern.Choose(Track.Chord, Sound.Organ);
+        var other = new Groovebox(Rate, pattern);
         other.PlayChord(57, 1);
         var organ = Play(other, 0.4);
         Assert.InRange(Loudness(organ) / Loudness(saws), 0.6, 1.7);
         Assert.NotEqual(saws, organ);
         var wrong = new[] { 1, 4, 6, 9 }.Max(n => Strength(organ, 57 + n));
         Assert.All(new[] { 0, 3, 7, 10, 14 }, n => Assert.True(Strength(organ, 57 + n) > 2 * wrong, $"{n} semitones up"));
+    }
+
+    [Fact]
+    public void FrenchAndNinetiesHaveNoSoundInCommonToStartWith() =>
+        Assert.All(Enum.GetValues<Track>(), track =>
+            Assert.NotEqual(Sounds.Fitting(Genre.French, track)[0], Sounds.Fitting(Genre.Nineties, track)[0]));
+
+    [Fact]
+    public void TheBigPianoIsMajorAndTheTalkBoxMinor()
+    {
+        Assert.InRange(Third(Sound.BigPiano, 4) / Third(Sound.BigPiano, 3), 2, 1000);
+        Assert.InRange(Third(Sound.TalkBox, 3) / Third(Sound.TalkBox, 4), 2, 1000);
+
+        static double Third(Sound sound, int up)
+        {
+            var pattern = new Pattern();
+            pattern.Choose(Track.Chord, sound);
+            var box = new Groovebox(Rate, pattern);
+            box.PlayChord(57, 0.8f);
+            return Strength(Play(box, 0.2), 57 + up);
+        }
     }
 
     [Theory]
@@ -278,12 +303,13 @@ public sealed class GenreTests : IDisposable
     {
         var random = new Random(1);
         var pattern = StarterBeats.For((int)genre * PatternBook.Slots);
+        var root = Enumerable.Range(0, Pattern.Steps).Select(step => Pattern.NoteOf(pattern[Track.Chord, step])).First(note => note != 0);
         for (var i = 0; i < 300; i++)
         {
             pattern = Variation.Of(pattern, 60, random);
             Assert.Equal(genre, pattern.Genre);
             var steps = Enumerable.Range(0, Pattern.Steps).Select(step => pattern[Track.Chord, step]).Where(value => value != 0).ToArray();
-            Assert.Equal(57, Pattern.NoteOf(steps[0]));
+            Assert.Equal(root, Pattern.NoteOf(steps[0]));
             Assert.All(steps, value => Assert.InRange(Pattern.NoteOf(value), 48, 73));
             if (!pattern.SoundOf(Track.Chord).IsBass()) Assert.All(steps, value => Assert.InRange(value, 50, 61));
         }

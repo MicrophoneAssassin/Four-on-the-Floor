@@ -48,7 +48,7 @@
 <body class="away">
 <header><h1>FOUR ON THE FLOOR</h1><span id="status" role="status">Connecting…</span><button id="play">▶ Play</button></header>
 <section><h2 id="about"></h2>
-  <div id="genres" class="grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:8px"></div>
+  <div id="genres" class="grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px"></div>
   <div id="slots" class="grid" style="grid-template-columns:repeat(8,1fr)"></div>
   <div id="edit" class="grid" style="grid-template-columns:repeat(3,1fr)"></div></section>
 <section><h2>New groove for this pattern. Back returns the old one</h2>
@@ -74,8 +74,8 @@ const me = Math.random().toString(36).slice(2);
 
 // Each sound's number, row and name, filled in by the app.
 const sounds = [/*SOUNDS*/];
-// In the order they're shown, with the app's own number for each. A pattern's number counts through all of them.
-const genres = [["Acid", 2], ["French", 3], ["Tech", 4], ["90s", 1], ["House", 0]];
+// In the order they're shown, with the app's own number for each. 0 is the old House, which isn't shown. A pattern's number counts through all of them.
+const genres = [["Acid", 2], ["French", 3], ["Tech", 4], ["90s", 1]];
 const number = slot => slot % 8 + 1;
 // A bass step also says if it has an accent or a slide.
 const noteName = value => notes[(value & 127) % 12] + (state.bass && value & 128 ? "!" : "") + (state.bass && value & 256 ? "~" : "");

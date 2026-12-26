@@ -7,13 +7,13 @@ namespace FourOnTheFloor.Core;
 /// <remarks>The order is also the order of the patterns in a <see cref="PatternBook"/>, and the names are in saved files.</remarks>
 public enum Genre
 {
-    /// <summary>The first patterns the app had: saw chords.</summary>
+    /// <summary>The first patterns the app had: saw chords. No longer shown, but kept so that nobody's saved patterns are lost.</summary>
     House,
-    /// <summary>90s house: organ chords.</summary>
+    /// <summary>90s house: bright major pianos and a bouncing organ bass, with swing.</summary>
     Nineties,
     /// <summary>Acid house: a squelchy bass line of single notes instead of chords.</summary>
     Acid,
-    /// <summary>French house: looped, pumping chords through a filter of their own.</summary>
+    /// <summary>French house: looped, pumping disco strings and bass through a filter of their own.</summary>
     French,
     /// <summary>Tech house: a growling, rolling bass of single notes.</summary>
     Tech,
@@ -23,8 +23,8 @@ public static class Genres
 {
     public static readonly Genre[] All = Enum.GetValues<Genre>();
 
-    /// <summary>The order players see them in. The ones that live on the filter knob come first, and the app opens on the first.</summary>
-    public static readonly Genre[] Shown = [Genre.Acid, Genre.French, Genre.Tech, Genre.Nineties, Genre.House];
+    /// <summary>The order players see them in. The app opens on the first.</summary>
+    public static readonly Genre[] Shown = [Genre.Acid, Genre.French, Genre.Tech, Genre.Nineties];
 
     public static string Name(this Genre genre) => genre switch
     {
@@ -36,5 +36,5 @@ public static class Genres
     };
 
     /// <summary>Whether the filter knob moves only the chord row, whatever its sound, so the drums keep going.</summary>
-    public static bool FiltersOnlyChords(this Genre genre) => genre is Genre.Acid or Genre.Tech or Genre.French;
+    public static bool FiltersOnlyChords(this Genre genre) => genre != Genre.House;
 }

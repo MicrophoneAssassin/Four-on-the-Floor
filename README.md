@@ -23,14 +23,15 @@ dotnet run -c Release --project src/FourOnTheFloor.App
 The buttons at the top switch genre. Each has its own 8 patterns, ready to go with their own tempo and knob settings:
 
 - **Acid house:** a squelchy bass line in the style of a TB-303, from 118 to 130 BPM. The app always opens here.
-- **French house:** looped, hard-pumping chords through a whistling filter, from 118 to 129 BPM.
+- **French house:** a looped disco record: strings and bass, or a talking robot choir, pumping hard with tambourine, from 116 to 130 BPM. It starts with the filter part shut.
 - **Tech house:** a growling, rolling bass between the kicks, from 122 to 129 BPM. Its low end stays even with the filter shut.
-- **90s house:** organ stabs, shuffled hats and offbeat open hats, from 120 to 127 BPM.
-- **House:** the first patterns the app had, with saw chords. Patterns saved before there were genres are here, as you left them.
+- **90s house:** bright pianos in major chords, a bouncing organ bass, congas and lots of swing, from 119 to 128 BPM.
 
-The first three are made for playing live: press Play, sweep the filter, then build up and drop. Their filter knob moves only the bottom row of the grid, so the drums keep going. In 90s house and House it moves everything.
+All four are made for playing live: press Play, sweep the filter, then build up and drop. The filter knob moves only the bottom row of the grid, so the drums keep going.
 
-Acid and tech house play single bass notes instead of chords. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
+There used to be a fifth genre, House, which sounded too much like the others. Its patterns are no longer shown, but they stay in your patterns file as you left them. 90s and French beats you hadn't edited are replaced by the new ones; edited ones keep their steps and sounds.
+
+Acid house, tech house and the organ bass play single bass notes instead of chords. On the grid, `!` is an accent (louder and brighter) and `~` slides into the next step. Right-click a note to change them.
 
 Every row has a choice of sounds. Click its name to pick one; the ones that suit the genre are at the top of the list.
 
@@ -38,12 +39,12 @@ Every row has a choice of sounds. Click its name to pick one; the ones that suit
 |---|---|
 | Kick | 909, 808 boom, Hard, Deep |
 | Clap | Clap, Snare, Rim, Big clap |
-| Hat | 909, Metal, Shaker, Tick |
+| Hat | 909, Metal, Shaker, Tick, Tambourine, Congas |
 | Open hat | 909, Metal, Ride, Splash |
-| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass |
-| Bottom row, chords | Loop chord, Piano, Organ, Rave stab, Saw chord |
+| Bottom row, bass | Acid, Square acid, Growl bass, FM bass, Sub bass, Organ bass |
+| Bottom row, chords | Disco loop, Talk box, Big piano, Loop chord, Piano, Organ, Rave stab, Saw chord |
 
-Each pattern keeps its own choice. A row where you haven't chosen has the genre's own sound. Any sound works in any genre, and in acid, French and tech house the filter sweeps whichever one is in the bottom row. The basses and Loop chord have the filter built in, so in 90s house and House they leave the drums alone too.
+Each pattern keeps its own choice. A row where you haven't chosen has the genre's own sound. Any sound works in any genre, and the filter sweeps whichever one is in the bottom row. On Talk box it moves the mouth, from "oo" through "ah" to "ee".
 
 Switching never changes a pattern, and works while playing. A copied pattern takes its sounds with it, so you can paste an acid line among your 90s patterns. Clearing a pattern you pasted from another genre gives it back its own genre's sounds.
 
@@ -55,7 +56,7 @@ Click Play, and change the patterns while they play:
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
 - **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. **Back** and **Forward** step through its earlier versions until the app closes.
-- **Bottom row:** plays minor 9th chords, minor chords for the Rave stab, or single notes for a bass.
+- **Bottom row:** plays chords, or single notes for a bass. Big piano plays major chords, Disco loop minor 7ths, Talk box and Rave stab minor chords, and the rest minor 9ths.
 
 Everything has a key too:
 

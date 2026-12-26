@@ -138,14 +138,19 @@ internal sealed class OrganStab(int sampleRate)
     }
 }
 
-/// <summary>A bright 90s piano chord: each string is a sine bent by another, so it starts hard and mellows as it rings.</summary>
-internal sealed class PianoStab(int sampleRate)
+/// <summary>A 90s piano chord: each string is a sine bent by another, so it starts hard and mellows as it rings.</summary>
+/// <param name="notes">The chord, in semitones above the root.</param>
+/// <param name="shine">How bright it is. 1 is a mellow piano.</param>
+internal sealed class PianoStab(int sampleRate, int[] notes, float shine)
 {
     private const float Length = 1.1f;
     private const float Attack = 0.0015f;
 
-    private readonly float[] _phases = new float[ChordStab.Notes.Length];
-    private readonly float[] _steps = new float[ChordStab.Notes.Length];
+    /// <summary>A major chord with the root doubled an octave down and up, as house pianists play it.</summary>
+    internal static readonly int[] Major = [-12, 0, 4, 7, 12];
+
+    private readonly float[] _phases = new float[notes.Length];
+    private readonly float[] _steps = new float[notes.Length];
     private float _time = Length;
     private float _velocity;
 
@@ -153,7 +158,7 @@ internal sealed class PianoStab(int sampleRate)
     {
         for (var i = 0; i < _phases.Length; i++)
         {
-            _steps[i] = 440 * MathF.Pow(2, (root + ChordStab.Notes[i] - 69) / 12f) / sampleRate;
+            _steps[i] = 440 * MathF.Pow(2, (root + notes[i] - 69) / 12f) / sampleRate;
             _phases[i] = i * 0.37f % 1;
         }
         (_time, _velocity) = (0, velocity);
@@ -162,8 +167,8 @@ internal sealed class PianoStab(int sampleRate)
     public float Next()
     {
         if (_time >= Length) return 0;
-        var bright = 0.5f + 2.2f * _velocity * MathF.Exp(-_time / 0.12f);
-        var hammer = 0.5f * MathF.Exp(-_time / 0.02f);
+        var bright = shine * (0.5f + 2.2f * _velocity * MathF.Exp(-_time / 0.12f));
+        var hammer = 0.5f * shine * MathF.Exp(-_time / 0.02f);
         var sum = 0f;
         for (var i = 0; i < _phases.Length; i++)
         {

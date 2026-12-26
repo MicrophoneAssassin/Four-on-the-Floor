@@ -12,7 +12,7 @@ A bass line with accents (`!`) and slides (`~`), and the filter part shut, waiti
 
 ## French house
 
-One of four other genres: looped chords that pump with the kick.
+Looped chords that pump with the kick. This picture is from before French house got its disco sounds and the House button went.
 
 <p align="center">
   <img src="docs/screenshots/window-french.png" alt="The window on French house: four chords on the grid and the pump turned up to 80%" width="800">

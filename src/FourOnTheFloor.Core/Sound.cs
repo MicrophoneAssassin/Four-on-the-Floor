@@ -7,10 +7,10 @@ public enum Sound
     Own,
     Kick909, Kick808, HardKick, DeepKick,
     Clap, Snare, Rim, BigClap,
-    Hat909, MetalHat, Shaker, Tick,
+    Hat909, MetalHat, Shaker, Tick, Tambourine, Conga,
     Open909, OpenMetal, Ride, Splash,
-    SawChord, Organ, Piano, Rave, LoopedChord,
-    Acid, SquareAcid, RollingBass, FmBass, SubBass,
+    SawChord, Organ, Piano, Rave, LoopedChord, BigPiano, DiscoLoop, TalkBox,
+    Acid, SquareAcid, RollingBass, FmBass, SubBass, OrganBass,
 }
 
 public static class Sounds
@@ -19,10 +19,10 @@ public static class Sounds
     [
         [Sound.Kick909, Sound.Kick808, Sound.HardKick, Sound.DeepKick],
         [Sound.Clap, Sound.Snare, Sound.Rim, Sound.BigClap],
-        [Sound.Hat909, Sound.MetalHat, Sound.Shaker, Sound.Tick],
+        [Sound.Hat909, Sound.MetalHat, Sound.Shaker, Sound.Tick, Sound.Tambourine, Sound.Conga],
         [Sound.Open909, Sound.OpenMetal, Sound.Ride, Sound.Splash],
-        [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass,
-            Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
+        [Sound.Acid, Sound.SquareAcid, Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.OrganBass,
+            Sound.DiscoLoop, Sound.TalkBox, Sound.BigPiano, Sound.LoopedChord, Sound.Piano, Sound.Organ, Sound.Rave, Sound.SawChord],
     ];
 
     // The best fits for each genre and row. The first is what the genre starts with.
@@ -32,14 +32,14 @@ public static class Sounds
         [[Sound.Kick909, Sound.DeepKick, Sound.Kick808], [Sound.Clap, Sound.Rim, Sound.Snare], [Sound.Hat909, Sound.Shaker], [Sound.Open909, Sound.Ride],
             [Sound.SawChord, Sound.Organ, Sound.Piano, Sound.LoopedChord, Sound.SubBass]],
         // 90s house
-        [[Sound.Kick909, Sound.DeepKick], [Sound.BigClap, Sound.Clap, Sound.Snare], [Sound.Shaker, Sound.Hat909], [Sound.Open909, Sound.Ride],
-            [Sound.Organ, Sound.Piano, Sound.Rave, Sound.FmBass, Sound.SawChord]],
+        [[Sound.Kick909, Sound.DeepKick], [Sound.Clap, Sound.Snare, Sound.Rim], [Sound.Shaker, Sound.Conga, Sound.Hat909], [Sound.Open909, Sound.Ride],
+            [Sound.BigPiano, Sound.OrganBass, Sound.Organ, Sound.Piano, Sound.Rave]],
         // Acid house
         [[Sound.Kick909, Sound.Kick808, Sound.HardKick], [Sound.Clap, Sound.Snare, Sound.Rim], [Sound.MetalHat, Sound.Hat909, Sound.Tick], [Sound.Open909, Sound.OpenMetal, Sound.Ride],
             [Sound.Acid, Sound.SquareAcid, Sound.FmBass, Sound.Rave]],
         // French house
-        [[Sound.Kick909, Sound.HardKick, Sound.DeepKick], [Sound.BigClap, Sound.Clap, Sound.Snare], [Sound.Hat909, Sound.Shaker], [Sound.Splash, Sound.Open909, Sound.Ride],
-            [Sound.LoopedChord, Sound.Piano, Sound.SawChord, Sound.RollingBass]],
+        [[Sound.DeepKick, Sound.HardKick, Sound.Kick909], [Sound.BigClap, Sound.Snare, Sound.Clap], [Sound.Tambourine, Sound.Hat909], [Sound.Splash, Sound.OpenMetal, Sound.Open909],
+            [Sound.DiscoLoop, Sound.TalkBox, Sound.LoopedChord, Sound.RollingBass]],
         // Tech house
         [[Sound.DeepKick, Sound.Kick909, Sound.HardKick], [Sound.Clap, Sound.Rim, Sound.BigClap], [Sound.Tick, Sound.Hat909, Sound.Shaker, Sound.MetalHat], [Sound.Open909, Sound.Ride, Sound.OpenMetal],
             [Sound.RollingBass, Sound.FmBass, Sound.SubBass, Sound.SquareAcid, Sound.Rave]],
@@ -69,6 +69,8 @@ public static class Sounds
         Sound.MetalHat => "Metal",
         Sound.Shaker => "Shaker",
         Sound.Tick => "Tick",
+        Sound.Tambourine => "Tambourine",
+        Sound.Conga => "Congas",
         Sound.Open909 => "909",
         Sound.OpenMetal => "Metal",
         Sound.Ride => "Ride",
@@ -78,24 +80,37 @@ public static class Sounds
         Sound.Piano => "Piano",
         Sound.Rave => "Rave stab",
         Sound.LoopedChord => "Loop chord",
+        Sound.BigPiano => "Big piano",
+        Sound.DiscoLoop => "Disco loop",
+        Sound.TalkBox => "Talk box",
         Sound.Acid => "Acid",
         Sound.SquareAcid => "Square acid",
         Sound.RollingBass => "Growl bass",
         Sound.FmBass => "FM bass",
         Sound.SubBass => "Sub bass",
+        Sound.OrganBass => "Organ bass",
         _ => "",
     };
 
     /// <summary>Whether it plays single bass notes, which can have accents and slides, instead of chords.</summary>
     public static bool IsBass(this Sound sound) =>
-        sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass;
+        sound is Sound.Acid or Sound.SquareAcid or Sound.RollingBass or Sound.FmBass or Sound.SubBass or Sound.OrganBass;
 
     /// <summary>Whether the filter knob is built into the sound, so it always leaves the drums alone.</summary>
-    public static bool HasOwnFilter(this Sound sound) => sound == Sound.LoopedChord || sound.IsBass();
+    public static bool HasOwnFilter(this Sound sound) => sound.IsLoop() || sound.IsBass();
+
+    /// <summary>Whether a chord is held until the next one, like a looped record, instead of dying away.</summary>
+    internal static bool IsLoop(this Sound sound) => sound is Sound.LoopedChord or Sound.DiscoLoop or Sound.TalkBox;
 
     /// <summary>What the chord row is called.</summary>
     public static string RowName(this Sound sound) => sound is Sound.Acid or Sound.SquareAcid ? "Acid" : sound.IsBass() ? "Bass" : "Chord";
 
-    /// <summary>What goes after a note's name: nothing for a bass, or the kind of chord.</summary>
-    public static string ChordName(this Sound sound) => sound.IsBass() ? "" : sound == Sound.Rave ? "m" : "m9";
+    /// <summary>What goes after a note's name: nothing for a bass or a major chord, or else the kind of chord.</summary>
+    public static string ChordName(this Sound sound) => sound switch
+    {
+        Sound.BigPiano => "",
+        Sound.Rave or Sound.TalkBox => "m",
+        Sound.DiscoLoop => "m7",
+        _ => sound.IsBass() ? "" : "m9",
+    };
 }

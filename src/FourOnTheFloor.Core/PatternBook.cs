@@ -24,9 +24,10 @@ public sealed class PatternBook
 
     // Older files had one tempo, swing and pump for every pattern, which are only read, never written. They shared the echo
     // and reverb too, but those are left behind, so that what was turned up for one pattern doesn't stay on all of them.
+    // Edition is missing from before 90s and French house got their own sounds.
     // They also had only the House patterns, which is why those are the ones called just Patterns.
     private sealed record SavedBook(SavedPattern[] Patterns, int? Bpm = null, int? Swing = null, int? Pump = null, bool HasStarterBeats = false,
-        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null);
+        SavedPattern[]? Nineties = null, SavedPattern[]? Acid = null, SavedPattern[]? French = null, SavedPattern[]? Tech = null, int? Edition = null);
 
     private PatternBook(string path, Pattern[] patterns) => (_path, _patterns) = (path, patterns);
 
@@ -76,6 +77,12 @@ public sealed class PatternBook
                     if (from.Sounds is null && patterns[slot].Genre == starter.Genre && patterns[slot].Matches(starter))
                         foreach (var track in Enum.GetValues<Track>()) patterns[slot].Choose(track, starter.ChosenSound(track));
                 }
+                if (saved.Edition is null)
+                {
+                    var lists = new[] { saved.Patterns, saved.Nineties, saved.Acid, saved.French, saved.Tech };
+                    for (var slot = 0; slot < Count; slot++)
+                        if (lists[slot / Slots]?.ElementAtOrDefault(slot % Slots) is { } from) StarterBeats.Renew(slot, patterns[slot], from.Sounds is not null);
+                }
                 return new(path, patterns) { _saved = text };
 
                 void Fill(Genre genre, SavedPattern[]? from)
@@ -97,7 +104,7 @@ public sealed class PatternBook
     {
         lock (_saving)
         {
-            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech)), Format);
+            var text = JsonSerializer.Serialize(new SavedBook(Of(Genre.House), HasStarterBeats: true, Nineties: Of(Genre.Nineties), Acid: Of(Genre.Acid), French: Of(Genre.French), Tech: Of(Genre.Tech), Edition: 2), Format);
             if (text == _saved) return;
             if (Path.GetDirectoryName(Path.GetFullPath(_path)) is { } folder) Directory.CreateDirectory(folder);
             // Written beside the old file and then swapped in, so a crash halfway can't lose both.

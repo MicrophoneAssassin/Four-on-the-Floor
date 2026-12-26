@@ -39,7 +39,7 @@ public static class Variation
         "..x.......x..x..",
     ];
 
-    // Organ stabs that push against the beat.
+    // Piano and organ stabs that push against the beat.
     private static readonly string[] OrganRhythms =
     [
         "x..x..x...x..x..",
@@ -68,6 +68,16 @@ public static class Variation
         ".xx..x.x.xx..xx.",
         "..xx.x....xx.xx.",
         "x..x..x...xx..x.",
+    ];
+
+    // An organ bass bounces off the beat, with gaps to swing in.
+    private static readonly string[] OrganBassRhythms =
+    [
+        "x..x..x...x..x..",
+        "x..x..x.x..x..x.",
+        "x.x..x..x..x..x.",
+        "..x..x....x..x.x",
+        "x...x..x..x..x..",
     ];
 
     private static readonly int[] BassNotes = [0, 0, 0, 0, 12, 3, -2, 7];
@@ -135,7 +145,7 @@ public static class Variation
 
         void BassLine()
         {
-            var rhythm = Pick(BassRhythms);
+            var rhythm = Pick(current.Genre == Genre.Nineties ? OrganBassRhythms : BassRhythms);
             var started = false;
             for (var step = 0; step < Pattern.Steps; step++)
             {

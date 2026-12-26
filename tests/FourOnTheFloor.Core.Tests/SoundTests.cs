@@ -97,6 +97,10 @@ public sealed class SoundTests : IDisposable
     [InlineData(Sound.FmBass)]
     [InlineData(Sound.SubBass)]
     [InlineData(Sound.SquareAcid)]
+    [InlineData(Sound.BigPiano)]
+    [InlineData(Sound.DiscoLoop)]
+    [InlineData(Sound.TalkBox)]
+    [InlineData(Sound.OrganBass)]
     public void TheFilterSweepsEveryLeadInAcidAndLeavesTheDrums(Sound lead)
     {
         var pattern = Only(Track.Chord, lead);
@@ -142,7 +146,7 @@ public sealed class SoundTests : IDisposable
     public void OnlyUntouchedBeatsFromOlderFilesGetNewSounds()
     {
         var book = PatternBook.Open(FilePath, out _);
-        book[9][Track.Kick, 1] = Pattern.On;
+        book[33][Track.Kick, 1] = Pattern.On;
         book.Save();
         // As it was saved before there were sounds.
         var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
@@ -150,12 +154,45 @@ public sealed class SoundTests : IDisposable
             foreach (var pattern in old[list]!.AsArray()) pattern!.AsObject().Remove("Sounds");
         File.WriteAllText(FilePath, old.ToJsonString());
         var again = PatternBook.Open(FilePath, out _);
-        Assert.Equal(Sound.Organ, again[9].SoundOf(Track.Chord));
-        Assert.Equal(Sound.Piano, again[12].SoundOf(Track.Chord));
+        Assert.Equal(Sound.RollingBass, again[33].SoundOf(Track.Chord));
+        Assert.Equal(Sound.SubBass, again[37].SoundOf(Track.Chord));
         // Once chosen, the genre's own sounds stay.
-        again[12].Choose(Track.Chord, Sound.Own);
+        again[37].Choose(Track.Chord, Sound.Own);
         again.Save();
-        Assert.Equal(Sound.Organ, PatternBook.Open(FilePath, out _)[12].SoundOf(Track.Chord));
+        Assert.Equal(Sound.RollingBass, PatternBook.Open(FilePath, out _)[37].SoundOf(Track.Chord));
+    }
+
+    [Fact]
+    public void BeatsFromBeforeFrenchAndNinetiesGotTheirOwnSoundsAreReplacedUnlessEdited()
+    {
+        // The first French beat as it was, as it was with an extra kick, and as it was with a sound chosen.
+        static string Old(int kick, string sounds) => $$"""
+            {"Steps":{"Kick":[1,{{kick}},0,0,1,0,0,0,1,0,0,0,1,0,0,0],"Clap":[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+            "ClosedHat":[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],"OpenHat":[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+            "Chord":[0,0,57,0,0,57,0,0,0,0,53,0,0,55,0,0]},"Muted":[],"Bpm":119,"Genre":"French","Sounds":{ {{sounds}} } }
+            """;
+        void Write(string pattern) => File.WriteAllText(FilePath, $$"""{"Patterns":[],"HasStarterBeats":true,"French":[{{pattern}}]}""");
+        const int first = (int)Genre.French * PatternBook.Slots;
+
+        Write(Old(0, ""));
+        var book = PatternBook.Open(FilePath, out var problem);
+        Assert.Null(problem);
+        Assert.True(book[first].Matches(StarterBeats.For(first)));
+        Assert.Equal((StarterBeats.For(first).Bpm, Sound.DiscoLoop), (book[first].Bpm, book[first].SoundOf(Track.Chord)));
+
+        Write(Old(1, ""));
+        book = PatternBook.Open(FilePath, out _);
+        Assert.Equal((119, Pattern.On), (book[first].Bpm, book[first][Track.Kick, 1]));
+        Assert.Equal((Sound.LoopedChord, Sound.Kick909, Sound.BigClap),
+            (book[first].SoundOf(Track.Chord), book[first].SoundOf(Track.Kick), book[first].SoundOf(Track.Clap)));
+        // Only once: after that, going back to the genre's own sound sticks.
+        book[first].Choose(Track.Chord, Sound.Own);
+        book.Save();
+        Assert.Equal(Sound.DiscoLoop, PatternBook.Open(FilePath, out _)[first].SoundOf(Track.Chord));
+
+        Write(Old(0, "\"Chord\":\"Piano\""));
+        book = PatternBook.Open(FilePath, out _);
+        Assert.Equal((119, Sound.Piano), (book[first].Bpm, book[first].SoundOf(Track.Chord)));
     }
 
     [Fact]
