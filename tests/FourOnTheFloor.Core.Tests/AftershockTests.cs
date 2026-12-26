@@ -74,6 +74,16 @@ public class AftershockTests
     }
 
     [Fact]
+    public void ItStartsWithOnlyAKick()
+    {
+        // With the loop stopped there's nothing else to hear, so any boom or crash would show.
+        var (box, kick) = (new Groovebox(Rate, Acid()), new Groovebox(Rate, Acid()));
+        box.Aftershock();
+        kick.HitKick(1);
+        Assert.Equal(Play(kick, 4), Play(box, 4));
+    }
+
+    [Fact]
     public void ItTakesOverFromABuildUp()
     {
         var box = Playing(0.5);

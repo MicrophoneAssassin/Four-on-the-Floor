@@ -282,7 +282,7 @@ public partial class MainWindow : Window
 
         // Beside the effects because the row above is full.
         _aftershock = Add(HeldEffects, "Aftershock  (Q)", "Aftershock", _box.Aftershock);
-        _aftershock.ToolTip = "What comes after a big drop, without the build-up. Press once: it lands on the next beat and lasts two bars. (Q)";
+        _aftershock.ToolTip = "What comes after a big drop, without the build-up, boom or crash. Press once: it lands on the next beat and lasts two bars. (Q)";
         (_aftershock.FontSize, _aftershock.FontWeight) = (18, FontWeights.SemiBold);
 
         for (var i = 0; i < EffectKeys.Length; i++)

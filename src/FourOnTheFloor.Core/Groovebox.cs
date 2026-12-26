@@ -288,7 +288,7 @@ public sealed class Groovebox
     public void HoldBigBuild(Hand hand, bool down) => _requests.Enqueue(new(Kind.BigBuild, (int)hand, down ? 1 : 0));
 
     /// <summary>
-    /// What follows the biggest <see cref="HoldBigBuild">big drop</see>, with no build-up first: the boom and crash, then
+    /// What follows the biggest <see cref="HoldBigBuild">big drop</see>, with no build-up, boom or crash: a kick, then
     /// two bars of a changed bass line while the filter settles back from wide open. It lands on the next beat, or
     /// straight away if a beat has only just gone or the loop is stopped. Another one starts it over with a different
     /// change. It ends any build-up going on, and never changes the <see cref="Pattern"/>.
@@ -520,11 +520,12 @@ public sealed class Groovebox
 
     private void Drop()
     {
-        var size = _build.Drop(_shockWaiting);
+        var isAftershock = _shockWaiting;
         _shockWaiting = false;
+        var size = _build.Drop(isAftershock);
         if (size > 0)
         {
-            _boom.Hit(size);
+            if (!isAftershock) _boom.Hit(size);
             // Never the same change twice running.
             _twist = (Twist)(((int)_twist + 1 + _kicks % 2) % 3);
             _twistLeft = (int)(LongestTwist * size);
