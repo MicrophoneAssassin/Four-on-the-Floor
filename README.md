@@ -69,7 +69,7 @@ Click Play, and change the patterns while they play:
 - **Echo out:** hold it and the beat cuts out while its last moments echo away. Let go and it comes back on the next beat.
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.
 - **Crush:** hold it and the sound breaks up like an old games console, getting worse over a bar. Let go and it's clean at once.
-- **Save that!:** keeps up to the last 5 minutes as a WAV file in `Documents\Four on the Floor\Jams`, even though you weren't recording. Pauses are shortened to 2 seconds.
+- **Save that!:** keeps up to the last 5 minutes as a WAV file in `Documents\FourOnTheFloor\Jams`, even though you weren't recording. Pauses are shortened to 2 seconds.
 - **Surprise me:** new drum and chord steps for the pattern, in its genre, keeping its tempo, knobs and mutes. With 2 bars, it leaves the first alone and writes a new second one, which is sometimes a plain repeat. **Whole new groove** changes both bars: a new first one, expanded into the second. **Back** and **Forward** step through its earlier versions until the app closes.
 - **Bottom row:** plays chords, or single notes for a bass. Big piano plays major chords, Disco loop minor 7ths, Talk box and Rave stab minor chords, and the rest minor 9ths.
 
@@ -115,7 +115,7 @@ To make a longer tune, click "Chain", click up to 8 pattern numbers in order (re
 
 While a chain plays, turning a knob (in the window, on a phone or on the MPK Mini) changes that setting for every pattern in the chain, and isn't saved. When the chain stops, each pattern has its own settings back. Clear, Clear row and Paste are off until then, because the pattern keeps changing. Steps, row on/off and "Surprise me" still change whichever pattern is showing.
 
-Patterns save themselves about a second after each change, in `Documents\Four on the Floor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back and undoing Defaults, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop, Aftershock and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y, U, I, O and P each switch on with one press and off with the next.
+Patterns save themselves about a second after each change, in `Documents\FourOnTheFloor\patterns.json`. Each pattern has its own tempo, swing, filter, squelch, pump, echo and reverb, which are saved, copied and pasted with it. Apart from Back and undoing Defaults, there is no undo, so copy a pattern to a slot you don't need before trying something wild. Stutter, build up, Big drop, Aftershock and the four effects never change a pattern or its knobs. Stopping the loop ends the stutter, build up, tape stop and echo out, without a drop. A drop also ends the stutter, tape stop and echo out, so it's always heard. In the terminal version, T, Y, U, I, O and P each switch on with one press and off with the next.
 
 Run from the code, the app is a test build instead: it keeps its patterns next to itself, not in Documents, and every new build starts with all the defaults. Patterns you want to keep need a file of their own.
 

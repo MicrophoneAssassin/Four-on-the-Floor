@@ -12,8 +12,14 @@ namespace FourOnTheFloor.Desktop;
 /// </summary>
 public sealed class Session
 {
-    public static readonly string DefaultFile =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "patterns.json");
+#pragma warning disable IL3000 // Being empty in a single file is the point: only releases are published as one.
+    private static readonly bool IsReleased = typeof(Session).Assembly.Location == "";
+#pragma warning restore IL3000
+
+    private static readonly string Folder =
+        SaveFolder.In(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), move: IsReleased);
+
+    public static readonly string DefaultFile = Path.Combine(Folder, "patterns.json");
 
     /// <summary>
     /// The patterns to use when nobody has named a file. A released app has the player's own, <see cref="DefaultFile"/>. One run
@@ -23,16 +29,12 @@ public sealed class Session
     public static string UsualFile()
     {
         Assembly?[] parts = [Assembly.GetEntryAssembly(), typeof(Session).Assembly, typeof(PatternBook).Assembly];
-#pragma warning disable IL3000 // Being empty in a single file is the point: only releases are published as one.
-        var isReleased = typeof(Session).Assembly.Location == "";
-#pragma warning restore IL3000
-        return isReleased ? DefaultFile : TestBuild.PatternsFor(Path.Combine(AppContext.BaseDirectory, "test-patterns"),
+        return IsReleased ? DefaultFile : TestBuild.PatternsFor(Path.Combine(AppContext.BaseDirectory, "test-patterns"),
             string.Join(' ', parts.Select(part => part?.ManifestModule.ModuleVersionId)));
     }
 
     /// <summary>Where <see cref="SaveJam"/> puts its files.</summary>
-    public static readonly string JamFolder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Four on the Floor", "Jams");
+    public static readonly string JamFolder = Path.Combine(Folder, "Jams");
 
     private readonly Speakers _speakers;
     private readonly PatternBook _book;
