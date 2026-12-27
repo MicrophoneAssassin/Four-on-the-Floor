@@ -290,9 +290,9 @@ public partial class MainWindow : Window
         // Beside the effects because the row above is full.
         foreach (var (key, twist, tip) in AftershockKeys)
         {
-            var button = Add(HeldEffects, $"{twist.Name()}  ({key.ToString()[1..]})", twist.Name(), () => _box.Aftershock(twist));
+            var button = Add(HeldEffects, $"{twist.Name()} ({key.ToString()[1..]})", twist.Name(), () => _box.Aftershock(twist));
             button.ToolTip = $"{tip} It lands on the next beat with a kick and an open filter, and stays on until you press it again. ({key.ToString()[1..]})";
-            (button.FontSize, button.FontWeight) = (15, FontWeights.SemiBold);
+            (button.FontSize, button.FontWeight) = (14, FontWeights.SemiBold); // Small enough for "Octave jumps (6)".
             _aftershocks[(int)twist] = button;
         }
 
