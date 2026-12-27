@@ -46,7 +46,7 @@
                     <UniformGrid x:Name="Pads" Rows="3" Width="290" Height="244" />
                 </Border>
                 <Border DockPanel.Dock="Right" Background="{StaticResource Panel}" CornerRadius="10" Padding="10">
-                    <WrapPanel x:Name="Knobs" Width="290" VerticalAlignment="Center" />
+                    <WrapPanel x:Name="Knobs" Width="384" VerticalAlignment="Center" />
                 </Border>
                 <Border x:Name="SquelchPlace" Background="{StaticResource Panel}" CornerRadius="10" Padding="10" Margin="10,0" />
             </DockPanel>
@@ -74,7 +74,7 @@
                         <TextBlock x:Name="InviteText" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                         <TextBlock x:Name="InviteLink" Foreground="{StaticResource Quiet}" />
                     </StackPanel>
-                    <TextBlock x:Name="Prompt" />
+                    <TextBlock x:Name="Prompt" TextWrapping="Wrap" />
                     <TextBlock x:Name="Message" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="19" Margin="0,3,0,0" />
                 </StackPanel>
             </DockPanel>

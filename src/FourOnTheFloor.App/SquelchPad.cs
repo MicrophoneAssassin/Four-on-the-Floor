@@ -24,7 +24,7 @@ internal sealed class SquelchPad : FrameworkElement
     private static readonly Brush Halo = Frozen(new RadialGradientBrush(Color.FromArgb(0xB0, 0xFF, 0xD0, 0xA0), Colors.Transparent));
 
     private readonly Groovebox _box;
-    private (float Open, int Squelch) _shown = (-1, -1);
+    private (float Open, float Squelch) _shown = (-1, -1);
 
     public SquelchPad(Groovebox box)
     {
@@ -36,7 +36,7 @@ internal sealed class SquelchPad : FrameworkElement
     /// <summary>Draws again if anything has changed.</summary>
     public void Refresh()
     {
-        var now = (_box.FilterOpen, _box.Squelch);
+        var now = (_box.LeaningFilter, _box.LeaningSquelch);
         if (now == _shown) return;
         _shown = now;
         InvalidateVisual();

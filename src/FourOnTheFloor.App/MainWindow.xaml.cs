@@ -248,11 +248,14 @@ public partial class MainWindow : Window
 
     private void AddKnobs()
     {
+        // In the order of the MPK Mini's, four to a row.
         AddKnob("Filter", 0, 100, pattern => pattern.FilterOpen * 100, 5, () => _box.FilterOpen * 100, value => _box.FilterOpen = (float)(value / 100), Percent, "+ and -. It leaves the drums alone");
-        AddKnob("Pump", 0, 100, pattern => pattern.Pump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "F3 and F4");
-        AddKnob("Echo", 0, 100, pattern => pattern.Echo, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "F1 and F2");
-        AddKnob("Reverb", 0, 100, pattern => pattern.Reverb, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
+        AddKnob("Low cut", 0, 100, _ => 0, 5, () => _box.LowCut, value => _box.LowCut = Whole(value), Percent, "none. It thins out everything, stays when you change pattern and isn't saved");
+        AddKnob("Squelch", 0, 100, pattern => pattern.Squelch, 5, () => _box.Squelch, value => _box.Squelch = Whole(value), Percent, "; and '");
         AddKnob("Swing", Groovebox.Straight, Groovebox.MostSwing, pattern => pattern.Swing, 1, () => _box.Swing, value => _box.Swing = Whole(value), _ => Percent(_box.SwingPercent), "{ and }");
+        AddKnob("Pump", 0, 100, pattern => pattern.Pump, 5, () => _box.Pump, value => _box.Pump = Whole(value), Percent, "F3 and F4");
+        AddKnob("Reverb", 0, 100, pattern => pattern.Reverb, 5, () => _box.Reverb, value => _box.Reverb = Whole(value), Percent, "N and M");
+        AddKnob("Echo", 0, 100, pattern => pattern.Echo, 5, () => _box.Echo, value => _box.Echo = Whole(value), Percent, "F1 and F2");
         AddKnob("BPM", Groovebox.SlowestBpm, Groovebox.FastestBpm, pattern => pattern.Bpm, 1, () => _box.Bpm, value => _box.Bpm = Whole(value), value => $"{value:0}", "[ and ]");
 
         static string Percent(double value) => $"{value:0}%";

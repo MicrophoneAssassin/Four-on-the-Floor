@@ -17,11 +17,11 @@ To keep your own patterns safe from the games (there's no undo), start with a se
 dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game-night.json"
 ```
 
-**MPK Mini** (not yet tried with the real thing, so allow time)
+**MPK Mini** (the first time only, about a minute)
 - [ ] Plug it in before starting the app, and close other music apps.
-- [ ] Follow the 9 prompts: a pad for the kick, a pad for play and stop, pads for the kick, clap, open hat and hat rows, a knob for the filter, then a pad (or the stick pushed up) for the build-up and a pad for the stutter. Hit pads, not keys, for the pad steps.
+- [ ] Follow the prompts: hit pads 1 to 8 in order, turn knobs 1 to 8 in order, then push the stick up, down, left and right. Hit pads, not keys, for the pad steps.
 - [ ] If a pad does nothing in setup, look at the message line. A note moves setup on; a "Control" or "Other" message on a pad step means the pad is in a different mode.
-- [ ] After setup, every other key or pad plays a chord. Tab skips a step, Shift+R starts again. Setup is forgotten when you close the app.
+- [ ] After setup, every key plays a chord. Tab skips a step, Shift+R starts again. The app remembers the setup when you close it.
 
 **Phone**
 - [ ] Click "Invite a player" and scan the QR code with the phone's camera, on the same Wi-Fi. The code changes every time you invite.
@@ -44,7 +44,5 @@ Keys: L play, `,` and `.` change pattern, `/` changes genre, 9 and 0 change the 
 
 ## Further ideas (not built)
 
-- Remember the MPK Mini setup between sessions.
-- Use more of its knobs: pump, echo, reverb, tempo.
 - Undo, so wild experiments are free.
 - A blind mode that hides the grid, for the ear games.

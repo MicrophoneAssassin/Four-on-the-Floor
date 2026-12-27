@@ -79,6 +79,10 @@ public sealed class Groovebox
     private readonly Echo _echoing;
     private readonly Reverb _reverbing;
     private readonly LowPass _filter;
+    private readonly LowCut _cutting;
+    private int _lowCut;
+    private float _leanFilter;
+    private float _leanSquelch;
     private readonly BuildUp _build;
     private readonly Clap _roll;
     private readonly Boom _boom;
@@ -149,6 +153,7 @@ public sealed class Groovebox
         _echoing = new(sampleRate, SlowestBpm);
         _reverbing = new(sampleRate);
         _filter = new(sampleRate);
+        _cutting = new(sampleRate);
         _build = new(sampleRate);
         _roll = new(sampleRate);
         _boom = new(sampleRate);
@@ -278,6 +283,37 @@ public sealed class Groovebox
     }
 
     /// <summary>
+    /// Pushes the filter and squelch away from their settings, for a stick that springs back. It never changes the
+    /// <see cref="Pattern"/>, so at 0 both are heard as they're set.
+    /// </summary>
+    /// <param name="filter">From -1, shut, to 1, fully open.</param>
+    /// <param name="squelch">From -1, the least, to 1, the most.</param>
+    public void Lean(float filter, float squelch)
+    {
+        Volatile.Write(ref _leanFilter, Math.Clamp(filter, -1, 1));
+        Volatile.Write(ref _leanSquelch, Math.Clamp(squelch, -1, 1));
+    }
+
+    /// <summary>Where the filter is with any <see cref="Lean"/>, from 0 to 1.</summary>
+    public float LeaningFilter => Leaning(FilterOpen, 1, Volatile.Read(ref _leanFilter));
+
+    /// <summary>The squelch with any <see cref="Lean"/>, from 0 to 100.</summary>
+    public float LeaningSquelch => Leaning(Squelch, 100, Volatile.Read(ref _leanSquelch));
+
+    /// <summary>All the way over reaches the end from any setting.</summary>
+    private static float Leaning(float set, float most, float lean) => lean > 0 ? set + (most - set) * lean : set + set * lean;
+
+    /// <summary>
+    /// How much of the low end is taken out of everything, in percent. Unlike the settings above it's for playing live: it
+    /// isn't the <see cref="Pattern"/>'s, so it stays when the pattern changes and is never saved.
+    /// </summary>
+    public int LowCut
+    {
+        get => Volatile.Read(ref _lowCut);
+        set => Volatile.Write(ref _lowCut, Math.Clamp(value, 0, 100));
+    }
+
+    /// <summary>
     /// Press or let go of the build-up: the sound thins out, and noise and reverb rise. Hold it for a beat or more and
     /// letting go drops on the next beat, or straight away if a beat has only just gone. A quick tap leaves it building until it's pressed again. When the loop is
     /// stopped, the drop is straight away. It never changes the <see cref="Pattern"/>.
@@ -315,12 +351,14 @@ public sealed class Groovebox
     public void HoldEffect(Effect effect, Hand hand, bool down) => _requests.Enqueue(new(Kind.Effect, (int)hand, down ? 1 : 0, effect));
 
     /// <summary>
-    /// Ends any build-up, without a drop, and every effect, even ones still held, and forgets the <see cref="LastChord"/>. The loop
+    /// Ends any build-up, without a drop, and every effect, even ones still held, puts the <see cref="LowCut"/> and <see cref="Lean"/> back to 0 and forgets the <see cref="LastChord"/>. The loop
     /// carries on, and the <see cref="Pattern"/> stays as it is.
     /// </summary>
     public void Reset()
     {
         Volatile.Write(ref _lastChord, FirstChord);
+        LowCut = 0;
+        Lean(0, 0);
         _requests.Enqueue(new(Kind.Reset, 0, 0));
     }
 
@@ -388,7 +426,8 @@ public sealed class Groovebox
         var isOwn = lead.HasOwnFilter();
         var onlyChords = isOwn || Pattern.Genre.FiltersOnlyChords();
         // Moved here instead of on the knob, so a big drop leaves the pattern as it was.
-        var open = FilterOpen + (1 - FilterOpen) * _burst;
+        var open = LeaningFilter;
+        open += (1 - open) * _burst;
         _burst = MathF.Max(0, _burst - _burstStep * (buffer.Length / channels));
         _filter.Open = onlyChords ? 1 : open;
         _chordFilter.Open = onlyChords && !isOwn ? open : 1;
@@ -430,7 +469,7 @@ public sealed class Groovebox
 
             var clap = 0.45f * _clap.Next() + 0.4f * _roll.Next();
             // Even steps sound even this way. In the middle it's 1, which leaves each sound as it was made.
-            var squelch = MathF.Pow(3, _squelching.Next(Squelch / 50f - 1));
+            var squelch = MathF.Pow(3, _squelching.Next(LeaningSquelch / 50f - 1));
             var chords = 0f;
             foreach (var chord in _chords) chords += 0.5f * chord.Next();
             foreach (var organ in _organs) chords += 0.5f * organ.Next();
@@ -449,6 +488,7 @@ public sealed class Groovebox
                 + (chords + echo + reverb) * pumped;
             // The riser and crash skip the pattern's filter, so they're heard even when it's nearly shut.
             sound = _build.Sweep(_filter.Next(sound)) + riser * pumped + _build.Crash() + _boom.Next();
+            sound = _cutting.Next(sound, LowCut / 100f);
             var beat = (float)(_samplesPerMinute / Bpm);
             sound = _crush.Next(sound, _effects[(int)Effect.Crush].IsOn, beat);
             sound = _jet.Next(sound, _effects[(int)Effect.Jet].IsOn, beat);

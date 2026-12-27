@@ -40,6 +40,7 @@ public sealed class Session
     private readonly PatternBook _book;
     private readonly PatternDeck _deck;
     private readonly string? _broken;
+    private readonly SetupFile _setup;
     private readonly Controls _controls;
     private readonly Lock _turn = new(); // MIDI and the computer keyboard take turns with the controls.
     private readonly List<WinRTMidiIn> _opened = [];
@@ -55,9 +56,11 @@ public sealed class Session
     public Session(Speakers speakers, string? patternFile = null)
     {
         _speakers = speakers;
-        _book = PatternBook.Open(patternFile ?? UsualFile(), out _broken);
+        patternFile ??= UsualFile();
+        _book = PatternBook.Open(patternFile, out _broken);
         _deck = new(Box, _book);
-        _controls = new(Box);
+        _setup = new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(patternFile))!, "midi-setup.json"));
+        _controls = new(Box, _setup.Read());
     }
 
     /// <summary>Something to show the player. Can come from any thread.</summary>
@@ -84,19 +87,38 @@ public sealed class Session
         get { lock (_turn) return _controls.Step; }
     }
 
+    private SetupStep? Clash
+    {
+        get { lock (_turn) return _controls.Clash; }
+    }
+
     /// <summary>What to do next with the MIDI keyboard.</summary>
     public string Prompt => !HasMidi ? "No MIDI keyboard is open. To use one, plug it in and start again." : Step switch
     {
-        SetupStep.Kick => "Setup 1 of 9: hit the pad you want for the KICK.",
-        SetupStep.Loop => "Setup 2 of 9: hit a different pad to PLAY and STOP the pattern.",
-        SetupStep.KickRow => "Setup 3 of 9: hit a new pad to turn the KICK ROW on and off.",
-        SetupStep.ClapRow => "Setup 4 of 9: hit a new pad to turn the CLAP ROW on and off.",
-        SetupStep.OpenHatRow => "Setup 5 of 9: hit a new pad to turn the OPEN HAT ROW on and off.",
-        SetupStep.ClosedHatRow => "Setup 6 of 9: hit a new pad to turn the HAT ROW on and off.",
-        SetupStep.Filter => "Setup 7 of 9: turn the knob you want for the FILTER.",
-        SetupStep.Build => "Setup 8 of 9: hit a new pad, or push the stick up, for the BUILD-UP.",
-        SetupStep.Stutter => "Setup 9 of 9: hit a new pad for the STUTTER.",
-        _ => "MIDI ready: every other key and pad plays a chord.",
+        SetupStep.Done => "MIDI ready. Pads: 1-4 drum rows, 5 Build up, 6 Big drop, 7 Octave jumps, 8 Rolling. Stick: filter and squelch. Other notes play chords.",
+        var step when step.IsPad() => $"Setup, part 1 of 3: hit the pads in order, 1 to 8. Now PAD {step.Number()}: {Job(step)}.",
+        var step when step.IsKnob() => $"Setup, part 2 of 3: turn the knobs in order, 1 to 8. Now KNOB {step.Number()}: {Job(step)}.",
+        var step when Clash is { } knob => $"That's the same message as KNOB {knob.Number()}. If you pushed the stick {step.ToString()[5..].ToUpperInvariant()}, the app can't tell them apart: skip this, and see \"If the stick and a knob clash\" in the README.",
+        var step => $"Setup, part 3 of 3: push the stick all the way {step.ToString()[5..].ToUpperInvariant()}: {Job(step)}. If nothing happens, skip it.",
+    };
+
+    private static string Job(SetupStep step) => step switch
+    {
+        SetupStep.KickRow => "kick row on and off",
+        SetupStep.ClapRow => "clap row on and off",
+        SetupStep.OpenHatRow => "open hat row on and off",
+        SetupStep.ClosedHatRow => "hat row on and off",
+        SetupStep.Build => "Build up",
+        SetupStep.BigDrop => "Big drop",
+        SetupStep.OctaveJumps => "Octave jumps",
+        SetupStep.Rolling => "Rolling",
+        SetupStep.LowCut => "low cut",
+        SetupStep.Bpm => "BPM",
+        SetupStep.StickUp => "more squelch",
+        SetupStep.StickDown => "less squelch",
+        SetupStep.StickLeft => "close the filter",
+        SetupStep.StickRight => "open the filter",
+        _ => step.ToString().ToLowerInvariant(),
     };
 
     /// <summary>Turns on the sound, the saving and every MIDI keyboard. Listen to <see cref="Said"/> first.</summary>
@@ -215,6 +237,7 @@ public sealed class Session
         lock (_turn) _controls.Skip();
     }
 
+    /// <summary>Asks for every control again. The saved setup stays until the new one is finished.</summary>
     public void SetUpAgain()
     {
         lock (_turn) _controls.StartAgain();
@@ -280,6 +303,7 @@ public sealed class Session
             _deck.SetAllToDefault();
             _copied = null;
             SetUpAgain();
+            lock (_setup) _setup.Delete();
             Say($"Everything is back to its default. To get your patterns back, open Defaults again. Your old patterns are also kept in {Path.GetFileName(copy)}.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -366,13 +390,19 @@ public sealed class Session
         try
         {
             _book.Save();
+            lock (_setup) // So one being forgotten isn't written again.
+            {
+                IReadOnlyDictionary<SetupStep, ChosenControl>? chosen;
+                lock (_turn) chosen = _controls.Step == SetupStep.Done ? _controls.Chosen : null;
+                if (chosen is not null) _setup.Save(chosen);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             problem = e.Message;
         }
         // Said once, not every second.
-        if (problem is not null && problem != _saveProblem) Say($"Couldn't save your patterns: {problem}");
+        if (problem is not null && problem != _saveProblem) Say($"Couldn't save your patterns or MIDI setup: {problem}");
         _saveProblem = problem;
     }
 }

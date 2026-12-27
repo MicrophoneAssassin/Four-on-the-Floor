@@ -192,7 +192,7 @@ public class MidiMessageTests
     [InlineData(0x00_2C_99, MidiKind.NoteOff, 10, 44, 0)]
     [InlineData(0x40_3C_80, MidiKind.NoteOff, 1, 60, 64)]
     [InlineData(0x7F_01_B0, MidiKind.Control, 1, 1, 127)]
-    [InlineData(0x40_00_E0, MidiKind.Other, 1, 0, 64)]
+    [InlineData(0x40_00_E0, MidiKind.Bend, 1, 0, 64)]
     public void Reads(int raw, MidiKind kind, int channel, int number, int value) =>
         Assert.Equal(new MidiMessage(kind, channel, number, value), MidiMessage.Read(raw));
 }

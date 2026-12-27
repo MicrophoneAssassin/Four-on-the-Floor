@@ -170,7 +170,7 @@ internal sealed class Screen : IDisposable
             }
 
             text.AppendLine()
-                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(bars > 1 ? $"Showing bar {first / Pattern.Steps + 1} of {bars}   " : "")}{(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{_box.Pattern.SoundOf(Track.Chord).ChordName()}   {RowNames[_row]} sound: {_box.Pattern.SoundOf((Track)_row).Name()}")
+                .AppendLine($"{_session.Genre.Name()}, pattern {PatternBook.NumberOf(_session.Slot)} of {PatternBook.Slots}   {(bars > 1 ? $"Showing bar {first / Pattern.Steps + 1} of {bars}   " : "")}{(playing < 0 ? "Stopped" : "Playing")}   {_box.Bpm} BPM   Swing {_box.SwingPercent}%   Pump {_box.Pump}%   Echo {_box.Echo}%   Reverb {_box.Reverb}%   Filter {_box.FilterOpen * 100:0}% open   Low cut {_box.LowCut}%   {(isBass ? "Note" : "Chord")}: {NoteNames[_box.LastChord % 12]}{_box.Pattern.SoundOf(Track.Chord).ChordName()}   {RowNames[_row]} sound: {_box.Pattern.SoundOf((Track)_row).Name()}")
                 .AppendLine(_box.Build switch
                 {
                     BuildState.Building => $"BUILDING {_box.BuildLevel * 100:0}%: Y drops",

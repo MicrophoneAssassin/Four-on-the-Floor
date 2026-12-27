@@ -2,7 +2,7 @@
 
 An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini Mk2. No DAW.
 
-**Status:** a window plays patterns of one or two bars, 16 steps each, that you can edit with the mouse or the computer keyboard. Playing it from the MPK Mini is built but not yet tried with the real thing.
+**Status:** a window plays patterns of one or two bars, 16 steps each, that you can edit with the mouse or the computer keyboard. It works with a real MPK Mini Mk2. The stick's squelch hasn't been heard on one yet, because it [clashes with a knob](#if-the-stick-and-a-knob-clash) until that's changed in Akai's editor.
 
 ## Gallery
 <p align="center">
@@ -57,9 +57,10 @@ Click Play, and change the patterns while they play:
 
 - **Grid:** click a step to add or remove it. Chord steps get the last chord you played.
 - **2 bars:** on for every pattern to start with. The second bar is made from the first: the same groove with a different ending, a drum fill or both. The first bar stays exactly as it was. "Bar 1" and "Bar 2" choose which one the grid shows, and ▶ marks the one playing. Click "2 bars" to play only the first; the second is kept for next time. Clearing the whole pattern also goes back to one bar: build your beat, then click "2 bars" to have it expanded.
-- **Defaults:** puts this pattern, or everything, back to how it came, with its steps, sounds, knobs and mutes. "Everything" is all 40 patterns; it also stops a chain, ends a build-up or effect, goes to the first pattern, and forgets the last chord, copied patterns, Back and Forward steps and your MIDI pad setup. Saved jams stay. It first keeps a copy of your patterns file next to it, with `before-defaults` in its name. Open Defaults again to get the patterns back, until the app closes. That also undoes anything you've changed in those patterns since.
+- **Defaults:** puts this pattern, or everything, back to how it came, with its steps, sounds, knobs and mutes. "Everything" is all 40 patterns; it also stops a chain, ends a build-up or effect, goes to the first pattern, puts Low cut back to 0, and forgets the last chord, copied patterns, Back and Forward steps and your MIDI setup. Saved jams stay. It first keeps a copy of your patterns file next to it, with `before-defaults` in its name. Open Defaults again to get the patterns back, until the app closes. That also undoes anything you've changed in those patterns since.
 - **Pads:** turn each row on or off. "Hit kick" plays one kick.
-- **Knobs:** drag up or down, or use the mouse wheel. Double-click one for this pattern's default.
+- **Knobs:** drag up or down, or use the mouse wheel. Double-click one for this pattern's default. They're in the same order as the MPK Mini's.
+- **Low cut:** the one knob that isn't part of the pattern. It takes the low end out of everything, drums too, so you can thin the beat out and then bring the bass back. It stays when you change pattern, isn't saved, and has no key or phone control.
 - **Squelch pad:** the big square plays the filter. Drag right to open it and up to make it scream; the mouse wheel changes the squelch too. On the dashed line each sound is as it was made. FM bass and Sub bass get grittier instead of whistling.
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
@@ -132,8 +133,34 @@ To check the sound output and MIDI inputs without making a sound, add `-- --chec
 
 ## With the MPK Mini
 1. Plug it in before starting. Use wired headphones or speakers, because Bluetooth adds a long delay of its own. You can change the Windows default output while playing, and the sound moves to it.
-2. Do what the app asks: hit a pad for the kick, hit another to play and stop the pattern, hit four more to turn the kick, clap, open hat and hat rows on and off, turn a knob for the filter, then hit a pad for the build-up and another for the stutter. For the build-up you can try pushing the stick up instead: that works if the stick sends a control (CC) message, not pitch bend. The app forgets these when you close it. Every other key and pad then plays a chord. Tab skips a step. Shift+R starts the setup again.
+2. The first time, do what the app asks. It takes about a minute, and the app remembers it, so you only do it once:
+   1. Hit the 8 pads in order, 1 to 8. Each plays a kick to show it was heard.
+   2. Turn the 8 knobs a little, in order, 1 to 8.
+   3. Push the stick all the way up, down, left and right. If a direction does nothing, skip it. See [If the stick and a knob clash](#if-the-stick-and-a-knob-clash).
+
+   Nothing else plays until that's done. Tab skips a step, Shift+R starts the setup again, and Defaults for everything forgets it.
 3. Judge the feel: does the sound happen as you hit the pad?
+
+| Control | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| **Pads** | Kick row | Clap row | Open hat row | Hat row | Build up | Big drop | Octave jumps | Rolling |
+| **Knobs** | Filter | Low cut | Squelch | Swing | Pump | Reverb | Echo | BPM |
+
+Pads 1 to 4 turn their row on and off. Hold pad 5 or 6 to build and let go to drop, or tap to start and tap again to drop. Pads 7 and 8 turn their change to the bass line on and off. The stick plays the squelch pad: left and right for the filter, up and down for squelch. Let go and it springs back to the pattern's own settings, which never change. If the filter is already fully open, pushing right does nothing, so turn knob 1 down a little first. Play and stop, Stutter, Threes, Tape stop, Echo out, Jet sweep and Crush are on the computer and phones.
+
+Every key, and any pad you didn't choose, plays a chord.
+
+Each pattern has its own settings, so a knob often isn't where its setting is. Nothing jumps when you turn it: the setting moves from where it is, and the two match once you've turned the knob all the way to either end. After starting the app, a knob's first movement only tells it where the knob is.
+
+The setup is kept in `midi-setup.json`, next to your patterns.
+
+### If the stick and a knob clash
+On an MPK Mini Mk2 as it comes, pushing the stick up can send the same message as turning knob 1 (CC 1), so no app can tell them apart. Pushing the stick then moves the filter instead of the squelch. Setup says so when it sees this. To fix it for good, use the MPK mini MKII Editor, free from Akai:
+
+1. Close this app, open the editor and click **Get** for the program you use.
+2. Under the joystick, set **Y Axis** to **CC 2**, which gives up and down a number each. Type 20 and 21, or any two that no knob uses.
+3. Click **Send** for the same program. That replaces it on the MPK Mini, so use File > Save first if you want a copy of the old one.
+4. Choose that program on the MPK Mini, open this app and press Shift+R to set up again.
 
 The latest MIDI message is shown, with the numbers the pads and knobs really send.
 
@@ -155,8 +182,8 @@ If the page won't open, check that the phone is on your Wi-Fi and not a guest ne
 ### On the MPK Mini
 
 1. Finish the MPK Mini setup above first, then press L to start the beat.
-2. **On the MPK Mini:** play chords on the keys, add kicks, turn the drum rows on and off with the pads, sweep the filter with the knob, and work the build-up and stutter.
-3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and work the pump, echo and reverb.
+2. **On the MPK Mini:** play chords on the keys, turn the drum rows on and off and set off the drops with the pads, sweep the filter and the other knobs, and play the filter and squelch with the stick.
+3. **On the computer:** build the beat on the grid, turn rows on and off with 1 to 5, and change patterns.
 4. **Together:** when the MPK Mini player finds a good chord, the other clicks a step in the chord row to keep it. The row's name shows which chord that will be. It's always the last one either of you played.
 
 Then swap. There is no undo, so copy the pattern to a slot you don't need when you have something you like.
