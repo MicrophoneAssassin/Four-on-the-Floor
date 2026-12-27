@@ -29,6 +29,13 @@ public partial class MainWindow : Window
         (Key.P, HeldEffect.Crush, "Hold to break the sound up, more and more over a bar"),
     ];
 
+    private static readonly (Key Key, Twist Twist, string Tip)[] AftershockKeys =
+    [
+        (Key.D6, Twist.OctaveJumps, "The bass jumps up an octave between beats."),
+        (Key.D7, Twist.Threes, "The bass jumps up with an accent on every third step."),
+        (Key.D8, Twist.Rolling, "The bass fills its gaps with high notes."),
+    ];
+
     // The white notes from A below middle C.
     private static readonly (Key Key, int Note)[] ChordKeys =
         [(Key.A, 57), (Key.S, 59), (Key.D, 60), (Key.F, 62), (Key.G, 64), (Key.H, 65), (Key.J, 67), (Key.K, 69)];
@@ -66,7 +73,7 @@ public partial class MainWindow : Window
     private Button _stutter = null!;
     private Button _build = null!;
     private Button _bigBuild = null!;
-    private Button _aftershock = null!;
+    private readonly Button[] _aftershocks = new Button[AftershockKeys.Length];
     private readonly SquelchPad _squelch;
     private Button _back = null!;
     private Button _forward = null!;
@@ -281,9 +288,13 @@ public partial class MainWindow : Window
         foreach (var button in new[] { surprise, _back, _forward }) (button.FontSize, button.FontWeight) = (18, FontWeights.SemiBold);
 
         // Beside the effects because the row above is full.
-        _aftershock = Add(HeldEffects, "Aftershock  (Q)", "Aftershock", _box.Aftershock);
-        _aftershock.ToolTip = "What comes after a big drop, without the build-up, boom or crash. Press once: it lands on the next beat and lasts two bars. (Q)";
-        (_aftershock.FontSize, _aftershock.FontWeight) = (18, FontWeights.SemiBold);
+        foreach (var (key, twist, tip) in AftershockKeys)
+        {
+            var button = Add(HeldEffects, $"{twist.Name()}  ({key.ToString()[1..]})", twist.Name(), () => _box.Aftershock(twist));
+            button.ToolTip = $"{tip} It lands on the next beat with a kick and an open filter, and stays on until you press it again. ({key.ToString()[1..]})";
+            (button.FontSize, button.FontWeight) = (15, FontWeights.SemiBold);
+            _aftershocks[(int)twist] = button;
+        }
 
         for (var i = 0; i < EffectKeys.Length; i++)
         {
@@ -389,7 +400,7 @@ public partial class MainWindow : Window
             Shine(_pads[i], on, on && playing >= 0 && pattern[track, playing] != 0 ? Light : Rows[(int)track].Color);
         }
 
-        Shine(_aftershock, _box.IsShocking, Accent);
+        for (var i = 0; i < _aftershocks.Length; i++) Shine(_aftershocks[i], _box.IsOn((Twist)i), Accent);
         Shine(_stutter, _box.Stuttering, Accent);
         ((TextBlock)_stutter.Content).Text = "Stutter  (T)";
         for (var i = 0; i < _effects.Length; i++) Shine(_effects[i], _box.IsOn(EffectKeys[i].Effect), Accent);
@@ -615,7 +626,6 @@ public partial class MainWindow : Window
             Key.X => _session.Forward,
             Key.T => () => _box.HoldStutter(Hand.Keys, true),
             Key.Y => () => _box.HoldBuild(Hand.Keys, true),
-            Key.Q => _box.Aftershock,
             Key.F6 => _session.SaveJam,
             Key.F7 => _session.ToggleBars,
             Key.F9 => ChooseDefaults,
@@ -632,6 +642,9 @@ public partial class MainWindow : Window
         };
         foreach (var chord in ChordKeys)
             if (chord.Key == key) act = () => PlayChord(chord.Note);
+        // While picking a chain, numbers choose patterns instead.
+        foreach (var (number, twist, _) in AftershockKeys)
+            if (number == key && _picking is null) act = () => _box.Aftershock(twist);
         foreach (var (held, effect, _) in EffectKeys)
             if (held == key) act = () => _box.HoldEffect(effect, Hand.Keys, true);
         if (act is null) return false;

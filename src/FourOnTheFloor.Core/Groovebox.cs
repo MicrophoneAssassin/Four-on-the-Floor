@@ -44,12 +44,9 @@ public sealed class Groovebox
     /// <summary>How long the lead stays different after the biggest drop, in steps.</summary>
     private const int LongestTwist = 2 * Pattern.Steps;
 
-    /// <summary>The ways a big drop can change the bass line for a while.</summary>
-    private enum Twist { OctaveJumps, Threes, Rolling }
-
     private enum Kind { Kick, Loop, Chord, Build, BigBuild, Aftershock, Stutter, Effect, Reset }
 
-    private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default);
+    private readonly record struct Request(Kind Kind, int Note, float Amount, Effect Effect = default, Twist Twist = default);
 
     private readonly ConcurrentQueue<Request> _requests = new();
     private readonly Kick _kick;
@@ -106,11 +103,12 @@ public sealed class Groovebox
     private Chain? _chain;
     private int _lastChord = FirstChord;
     private double _untilRoll; // Samples until the snare that falls between two steps, if there is one.
-    private Twist _twist;
+    private Twist _twist; // The last one a big drop made.
     private int _twistLeft; // Steps left of it.
+    private int _twistsOn; // One bit for each aftershock that's been turned on.
     private int _twistNote; // The last bass note, for filling gaps.
-    private bool _shockWaiting; // An aftershock is on its way, on the next beat.
-    private bool _shocking;
+    private int _shocksWaiting; // The same for those on their way, on the next beat.
+    private int _shocking; // The same for all there are to show.
     private float _burst; // How far a big drop has thrown the filter open. It settles back to the knob.
     private float _burstStep;
     private int _drops;
@@ -295,11 +293,13 @@ public sealed class Groovebox
 
     /// <summary>
     /// What follows the biggest <see cref="HoldBigBuild">big drop</see>, with no build-up, boom or crash: a kick, then
-    /// two bars of a changed bass line while the filter settles back from wide open. It lands on the next beat, or
-    /// straight away if a beat has only just gone or the loop is stopped. Another one starts it over with a different
-    /// change. It ends any build-up going on, and never changes the <see cref="Pattern"/>.
+    /// a changed bass line while the filter settles back from wide open. It lands on the next beat, or straight away if
+    /// a beat has only just gone or the loop is stopped. The change stays on, even while the loop is stopped, until the
+    /// same one is pressed again. Any of them can be on together. Landing ends any build-up going on. It never changes the
+    /// <see cref="Pattern"/>.
     /// </summary>
-    public void Aftershock() => _requests.Enqueue(new(Kind.Aftershock, 0, 0));
+    /// <param name="twist">What it does to a bass line. Other sounds only get the kick and the filter.</param>
+    public void Aftershock(Twist twist) => _requests.Enqueue(new(Kind.Aftershock, 0, 0, Twist: twist));
 
     /// <summary>
     /// Press or let go of the stutter: repeats a sixteenth note of the whole sound while held, starting on the next
@@ -348,7 +348,10 @@ public sealed class Groovebox
     public bool Stuttering => Volatile.Read(ref _stuttering);
 
     /// <summary>Whether an aftershock is about to land, or the bass line is still changed by one or by a big drop.</summary>
-    public bool IsShocking => Volatile.Read(ref _shocking);
+    public bool IsShocking => Volatile.Read(ref _shocking) != 0;
+
+    /// <summary>Whether this change is on or about to be.</summary>
+    public bool IsOn(Twist twist) => (Volatile.Read(ref _shocking) & Bit(twist)) != 0;
 
     /// <param name="velocity">How hard, from 0 to 1.</param>
     public void HitKick(float velocity) => _requests.Enqueue(new(Kind.Kick, 0, velocity));
@@ -460,7 +463,7 @@ public sealed class Groovebox
             if (channels > 1) frame[1] = sound;
         }
         Volatile.Write(ref _stuttering, _stutter.Busy);
-        Volatile.Write(ref _shocking, _shockWaiting || _looping && _twistLeft > 0);
+        Volatile.Write(ref _shocking, _shocksWaiting | TwistsPlaying);
         var on = 0;
         for (var i = 0; i < _effects.Length; i++) if (_effects[i].IsOn) on |= 1 << i;
         Volatile.Write(ref _effectsOn, on);
@@ -481,7 +484,9 @@ public sealed class Groovebox
                 if (!_looping) Volatile.Write(ref _playingStep, -1);
                 BringTheBeatBack();
                 if (!_looping) _build.Cancel();
-                (_untilRoll, _twistLeft, _twistNote, _burst, _shockWaiting) = (0, 0, 0, 0, false);
+                // Any still on their way are on when the loop starts again.
+                _twistsOn |= _shocksWaiting;
+                (_untilRoll, _twistLeft, _twistNote, _burst, _shocksWaiting) = (0, 0, 0, 0, 0);
                 break;
             case Kind.Chord:
                 Play(Pattern.SoundOf(Track.Chord), request.Note, request.Amount, request.Amount > 0.9f, _samplesPerMinute / 60 * KeyHeld);
@@ -493,14 +498,23 @@ public sealed class Groovebox
                 if ((!_looping || _lateLeft > 0) && _build.State == BuildState.Dropping) Drop();
                 break;
             case Kind.Aftershock:
-                _shockWaiting = true;
+                var bit = Bit(request.Twist);
+                if (((_shocksWaiting | TwistsPlaying) & bit) != 0)
+                {
+                    _shocksWaiting &= ~bit;
+                    _twistsOn &= ~bit;
+                    if (_twist == request.Twist) _twistLeft = 0;
+                    break;
+                }
+                _shocksWaiting |= bit;
                 if (!_looping || _lateLeft > 0) Drop();
                 break;
             case Kind.Reset:
                 BringTheBeatBack();
                 foreach (var held in _effects) held.End();
                 _build.Cancel();
-                (_untilRoll, _twistLeft, _twistNote, _burst, _shockWaiting) = (0, 0, 0, 0, false);
+                _twistsOn = 0;
+                (_untilRoll, _twistLeft, _twistNote, _burst, _shocksWaiting) = (0, 0, 0, 0, 0);
                 break;
             case Kind.Stutter:
                 HoldStutter(1 << request.Note, request.Amount > 0);
@@ -527,19 +541,30 @@ public sealed class Groovebox
 
     private void StartStutter() => _stutter.Start((int)(_samplesPerMinute / Bpm / 4));
 
+    private static int Bit(Twist twist) => 1 << (int)twist;
+
+    /// <summary>One bit for each change to the bass line now, whether it was turned on or a big drop made it.</summary>
+    private int TwistsPlaying => _twistsOn | (_looping && _twistLeft > 0 ? Bit(_twist) : 0);
+
     private void Drop()
     {
-        var isAftershock = _shockWaiting;
-        _shockWaiting = false;
+        var isAftershock = _shocksWaiting != 0;
+        _twistsOn |= _shocksWaiting;
+        _shocksWaiting = 0;
         var size = _build.Drop(isAftershock);
         if (size > 0)
         {
             if (!isAftershock) _boom.Hit(size);
-            // Never the same change twice running.
-            _twist = (Twist)(((int)_twist + 1 + _kicks % 2) % 3);
-            _twistLeft = (int)(LongestTwist * size);
+            var steps = (int)(LongestTwist * size);
+            // With any turned on, a big drop leaves the bass line to them.
+            if (!isAftershock && _twistsOn == 0)
+            {
+                // Never the same change twice running.
+                _twist = (Twist)(((int)_twist + 1 + _kicks % 2) % 3);
+                _twistLeft = steps;
+            }
             _burst = size;
-            _burstStep = (float)(size / (_twistLeft * _samplesPerMinute / Bpm / 4));
+            _burstStep = (float)(size / (steps * _samplesPerMinute / Bpm / 4));
         }
         Volatile.Write(ref _dropSize, size);
         Volatile.Write(ref _drops, _drops + 1);
@@ -576,7 +601,7 @@ public sealed class Groovebox
         if (step % 4 == 0)
         {
             _lateLeft = (int)Math.Min(_samplesPerMinute / 60 * LateDrop, _samplesPerMinute / Bpm / 4 * 0.9);
-            if (_shockWaiting || _build.State == BuildState.Dropping) Drop();
+            if (_shocksWaiting != 0 || _build.State == BuildState.Dropping) Drop();
             foreach (var effect in _effects) effect.Beat();
         }
         var rolls = _build.RollsPerBeat;
@@ -594,11 +619,8 @@ public sealed class Groovebox
             else if (!Has(Track.OpenHat)) _hat.Hit(closed, closed.VelocityOn(step));
         }
         var value = pattern.IsMuted(Track.Chord) ? 0 : pattern[Track.Chord, step];
-        if (_twistLeft > 0)
-        {
-            _twistLeft--;
-            if (pattern.SoundOf(Track.Chord).IsBass() && !pattern.IsMuted(Track.Chord)) value = Twisted(value, step);
-        }
+        if (TwistsPlaying != 0 && pattern.SoundOf(Track.Chord).IsBass() && !pattern.IsMuted(Track.Chord)) value = Twisted(value, step);
+        if (_twistLeft > 0) _twistLeft--;
         if (value != 0)
         {
             var note = Pattern.NoteOf(value);
@@ -616,15 +638,15 @@ public sealed class Groovebox
     private int Twisted(int value, int step)
     {
         if (value != 0) _twistNote = Pattern.NoteOf(value);
-        switch (_twist)
-        {
-            case Twist.OctaveJumps when step % 4 == 2: return Up(value);
-            case Twist.Threes when step % Pattern.Steps % 3 == 0: return Up(value) is var up and not 0 ? up | Pattern.Accent : 0;
-            // Fills the gaps with the note before, up an octave.
-            case Twist.Rolling when value == 0 && _twistNote != 0: return Up(_twistNote);
-            default: return value;
-        }
+        var twists = TwistsPlaying;
+        // Gaps are filled first, so the others have those notes to change too.
+        if (value == 0 && _twistNote != 0 && Has(Twist.Rolling)) value = Up(_twistNote);
+        var third = Has(Twist.Threes) && step % Pattern.Steps % 3 == 0;
+        // Where both would lift a note it only goes up once, so it doesn't get shrill.
+        if (third || Has(Twist.OctaveJumps) && step % 4 == 2) value = Up(value);
+        return third && value != 0 ? value | Pattern.Accent : value;
 
+        bool Has(Twist twist) => (twists & Bit(twist)) != 0;
         static int Up(int value) => value != 0 && Pattern.NoteOf(value) <= 127 - 12 ? value + 12 : value;
     }
 

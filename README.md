@@ -64,7 +64,7 @@ Click Play, and change the patterns while they play:
 - **Stutter:** hold it to repeat a sixteenth note of everything, starting on the next eighth note. A tap repeats it once. Let go and the beat is still in time.
 - **Build up:** hold it and the bass falls away while noise and reverb rise over two bars. Let go to drop on the next beat, with a kick and a crash. If you're up to 90 ms late for a beat, it drops straight away. Or click once to start it and again to drop.
 - **Big drop:** a separate, bigger build-up. Hold it for up to four bars while a snare roll speeds up. Let go to drop on the next beat, with a deep boom, the filter thrown open and, on a bass, a changed line for up to two bars. The longer you hold it, the bigger it is. Or click once to start it and again to drop.
-- **Aftershock:** what follows the biggest Big drop, without the build-up, boom or crash. Press it once and it lands on the next beat: a kick, the filter thrown open and, on a bass, a changed line for two bars. Press it again for a different change. Its button stays lit while the change lasts, after a Big drop too.
+- **Octave jumps, Threes and Rolling:** three aftershocks: what follows the biggest Big drop, without the build-up, boom or crash. Press one and it lands on the next beat: a kick, the filter thrown open for up to two bars and, on a bass, a changed line that stays on until you press it again. Any of them can be on together: Rolling fills the gaps, then the others lift those notes too. They stay on when you change pattern or stop. Octave jumps lifts the note between beats, Threes accents every third step, and Rolling fills the gaps with high notes. Without a bass sound, all three do the same. The button is lit while its change is on, including the one a Big drop makes for up to two bars, and pressing a lit button always turns it off.
 - **Tape stop:** hold it and everything slows to a stop over one beat, like a record with the power cut. Let go and the beat comes back on the next beat.
 - **Echo out:** hold it and the beat cuts out while its last moments echo away. Let go and it comes back on the next beat.
 - **Jet sweep:** hold it for a whoosh that sweeps down and back up each bar and thins out the bass. Let go and the bass is back at once.
@@ -92,7 +92,7 @@ Everything has a key too:
 | Y | Build up. Hold and let go to drop, or tap to start and tap again to drop |
 | U, I, O and P | Tape stop, Echo out, Jet sweep and Crush, while held |
 | R | In the window: Big drop. Works like Y |
-| Q | In the window: Aftershock |
+| 6, 7 and 8 | In the window: Turn Octave jumps, Threes or Rolling on or off |
 | E | In the window: Surprise me |
 | Shift+E | In the window: Whole new groove |
 | Z and X | In the window: Back and Forward through a pattern's earlier steps |
@@ -144,7 +144,7 @@ One computer and one pair of speakers is enough. Other players can use phones or
 1. In the window, click "Invite a player". The first time, Windows may ask about the network: allow private networks.
 2. On each phone, on the same Wi-Fi, scan the QR code the window shows with the camera. On a laptop, type the address next to it into any browser. Everyone uses the same code. There's nothing to install.
 
-The page plays chords and kicks, turns rows on and off, moves the filter, squelch, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. "2 bars", "Whole new groove" and "Default" (for the pattern showing) are there too, and each player chooses which bar their own screen shows, so two of you can edit different bars at once. It has its own squelch pad to play with a thumb, and Stutter, Build up, Big drop and the four effects to hold, and Aftershock to tap. Changing accents and slides, Save that! and Defaults for everything are not on the page.
+The page plays chords and kicks, turns rows on and off, moves the filter, squelch, pump, echo and reverb, edits the steps and chooses each row's sound. It can also switch genre and pattern, copy, paste and clear them, and clear a single row. It changes tempo and swing too. "Surprise me" gives the pattern new drum and chord steps, and "Back" and "Forward" step through its earlier ones until the app closes. "2 bars", "Whole new groove" and "Default" (for the pattern showing) are there too, and each player chooses which bar their own screen shows, so two of you can edit different bars at once. It has its own squelch pad to play with a thumb, and Stutter, Build up, Big drop and the four effects to hold, and Octave jumps, Threes and Rolling to tap on and off. Changing accents and slides, Save that! and Defaults for everything are not on the page.
 
 Everyone hears and edits the same pattern, so when one player switches, it switches for all. Each player has their own copied pattern. Everyone sees every change. The sound comes from the computer, not the phones.
 

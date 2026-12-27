@@ -36,7 +36,7 @@ public class AftershockTests
     public void ItLandsOnTheNextBeatAtFullSizeWithNoBuildUp()
     {
         var box = Playing(4.5);
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         Play(box, 0.45);
         Assert.Equal((0, true, BuildState.Off), (box.Drops, box.IsShocking, box.Build));
         Play(box, 0.1);
@@ -47,30 +47,125 @@ public class AftershockTests
     public void JustAfterABeatItLandsStraightAway()
     {
         var box = Playing(4 + 0.03 / Beat);
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         Play(box, 0.01);
         Assert.Equal(1, box.Drops);
     }
 
     [Fact]
-    public void ItLastsTwoBarsAndLeavesThePatternAlone()
+    public void ItStaysOnUntilPressedAgainAndLeavesThePatternAlone()
     {
         var pattern = Acid();
         var before = pattern.Copy();
         var (box, plain) = (Playing(3.5, pattern), Playing(3.5, before));
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
+        Play(box, 16);
+        Play(plain, 16);
+        // The filter has long settled, so what's left is the bass line.
         var (shocked, usual) = (Play(box, 4), Play(plain, 4));
         Assert.True(Loudness(shocked.Zip(usual, (a, b) => a - b)) > 0.3 * Loudness(usual));
-        Play(box, 4);
-        Assert.True(box.IsShocking);
-        Play(box, 1);
-        Assert.False(box.IsShocking);
+        Assert.True(box.IsOn(Twist.Threes));
         Assert.True(pattern.Matches(before));
         Assert.Equal(before.FilterOpen, box.FilterOpen);
 
-        Play(box, 3);
-        Play(plain, 8);
+        box.Aftershock(Twist.Threes);
+        Play(box, 4);
+        Play(plain, 4);
+        Assert.Equal((1, false), (box.Drops, box.IsShocking));
         Assert.InRange(Loudness(Play(box, 4)) / Loudness(Play(plain, 4)), 0.97, 1.03);
+    }
+
+    [Fact]
+    public void PressingAgainBeforeItLandsCallsItOff()
+    {
+        var box = Playing(4.5);
+        box.Aftershock(Twist.Threes);
+        Play(box, 0.1);
+        box.Aftershock(Twist.Threes);
+        Play(box, 2);
+        Assert.Equal((0, false), (box.Drops, box.IsShocking));
+    }
+
+    [Fact]
+    public void EveryMixOfThemSoundsDifferent()
+    {
+        var mixes = Enumerable.Range(0, 1 << Twists.All.Count).Select(mix =>
+        {
+            var box = Playing(3.5);
+            foreach (var twist in Twists.All) if ((mix >> (int)twist & 1) != 0) box.Aftershock(twist);
+            Play(box, 12); // Long enough for the filter to settle.
+            foreach (var twist in Twists.All) Assert.Equal((mix >> (int)twist & 1) != 0, box.IsOn(twist));
+            return Play(box, 4);
+        }).ToArray();
+        for (var i = 0; i < mixes.Length; i++)
+            for (var j = 0; j < i; j++)
+                Assert.True(Loudness(mixes[i].Zip(mixes[j], (a, b) => a - b)) > 0.1 * Loudness(mixes[j]), $"{i} sounds like {j}");
+    }
+
+    [Fact]
+    public void TurningOneOffLeavesTheOthersOn()
+    {
+        var box = Playing(4.5);
+        foreach (var twist in Twists.All) box.Aftershock(twist);
+        Play(box, 2);
+        box.Aftershock(Twist.Threes);
+        Play(box, 2);
+        Assert.Equal((1, true, false, true), (box.Drops, box.IsOn(Twist.OctaveJumps), box.IsOn(Twist.Threes), box.IsOn(Twist.Rolling)));
+    }
+
+    [Fact]
+    public void ABigDropLeavesItOn()
+    {
+        var box = Playing(0.5);
+        box.Aftershock(Twist.Threes);
+        Play(box, 2);
+        box.HoldBigBuild(Hand.Keys, true);
+        Play(box, 2);
+        box.HoldBigBuild(Hand.Keys, false);
+        Play(box, 12);
+        Assert.Equal((2, true, false), (box.Drops, box.IsOn(Twist.Threes), box.IsOn(Twist.Rolling)));
+    }
+
+    [Fact]
+    public void PressingTheOneABigDropMadeTurnsItOff()
+    {
+        var box = Playing(0.5);
+        box.HoldBigBuild(Hand.Keys, true);
+        Play(box, 8);
+        box.HoldBigBuild(Hand.Keys, false);
+        Play(box, 1);
+        box.Aftershock(Twists.All.Single(box.IsOn));
+        Play(box, 1);
+        Assert.Equal((1, false), (box.Drops, box.IsShocking));
+    }
+
+    [Fact]
+    public void EachMakesItsOwnChangeEveryTime()
+    {
+        var plain = Twists.All.Select(twist => Shocked(twist, 0)).ToArray();
+        for (var i = 0; i < plain.Length; i++)
+        {
+            Assert.True(Difference(plain[i], Shocked((Twist)i, 1)) < 0.05);
+            Assert.True(Difference(plain[i], plain[(i + 1) % plain.Length]) > 0.3);
+        }
+
+        static double Difference(float[] one, float[] other) => Loudness(one.Zip(other, (a, b) => a - b)) / Loudness(one);
+
+        // How many kicks came before mustn't matter.
+        static float[] Shocked(Twist twist, int kicks)
+        {
+            var pattern = Acid();
+            pattern[Track.Chord, 6] = 0; // A gap for Rolling to fill.
+            var box = new Groovebox(Rate, pattern);
+            for (var i = 0; i < kicks; i++) box.HitKick(1);
+            Play(box, 8);
+            box.ToggleLoop();
+            Play(box, 0.5);
+            box.Aftershock(twist);
+            var sound = Play(box, 8);
+            Assert.True(box.IsOn(twist));
+            return sound;
+        }
     }
 
     [Fact]
@@ -78,7 +173,7 @@ public class AftershockTests
     {
         // With the loop stopped there's nothing else to hear, so any boom or crash would show.
         var (box, kick) = (new Groovebox(Rate, Acid()), new Groovebox(Rate, Acid()));
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         kick.HitKick(1);
         Assert.Equal(Play(kick, 4), Play(box, 4));
     }
@@ -89,32 +184,45 @@ public class AftershockTests
         var box = Playing(0.5);
         box.HoldBuild(Hand.Keys, true);
         Play(box, 2);
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         Play(box, 1);
         box.HoldBuild(Hand.Keys, false); // Too late to drop it again.
         Play(box, 2);
         Assert.Equal((BuildState.Off, 1, 1f), (box.Build, box.Drops, box.DropSize));
     }
 
-    [Theory, InlineData(true), InlineData(false)]
-    public void StoppingOrResettingFirstCallsItOff(bool stop)
+    [Fact]
+    public void ResettingTurnsItOff()
     {
         var box = Playing(4.5);
-        box.Aftershock();
-        Play(box, 0.1);
-        if (stop) box.ToggleLoop();
-        else box.Reset();
+        box.Aftershock(Twist.Threes);
         Play(box, 2);
-        Assert.Equal((0, false), (box.Drops, box.IsShocking));
+        box.Reset();
+        Play(box, 1);
+        Assert.False(box.IsShocking);
     }
 
     [Fact]
-    public void WithTheLoopStoppedItIsHeardButNothingStaysOn()
+    public void ItStaysOnWhileTheLoopIsStopped()
+    {
+        var box = Playing(4.5);
+        box.Aftershock(Twist.Threes);
+        Play(box, 0.1);
+        box.ToggleLoop();
+        Play(box, 1);
+        Assert.Equal((0, true), (box.Drops, box.IsOn(Twist.Threes)));
+        box.ToggleLoop();
+        Play(box, 1);
+        Assert.Equal((0, true), (box.Drops, box.IsOn(Twist.Threes)));
+    }
+
+    [Fact]
+    public void WithTheLoopStoppedItIsHeardStraightAway()
     {
         var box = new Groovebox(Rate, Acid());
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         Assert.True(Loudness(Play(box, 0.5)) > 0.05);
-        Assert.Equal((1, false), (box.Drops, box.IsShocking));
+        Assert.Equal((1, true), (box.Drops, box.IsShocking));
     }
 
     [Fact]
@@ -122,7 +230,7 @@ public class AftershockTests
     {
         var box = Playing(0.5);
         var buffer = new float[Rate / 100];
-        box.Aftershock();
+        box.Aftershock(Twist.Threes);
         box.Read(buffer, 1);
         Assert.Equal(0, Allocations.In(600, () => box.Read(buffer, 1)));
     }

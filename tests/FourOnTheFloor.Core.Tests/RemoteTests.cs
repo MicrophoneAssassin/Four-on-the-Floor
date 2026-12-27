@@ -273,10 +273,16 @@ public class RemoteTests
     [Fact]
     public void SetsOffAnAftershock()
     {
-        Assert.False(State().GetProperty("shocking").GetBoolean());
-        Assert.True(_remote.Handle("aftershock"));
+        Assert.Equal([false, false, false], Shocking());
+        Assert.False(_remote.Handle("aftershock 3"));
+        Assert.True(_remote.Handle("aftershock 2"));
         Peak();
         Assert.Equal((1, 1f), (_box.Drops, _box.DropSize));
+        _remote.Handle("aftershock 0");
+        Peak();
+        Assert.Equal([true, false, true], Shocking());
+
+        bool[] Shocking() => [.. State().GetProperty("shocking").EnumerateArray().Select(on => on.GetBoolean())];
     }
 
     [Fact]
