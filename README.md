@@ -1,3 +1,5 @@
+<img src="docs/banner.png" alt="Four on the Floor: instant-on house music groovebox" width="100%">
+
 # Four on the Floor
 
 An instant-on house music groovebox for Windows 11, played from an AKAI MPK Mini Mk2. No DAW.
