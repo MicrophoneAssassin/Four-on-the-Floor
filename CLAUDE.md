@@ -2,12 +2,7 @@
 
 House groovebox for Windows 11 played from an AKAI MPK Mini Mk2. Owner: Ryan. Idea card, with the full planned controls: https://trello.com/c/o8U74Hpb (AI Cookery board).
 
-## Layout
-- `src/FourOnTheFloor.Core`: the sounds, the patterns and what the controls do. No Windows audio or MIDI code.
-- `src/FourOnTheFloor.Desktop`: connects Core to Windows sound and MIDI, saves the patterns, and serves the phone page (`Remote.html`). Both apps use it.
-- `src/FourOnTheFloor.App`: the window (WPF).
-- `src/FourOnTheFloor.QuickTest`: the terminal version.
-- `tests/FourOnTheFloor.Core.Tests`: xUnit tests of Core.
+Where things are in the code: `docs/code-layout.md`. Read it when you need to find a file.
 
 ## Commands
 .NET 10.
