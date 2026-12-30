@@ -98,7 +98,7 @@ public sealed class Session
         SetupStep.Done => "MIDI ready. Pads: 1-4 drum rows, 5 Build up, 6 Big drop, 7 Octave jumps, 8 Rolling. Stick: filter and squelch. Other notes play chords.",
         var step when step.IsPad() => $"Setup, part 1 of 3: hit the pads in order, 1 to 8. Now PAD {step.Number()}: {Job(step)}.",
         var step when step.IsKnob() => $"Setup, part 2 of 3: turn the knobs in order, 1 to 8. Now KNOB {step.Number()}: {Job(step)}.",
-        var step when Clash is { } knob => $"That's the same message as KNOB {knob.Number()}. If you pushed the stick {step.ToString()[5..].ToUpperInvariant()}, the app can't tell them apart: skip this, and see \"If the stick and a knob clash\" in the README.",
+        var step when Clash is { } knob => $"That's the same message as KNOB {knob.Number()}. If you pushed the stick {step.ToString()[5..].ToUpperInvariant()}, the app can't tell them apart: skip this, and see \"If the stick and a knob clash\" in docs/mpk-mini.md, linked from the README.",
         var step => $"Setup, part 3 of 3: push the stick all the way {step.ToString()[5..].ToUpperInvariant()}: {Job(step)}. If nothing happens, skip it.",
     };
 

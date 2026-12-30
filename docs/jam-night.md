@@ -1,5 +1,7 @@
 # Jam night
 
+[Back to playing together](playing-together.md)
+
 ## Preflight (do this before he arrives)
 
 **Sound**
@@ -11,7 +13,7 @@
 dotnet run -c Release --project src/FourOnTheFloor.App
 ```
 
-To keep your own patterns safe from the games (there's no undo), start with a separate file instead. It begins with the starter beats, 8 for each genre:
+Run from the code like that, your own patterns aren't touched, but the games' patterns are lost at the next new build (see [patterns and saving](controls.md#patterns-and-saving)). To keep them, use a separate file instead. It begins with the starter beats, 8 for each genre:
 
 ```powershell
 dotnet run -c Release --project src/FourOnTheFloor.App -- --patterns "$HOME\game-night.json"
